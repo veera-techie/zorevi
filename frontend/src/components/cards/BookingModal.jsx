@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Check, ArrowRight, ArrowLeft, Calendar, Clock, MapPin, Users,
@@ -158,9 +158,10 @@ export default function BookingModal({
 
   // Post-submit & Payment states
   const [createdBooking, setCreatedBooking] = useState(bookingToPay || null);
-  const [paymentMethod, setPaymentMethod] = useState('UPI');
-  const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [paymentDone, setPaymentDone] = useState(false);
+  const [paymentReceipt, setPaymentReceipt] = useState(null);
+  const [paymentError, setPaymentError] = useState('');
+  const paymentWindowRef = useRef(null);
 
   // Sync initial designer or bookingToPay changes
   useEffect(() => {
@@ -180,7 +181,11 @@ export default function BookingModal({
     setFormErrors({});
     setSubmitError('');
     setIsSubmitting(false);
-  }, [initialDesigner, preselectedHub, bookingToPay, initialStep, isOpen]);
+    setPaymentReceipt(null);
+    setPaymentError('');
+    setPaymentDone(false);
+    paymentWindowRef.current = null;
+  }, [initialDesigner, preselectedHub, bookingToPay, initialStep, isOpen, user]);
 
   // Available services for current occasion
   const availableServices = useMemo(() => {
@@ -222,6 +227,46 @@ export default function BookingModal({
   const activeFee = activeBooking?.designerFee || calculatedServiceFee;
   const activeAdvance = Math.round(activeFee * 0.3);
   const activeRemaining = activeFee - activeAdvance;
+
+  const paymentPortalUrl = import.meta.env.VITE_PAYMENT_PORTAL_URL || 'http://localhost:8080';
+  const paymentPortalOrigin = useMemo(() => new URL(paymentPortalUrl).origin, [paymentPortalUrl]);
+
+  useEffect(() => {
+    if (!activeBooking || viewMode !== 'payment') return undefined;
+
+    const handlePaymentMessage = (event) => {
+      if (event.origin !== paymentPortalOrigin || event.source !== paymentWindowRef.current) return;
+      const message = event.data || {};
+      if (String(message.bookingReference || '') !== String(activeBooking.id || '')) return;
+
+      if (message.type === 'payflow-ready') {
+        const phoneDigits = String(user?.phone || activeBooking.customerPhone || '').replace(/\D/g, '');
+        const mobileNumber = phoneDigits.slice(-10);
+        event.source.postMessage({
+          type: 'zorevi-checkout-init',
+          bookingReference: String(activeBooking.id || ''),
+          customer: {
+            fullName: user?.name || activeBooking.customerName || '',
+            email: user?.email || activeBooking.customerEmail || '',
+            mobileNumber,
+          },
+        }, paymentPortalOrigin);
+      }
+
+      if (message.type === 'payflow-payment-result' && message.paymentStatus === 'SUCCESS') {
+        setPaymentReceipt(message.receipt || null);
+        payAdvancePayment(activeBooking.id, message.paymentMethod || 'UPI');
+        setPaymentDone(true);
+        setPaymentError('');
+        addToast(`₹${activeAdvance} demo advance recorded in PayFlow.`, 'success');
+      } else if (message.type === 'payflow-payment-result' && message.paymentStatus === 'FAILED') {
+        setPaymentError('The PayFlow demo payment failed. Your booking is still awaiting payment.');
+      }
+    };
+
+    window.addEventListener('message', handlePaymentMessage);
+    return () => window.removeEventListener('message', handlePaymentMessage);
+  }, [activeBooking, activeAdvance, addToast, payAdvancePayment, paymentPortalOrigin, user, viewMode]);
 
   // Validate required booking fields
   const validateBookingForm = () => {
@@ -331,18 +376,28 @@ export default function BookingModal({
   // Pay 30% advance
   const handlePayAdvance = () => {
     if (!activeBooking) return;
-    setIsProcessingPayment(true);
+    setPaymentError('');
 
-    setTimeout(() => {
-      setIsProcessingPayment(false);
-      setPaymentDone(true);
-      payAdvancePayment(activeBooking.id, paymentMethod);
-      addToast(`₹${activeAdvance} advance payment confirmed! Appointment locked.`, 'success');
-    }, 1200);
+    const checkoutUrl = new URL('/', paymentPortalUrl);
+    checkoutUrl.searchParams.set('flow', 'booking');
+    checkoutUrl.searchParams.set('bookingReference', String(activeBooking.id || ''));
+    checkoutUrl.searchParams.set('amount', String(activeAdvance));
+    checkoutUrl.searchParams.set('returnOrigin', window.location.origin);
+
+    const paymentWindow = window.open(checkoutUrl.toString(), '_blank');
+    if (!paymentWindow) {
+      setPaymentError('Allow pop-ups for this site to open the PayFlow payment page.');
+      return;
+    }
+    paymentWindowRef.current = paymentWindow;
   };
 
   const handleClose = () => {
     if (isSubmitting) return;
+    if (paymentWindowRef.current && !paymentWindowRef.current.closed && !paymentDone) {
+      setPaymentError('Finish or close the PayFlow tab before leaving this checkout.');
+      return;
+    }
     setPaymentDone(false);
     setFormErrors({});
     setSubmitError('');
@@ -822,33 +877,11 @@ export default function BookingModal({
               </div>
             </div>
 
-            {/* Payment Method Selector */}
-            <div className="zorevi-form-group" style={{ marginTop: '20px' }}>
-              <label className="zorevi-form-label">Select Payment Gateway / Method</label>
-              <div className="zorevi-pay-methods-grid">
-                {[
-                  { id: 'UPI', label: 'UPI (GPay / PhonePe / Paytm)', icon: '⚡' },
-                  { id: 'Card', label: 'Credit / Debit Card', icon: '💳' },
-                  { id: 'NetBanking', label: 'Net Banking', icon: '🏛️' },
-                ].map((m) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    className={`zorevi-pay-method-btn ${paymentMethod === m.id ? 'active' : ''}`}
-                    onClick={() => setPaymentMethod(m.id)}
-                  >
-                    <span className="pay-icon">{m.icon}</span>
-                    <span>{m.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
             <div className="zorevi-secure-badge">
               <ShieldCheck size={16} color="#059669" />
-              <span>256-bit Encrypted Payment • 100% Refundable if cancelled 24 hrs prior</span>
+              <span>PayFlow demo checkout. No real money is transferred.</span>
             </div>
-
+            {paymentError && <div role="status" className="zorevi-form-error-banner" style={{ marginTop: '12px' }}>{paymentError}</div>}
             <div className="zorevi-step-actions">
               <button type="button" className="zorevi-btn zorevi-btn--ghost" onClick={handleClose}>
                 Pay Later
@@ -856,17 +889,12 @@ export default function BookingModal({
               <button
                 type="button"
                 className="zorevi-btn zorevi-btn--primary zorevi-btn--pay"
-                disabled={isProcessingPayment}
                 onClick={handlePayAdvance}
               >
-                {isProcessingPayment ? (
-                  <span>Verifying Transaction...</span>
-                ) : (
-                  <>
-                    <span>Pay ₹{activeAdvance} Advance & Confirm</span>
-                    <ArrowRight size={16} />
-                  </>
-                )}
+                <>
+                  <span>Pay ₹{activeAdvance} Advance &amp; Confirm</span>
+                  <ExternalLink size={16} />
+                </>
               </button>
             </div>
           </div>
@@ -880,11 +908,11 @@ export default function BookingModal({
             </div>
 
             <h3 className="zorevi-status-title">Appointment Confirmed!</h3>
-            <span className="zorevi-status-badge confirmed">Status: Confirmed • Advance Paid</span>
+            <span className="zorevi-status-badge confirmed">Status: Confirmed • Demo Advance Recorded</span>
 
             <p className="zorevi-status-lead">
-              Your 30% advance of <strong>₹{activeAdvance}</strong> has been received.
-              Your styling session with <strong>{activeBooking?.designerName || designer.name}</strong> is fully locked in!
+              The demo payment of <strong>₹{activeAdvance}</strong> was recorded successfully. No real money was transferred.
+              Your styling session with <strong>{activeBooking?.designerName || designer.name}</strong> is confirmed.
             </p>
 
             <div className="zorevi-status-info-card">
@@ -897,9 +925,13 @@ export default function BookingModal({
                 <span>{activeBooking?.date || bookingDate} at {activeBooking?.time || bookingTime}</span>
               </div>
               <div className="status-row">
-                <span>Advance Paid:</span>
+                <span>Demo advance:</span>
                 <strong style={{ color: '#059669' }}>₹{activeAdvance}</strong>
               </div>
+              {paymentReceipt?.receiptNumber && <div className="status-row">
+                <span>Receipt:</span>
+                <strong>{paymentReceipt.receiptNumber}</strong>
+              </div>}
               <div className="status-row">
                 <span>Remaining 70% at Session:</span>
                 <span>₹{activeRemaining}</span>
