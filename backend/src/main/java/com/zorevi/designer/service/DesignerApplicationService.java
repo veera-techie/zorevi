@@ -4,7 +4,10 @@ import com.zorevi.designer.dto.DesignerApplicationRequest;
 import com.zorevi.designer.dto.DesignerApplicationResponse;
 import com.zorevi.designer.dto.StoredApplicationFile;
 import com.zorevi.designer.entity.DesignerApplicationEntity;
+import com.zorevi.designer.repository.DesignerApplicationAccountLinkRepository;
 import com.zorevi.designer.repository.DesignerApplicationRepository;
+import com.zorevi.user.entity.UserEntity;
+import com.zorevi.user.service.UserAccountService;
 
 import java.io.IOException;
 import java.time.Instant;
@@ -28,14 +31,17 @@ public class DesignerApplicationService {
 	private static final TypeReference<List<StoredApplicationFile>> FILES_TYPE = new TypeReference<>() {};
 
 	private final DesignerApplicationRepository repository;
+	private final DesignerApplicationAccountLinkRepository accountLinks;
 	private final DesignerApplicationFileStorage fileStorage;
 	private final JsonMapper objectMapper;
 
 	public DesignerApplicationService(
 			DesignerApplicationRepository repository,
+			DesignerApplicationAccountLinkRepository accountLinks,
 			DesignerApplicationFileStorage fileStorage,
 			JsonMapper objectMapper) {
 		this.repository = repository;
+		this.accountLinks = accountLinks;
 		this.fileStorage = fileStorage;
 		this.objectMapper = objectMapper;
 	}
@@ -46,7 +52,13 @@ public class DesignerApplicationService {
 			MultipartFile governmentId,
 			List<MultipartFile> certificates,
 			List<MultipartFile> portfolioFiles) {
-		validate(request);
+		validate(request, governmentId, certificates);
+		String normalizedEmail = UserAccountService.normalizeEmail(request.email());
+		if (repository.existsByEmailIgnoreCaseAndStatusIn(normalizedEmail,
+				List.of("PENDING_REVIEW", "IN_REVIEW", "CHANGES_REQUESTED", "APPROVED"))) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT,
+					"An application for this email is already under review or approved. Use the existing application instead.");
+		}
 		String applicationId = newApplicationId();
 		try {
 			List<StoredApplicationFile> attachments =
@@ -55,7 +67,7 @@ public class DesignerApplicationService {
 					applicationId,
 					request.fullName().trim(),
 					request.phone().trim(),
-					request.email().trim(),
+					normalizedEmail,
 					request.address().trim(),
 					request.city().trim(),
 					writeJson(request.skills().stream().map(String::trim).toList()),
@@ -82,7 +94,50 @@ public class DesignerApplicationService {
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Application not found."));
 	}
 
-	private void validate(DesignerApplicationRequest request) {
+	@Transactional(transactionManager = "transactionManager")
+	public DesignerApplicationResponse update(String applicationId, DesignerApplicationRequest request, UserEntity user) {
+		DesignerApplicationEntity application = repository.findById(applicationId)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Application not found."));
+		String status = application.getStatus().toUpperCase(java.util.Locale.ROOT);
+		if (!List.of("PENDING_REVIEW", "CHANGES_REQUESTED", "IN_REVIEW").contains(status)) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "This application can no longer be edited.");
+		}
+		validateEditableDetails(request);
+		var existingLink = accountLinks.findByApplicationId(applicationId);
+		if (existingLink.isPresent()) {
+			if (user == null || !user.isEmailVerified() || !existingLink.get().getUserId().equals(user.getId())) {
+				throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Sign in with the verified account linked to this application to edit it.");
+			}
+			if (!UserAccountService.normalizeEmail(application.getEmail()).equals(UserAccountService.normalizeEmail(request.email()))) {
+				throw new ResponseStatusException(HttpStatus.CONFLICT, "The email cannot be changed after the application is linked to an account.");
+			}
+		}
+		application.updateDetails(request.fullName().trim(), request.phone().trim(),
+				UserAccountService.normalizeEmail(request.email()), request.address().trim(), request.city().trim(),
+				writeJson(request.skills().stream().map(String::trim).toList()), request.experience().trim(),
+				request.startingPrice(), StringUtils.hasText(request.portfolioLink()) ? request.portfolioLink().trim() : null);
+		return toResponse(repository.save(application));
+	}
+
+	private void validateEditableDetails(DesignerApplicationRequest request) {
+		if (request == null
+				|| !StringUtils.hasText(request.fullName()) || request.fullName().length() > 160
+				|| !StringUtils.hasText(request.phone()) || request.phone().length() > 40
+				|| !request.phone().matches("^[\\d\\s()-]{7,40}$")
+				|| !StringUtils.hasText(request.email()) || request.email().length() > 320
+				|| !request.email().matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
+				|| !StringUtils.hasText(request.address()) || request.address().length() > 2000
+				|| !StringUtils.hasText(request.city()) || request.city().length() > 255
+				|| request.skills() == null || request.skills().isEmpty()
+				|| request.skills().stream().anyMatch(skill -> !StringUtils.hasText(skill) || skill.length() > 80)
+				|| !StringUtils.hasText(request.experience()) || request.experience().length() > 255
+				|| request.startingPrice() == null || request.startingPrice().signum() < 0
+				|| (request.portfolioLink() != null && request.portfolioLink().length() > 2000)) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Check the application fields and try again.");
+		}
+	}
+
+	private void validate(DesignerApplicationRequest request, MultipartFile governmentId, List<MultipartFile> certificates) {
 		if (request == null
 				|| !StringUtils.hasText(request.fullName())
 				|| !StringUtils.hasText(request.phone())
@@ -95,7 +150,9 @@ public class DesignerApplicationService {
 				|| request.skills().stream().anyMatch(skill -> !StringUtils.hasText(skill))
 				|| !StringUtils.hasText(request.experience())
 				|| request.startingPrice() == null
-				|| request.startingPrice().signum() < 0) {
+				|| request.startingPrice().signum() < 0
+				|| governmentId == null || governmentId.isEmpty()
+				|| certificates == null || certificates.stream().noneMatch(file -> file != null && !file.isEmpty())) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Complete all required application fields.");
 		}
 	}

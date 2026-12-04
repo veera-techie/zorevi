@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart, Trash2, ArrowRight } from 'lucide-react';
 import { useApp } from '../../../context/AppContext';
-import { mockDesigners, mockMalls } from '../../../services/mockData';
 import DesignerCard from '../../../components/cards/DesignerCard';
 import MallCard from '../../../components/cards/MallCard';
 import BookingModal from '../../../components/cards/BookingModal';
@@ -18,12 +17,12 @@ export default function CustomerWishlist() {
     setIsBookingModalOpen(true);
   };
 
-  const savedDesigners = mockDesigners.filter((d) =>
-    wishlist.some((w) => w.type === 'designer' && w.itemId === d.id)
+  const savedDesigners = wishlist.filter((w) => w.type === 'designer').map((item) =>
+    ({ ...(item.item || {}), id: item.itemId, name: item.item?.name || 'Saved designer', avatar: item.item?.avatar || '' })
   );
 
-  const savedMalls = mockMalls.filter((m) =>
-    wishlist.some((w) => w.type === 'mall' && w.itemId === m.id)
+  const savedMalls = wishlist.filter((w) => w.type === 'mall').map((item) =>
+    ({ ...(item.item || {}), id: item.itemId, name: item.item?.name || 'Saved mall' })
   );
 
   return (

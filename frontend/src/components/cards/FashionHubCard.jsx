@@ -18,7 +18,9 @@ export default function FashionHubCard({
     ? `/customer/fashion-hubs/${hub.id}`
     : `/explore/fashion-hubs/${hub.id}`;
 
-  const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${hub.lat},${hub.lng}&destination_place_id=${encodeURIComponent(hub.name)}`;
+  const directionsUrl = hub.lat != null && hub.lng != null
+    ? `https://www.google.com/maps/dir/?api=1&destination=${hub.lat},${hub.lng}`
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${hub.name}, ${hub.address || hub.city || ''}`)}`;
 
   // Dynamic open/closed status check
   const openStatus = useMemo(() => {

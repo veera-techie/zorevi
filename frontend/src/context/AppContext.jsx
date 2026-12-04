@@ -12,6 +12,7 @@ import {
   reverseGeocodeCoordinates,
 } from '../services/locationService';
 import apiClient from '../services/apiClient';
+import { useAuth } from './AuthContext';
 import { formatDate, parseValidDate } from '../utils';
 
 const AppContext = createContext(null);
@@ -82,6 +83,7 @@ const initialNotifications = (key, fallback, roleHint) => {
 };
 
 export function AppProvider({ children }) {
+  const { user, isAuthenticated } = useAuth();
   const [toasts, setToasts] = useState([]);
 
   const addToast = useCallback((message, type = 'success', duration = 4000) => {
@@ -114,6 +116,45 @@ export function AppProvider({ children }) {
   );
   const [adminNotifications, setAdminNotifications] = useState(mockAdminNotifications);
   const [selectedCity, setSelectedCity] = useState('Hyderabad');
+
+  useEffect(() => {
+    let active = true;
+    if (!isAuthenticated) return undefined;
+    apiClient.get('/bookings').then(({ data }) => {
+      if (active && Array.isArray(data)) setBookings(data);
+    }).catch((error) => {
+      if (active) addToast(error.message || 'Could not load bookings.', 'error');
+    });
+    return () => { active = false; };
+  }, [isAuthenticated, user?.id, addToast]);
+
+  useEffect(() => {
+    let active = true;
+    if (!isAuthenticated) return undefined;
+    const roles = user?.roles || (user?.role ? [user.role] : []);
+    setCustomerNotifications([]);
+    setDesignerNotifications([]);
+    setAdminNotifications([]);
+    if (roles.includes('customer')) setWishlist([]);
+    apiClient.get('/dashboard/notifications').then(({ data }) => {
+      if (!active || !Array.isArray(data)) return;
+      const items = data.map((item) => normalizeNotification({ ...item, type: String(item.type || 'notification').toLowerCase(), timestamp: item.createdAt, bookingId: item.bookingReference }, roles.includes('designer') ? 'designer' : 'customer'));
+      if (roles.includes('customer')) setCustomerNotifications(items);
+      if (roles.includes('designer')) setDesignerNotifications(items);
+      if (roles.includes('admin')) setAdminNotifications(items);
+    }).catch((error) => { if (active) addToast(error.message || 'Could not load notifications.', 'error'); });
+    if (roles.includes('customer')) {
+      apiClient.get('/customer/wishlist').then(({ data }) => {
+        if (active && Array.isArray(data)) setWishlist(data.map((item) => ({ id: item.id, type: item.type.toLowerCase(), itemId: item.itemId, item: item.item, addedAt: item.createdAt })));
+      }).catch((error) => { if (active) addToast(error.message || 'Could not load your wishlist.', 'error'); });
+    }
+    return () => { active = false; };
+  }, [isAuthenticated, user?.id, addToast]);
+
+  const applyServerBooking = useCallback((booking) => {
+    setBookings((previous) => [booking, ...previous.filter((item) => item.id !== booking.id)]);
+    return booking;
+  }, []);
 
   const clearBookingConfirmation = useCallback(() => {
     setBookingConfirmation(null);
@@ -180,22 +221,24 @@ export function AppProvider({ children }) {
 
   // Sync notifications to localStorage
   useEffect(() => {
+    if (isAuthenticated) return;
     try {
       localStorage.setItem(STORAGE_KEYS.CUSTOMER_NOTIFS, JSON.stringify(customerNotifications));
       localStorage.setItem(STORAGE_KEYS.DESIGNER_NOTIFS, JSON.stringify(designerNotifications));
     } catch (e) {
       console.error('Failed to persist notifications', e);
     }
-  }, [customerNotifications, designerNotifications]);
+  }, [customerNotifications, designerNotifications, isAuthenticated]);
 
   // Sync wishlist to localStorage
   useEffect(() => {
+    if (isAuthenticated) return;
     try {
       localStorage.setItem(STORAGE_KEYS.WISHLIST, JSON.stringify(wishlist));
     } catch (e) {
       console.error('Failed to persist wishlist', e);
     }
-  }, [wishlist]);
+  }, [wishlist, isAuthenticated]);
 
   // Cross-tab sync for bookings & notifications so designer updates reflect in customer views
   useEffect(() => {
@@ -223,22 +266,29 @@ export function AppProvider({ children }) {
     return () => window.removeEventListener('storage', handleStorage);
   }, []);
 
-  const toggleWishlist = useCallback((type, itemId) => {
-    setWishlist((prev) => {
-      const exists = prev.find((w) => w.type === type && w.itemId === itemId);
-      if (exists) {
-        return prev.filter((w) => w.id !== exists.id);
-      }
-      return [...prev, { id: `wish-${Date.now()}`, type, itemId, addedAt: new Date().toISOString() }];
-    });
-  }, []);
+  const toggleWishlist = useCallback(async (type, itemId, item = {}) => {
+    const normalizedType = String(type).toLowerCase();
+    const exists = wishlist.find((w) => w.type === normalizedType && w.itemId === itemId);
+    if (isAuthenticated) {
+      try {
+        if (exists) await apiClient.delete(`/customer/wishlist/${encodeURIComponent(normalizedType)}/${encodeURIComponent(itemId)}`);
+        else await apiClient.post('/customer/wishlist', { type: normalizedType.toUpperCase(), itemId: String(itemId), item });
+      } catch (error) { addToast(error.message || 'Could not update your wishlist.', 'error'); return false; }
+    }
+    setWishlist((prev) => exists ? prev.filter((w) => w.id !== exists.id) : [...prev, { id: `wish-${Date.now()}`, type: normalizedType, itemId, item, addedAt: new Date().toISOString() }]);
+    return true;
+  }, [wishlist, isAuthenticated, addToast]);
 
   const isInWishlist = useCallback(
     (type, itemId) => wishlist.some((w) => w.type === type && w.itemId === itemId),
     [wishlist]
   );
 
-  const markNotificationRead = useCallback((role, notifId) => {
+  const markNotificationRead = useCallback(async (role, notifId) => {
+    if (isAuthenticated) {
+      try { await apiClient.patch(`/dashboard/notifications/${encodeURIComponent(notifId)}/read`, {}); }
+      catch (error) { addToast(error.message || 'Could not update notification.', 'error'); return; }
+    }
     const setter =
       role === 'customer'
         ? setCustomerNotifications
@@ -246,9 +296,13 @@ export function AppProvider({ children }) {
         ? setDesignerNotifications
         : setAdminNotifications;
     setter((prev) => prev.map((n) => (n.id === notifId ? { ...n, read: true } : n)));
-  }, []);
+  }, [isAuthenticated, addToast]);
 
-  const markAllNotificationsRead = useCallback((role) => {
+  const markAllNotificationsRead = useCallback(async (role) => {
+    if (isAuthenticated) {
+      try { await apiClient.post('/dashboard/notifications/read-all', {}); }
+      catch (error) { addToast(error.message || 'Could not update notifications.', 'error'); return; }
+    }
     const setter =
       role === 'customer'
         ? setCustomerNotifications
@@ -256,7 +310,7 @@ export function AppProvider({ children }) {
         ? setDesignerNotifications
         : setAdminNotifications;
     setter((prev) => prev.map((n) => ({ ...n, read: true })));
-  }, []);
+  }, [isAuthenticated, addToast]);
 
   const getUnreadCount = useCallback(
     (role) => {
@@ -278,6 +332,31 @@ export function AppProvider({ children }) {
    */
   const createBookingRequest = useCallback(
     async (draft) => {
+      if (isAuthenticated) {
+        const designer = draft.designer || {};
+        const selectedService = Array.isArray(draft.services) ? draft.services[0] : draft.service;
+        const response = await apiClient.post('/bookings', {
+          designerId: designer.id || draft.designerId,
+          designerCode: designer.designerCode || draft.designerCode,
+          serviceId: draft.serviceId || (typeof selectedService === 'string' && /^[0-9a-f-]{36}$/i.test(selectedService) ? selectedService : null),
+          serviceName: typeof selectedService === 'string' ? selectedService : selectedService?.name,
+          date: draft.date,
+          time: draft.time || draft.startTime,
+          occasion: draft.occasion,
+          meetingType: draft.meetingType || 'Mall Styling Session',
+          hubKey: draft.hubKey || draft.mall?.id || draft.mall?.hubKey,
+          meetingLocation: draft.meetingLocation || draft.mall?.name,
+          meetingAddress: draft.meetingAddress || draft.mall?.address,
+          meetingPoint: draft.meetingPoint,
+          shoppingBudget: draft.shoppingBudget,
+          notes: draft.notes || draft.outfitRequirements,
+        });
+        const saved = response.data;
+        applyServerBooking(saved);
+        setBookingConfirmation(saved);
+        return saved;
+      }
+      throw new Error('Sign in with a customer account before requesting a booking.');
       const now = new Date();
       const nowIso = now.toISOString();
       const bookingId = `ZV-${Math.floor(8450 + Math.random() * 1000)}`;
@@ -387,7 +466,7 @@ export function AppProvider({ children }) {
       setBookingConfirmation(newBooking);
       return newBooking;
     },
-    []
+    [isAuthenticated, applyServerBooking]
   );
 
   /**
@@ -395,7 +474,11 @@ export function AppProvider({ children }) {
    * Status changes to 'Awaiting Payment'. Makes 30% advance payable by customer.
    */
   const acceptBookingRequest = useCallback(
-    (bookingId) => {
+    async (bookingId) => {
+      if (isAuthenticated) {
+        try { const { data } = await apiClient.post(`/bookings/${encodeURIComponent(bookingId)}/accept`, {}); return applyServerBooking(data); }
+        catch (error) { addToast(error.message || 'Could not accept this booking.', 'error'); return null; }
+      }
       const nowIso = new Date().toISOString();
       setBookings((prev) =>
         prev.map((b) => {
@@ -436,14 +519,18 @@ export function AppProvider({ children }) {
 
       addToast(`Accepted booking #${bookingId}! Customer notified to pay 30% advance.`, 'success');
     },
-    [bookings, addToast]
+    [bookings, addToast, isAuthenticated, applyServerBooking]
   );
 
   /**
    * 3. DESIGNER REJECTS REQUEST
    */
   const rejectBookingRequest = useCallback(
-    (bookingId, reason = 'Schedule unavailable') => {
+    async (bookingId, reason = 'Schedule unavailable') => {
+      if (isAuthenticated) {
+        try { const { data } = await apiClient.post(`/bookings/${encodeURIComponent(bookingId)}/decline`, { reason }); return applyServerBooking(data); }
+        catch (error) { addToast(error.message || 'Could not decline this booking.', 'error'); return null; }
+      }
       const nowIso = new Date().toISOString();
       setBookings((prev) =>
         prev.map((b) => {
@@ -479,14 +566,18 @@ export function AppProvider({ children }) {
 
       addToast(`Booking #${bookingId} has been declined.`, 'info');
     },
-    [bookings, addToast]
+    [bookings, addToast, isAuthenticated, applyServerBooking]
   );
 
   /**
    * 4. DESIGNER PROPOSES ALTERNATIVE DATE/TIME
    */
   const proposeAlternativeSlot = useCallback(
-    (bookingId, proposedDate, proposedTime, note = '') => {
+    async (bookingId, proposedDate, proposedTime, note = '') => {
+      if (isAuthenticated) {
+        try { const { data } = await apiClient.post(`/bookings/${encodeURIComponent(bookingId)}/propose`, { date: proposedDate, time: proposedTime, note }); return applyServerBooking(data); }
+        catch (error) { addToast(error.message || 'Could not propose that time.', 'error'); return null; }
+      }
       const nowIso = new Date().toISOString();
       setBookings((prev) =>
         prev.map((b) => {
@@ -524,81 +615,48 @@ export function AppProvider({ children }) {
 
       addToast(`Alternative slot proposed for booking #${bookingId}.`, 'success');
     },
-    [bookings, addToast]
+    [bookings, addToast, isAuthenticated, applyServerBooking]
   );
+
+  const acceptBookingProposal = useCallback(async (bookingId) => {
+    if (isAuthenticated) {
+      try { const { data } = await apiClient.post(`/bookings/${encodeURIComponent(bookingId)}/accept-proposal`, {}); return applyServerBooking(data); }
+      catch (error) { addToast(error.message || 'Could not accept the proposed time.', 'error'); return null; }
+    }
+    setBookings((previous) => previous.map((booking) => booking.id === bookingId ? { ...booking, status: 'Awaiting Payment' } : booking));
+  }, [isAuthenticated, applyServerBooking, addToast]);
 
   /**
    * 5. CUSTOMER PAYS 30% ADVANCE PAYMENT
    * Only accessible AFTER designer confirms. Changes status to 'Confirmed'.
    */
   const payAdvancePayment = useCallback(
-    (bookingId, paymentMethod = 'UPI') => {
-      const nowIso = new Date().toISOString();
-      setBookings((prev) =>
-        prev.map((b) => {
-          if (b.id !== bookingId) return b;
-          return {
-            ...b,
-            status: 'Confirmed',
-            paymentStatus: 'Advance Paid (30%)',
-            paymentMethod,
-            totalPaid: b.advanceAmount || 300,
-            advancePaidAt: nowIso,
-            updatedAt: nowIso,
-            timeline: (b.timeline || []).map((item) => {
-              if (item.step === '30% Advance Payment') {
-                return { ...item, date: `Paid ₹${b.advanceAmount || 300} via ${paymentMethod}`, completed: true, active: false };
-              }
-              if (item.step === 'Styling Session') {
-                return { ...item, active: true };
-              }
-              return item;
-            }),
-          };
-        })
-      );
-
-      const target = bookings.find((b) => b.id === bookingId);
-      const advance = target?.advanceAmount || 300;
-
-      // Notify Designer of incoming advance payout
-      const desNotif = {
-        id: `notif-des-${Date.now()}`,
-        type: 'payment',
-        role: 'designer',
-        title: '30% Advance Received! 💳',
-        message: `${target?.customerName || 'Customer'} paid 30% advance (₹${advance}) for booking #${bookingId}. The styling session is confirmed.`,
-        timestamp: nowIso,
-        read: false,
-        bookingId,
-        link: '/designer/bookings',
-      };
-      setDesignerNotifications((prev) => [desNotif, ...prev]);
-
-      // Notify Customer
-      const custNotif = {
-        id: `notif-cust-${Date.now() + 1}`,
-        type: 'booking',
-        role: 'customer',
-        title: 'Appointment Confirmed! 🎉',
-        message: `Advance payment verified. Your appointment with ${target?.designerName || 'Designer'} on ${formatDate(target?.date, target?.date || 'Date')} is confirmed. Remaining 70% (₹${target?.remainingAmount || 700}) is payable after the session.`,
-        timestamp: nowIso,
-        read: false,
-        bookingId,
-        link: `/customer/bookings/${bookingId}`,
-      };
-      setCustomerNotifications((prev) => [custNotif, ...prev]);
-
-      addToast(`30% Advance of ₹${advance} verified! Booking #${bookingId} is confirmed.`, 'success');
+    async (bookingId, paymentAttemptId, outcome = 'SUCCESS') => {
+      if (!isAuthenticated || !paymentAttemptId) {
+        addToast('Sign in and start a server payment attempt before completing checkout.', 'error');
+        return null;
+      }
+      try {
+        const { data } = await apiClient.post(`/demo/booking-payments/${encodeURIComponent(paymentAttemptId)}/result`, { simulationOutcome: outcome });
+        if (data.booking) applyServerBooking(data.booking);
+        return data;
+      } catch (error) {
+        addToast(error.message || 'The payment result could not be confirmed by the server.', 'error');
+        return null;
+      }
     },
-    [bookings, addToast]
+    [addToast, isAuthenticated, applyServerBooking]
   );
 
   /**
    * 6. CANCEL BOOKING
    */
   const cancelBooking = useCallback(
-    (bookingId, reason = 'Customer requested cancellation') => {
+    async (bookingId, reason = 'Customer requested cancellation') => {
+      if (isAuthenticated) {
+        try { const { data } = await apiClient.post(`/bookings/${encodeURIComponent(bookingId)}/cancel`, { reason }); return applyServerBooking(data); }
+        catch (error) { addToast(error.message || 'Could not cancel this booking.', 'error'); return null; }
+      }
       const nowIso = new Date().toISOString();
       const target = bookings.find((b) => b.id === bookingId);
       setBookings((prev) =>
@@ -629,14 +687,18 @@ export function AppProvider({ children }) {
 
       addToast(`Booking #${bookingId} cancelled.`, 'info');
     },
-    [bookings, addToast]
+    [bookings, addToast, isAuthenticated, applyServerBooking]
   );
 
   /**
    * 7. COMPLETE SESSION (Designer marks complete)
    */
   const completeBooking = useCallback(
-    (bookingId) => {
+    async (bookingId) => {
+      if (isAuthenticated) {
+        try { const { data } = await apiClient.post(`/bookings/${encodeURIComponent(bookingId)}/complete`, {}); return applyServerBooking(data); }
+        catch (error) { addToast(error.message || 'Could not complete this booking.', 'error'); return null; }
+      }
       const nowIso = new Date().toISOString();
       const target = bookings.find((b) => b.id === bookingId);
       setBookings((prev) =>
@@ -668,7 +730,7 @@ export function AppProvider({ children }) {
 
       addToast(`Styling session #${bookingId} marked as completed!`, 'success');
     },
-    [bookings, addToast]
+    [bookings, addToast, isAuthenticated, applyServerBooking]
   );
 
   /**
@@ -725,6 +787,7 @@ export function AppProvider({ children }) {
         acceptBookingRequest,
         rejectBookingRequest,
         proposeAlternativeSlot,
+        acceptBookingProposal,
         payAdvancePayment,
         cancelBooking,
         completeBooking,

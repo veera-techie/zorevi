@@ -544,6 +544,11 @@ export const mockDesigners = [
   },
 ];
 
+export const findMockDesignerByEmail = (email) => {
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  return mockDesigners.find((designer) => designer.email.toLowerCase() === normalizedEmail) || null;
+};
+
 // ---- Designer Application (pending) ----
 export const mockDesignerApplications = [
   {

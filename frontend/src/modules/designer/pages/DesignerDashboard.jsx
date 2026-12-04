@@ -1,14 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight, BadgeCheck, Banknote, Briefcase, CalendarDays, CheckCircle2,
   Clock3, Eye, Heart, LockKeyhole, MapPin, Pencil, ShieldCheck, Star,
   TrendingUp, Users,
 } from 'lucide-react';
-import { mockDesigners, mockBookings, mockMalls } from '../../../services/mockData';
+import { mockDesigners, mockMalls } from '../../../services/mockData';
+import { useAuth } from '../../../context/AuthContext';
 import { useApp } from '../../../context/AppContext';
+import apiClient from '../../../services/apiClient';
+import { normalizeBookingStatusKey } from '../../../utils';
 import SocialProfileLinks from '../../../components/common/SocialProfileLinks';
-import { AAROHI_PROFILE_IMAGE, loadAarohiProfileImage } from '../../../utils/aarohiProfileImage';
+import { AAROHI_PROFILE_IMAGE, isDemoDesignerAccount, loadAarohiProfileImage, loadCustomDesignerProfileImage } from '../../../utils/aarohiProfileImage';
 import { SAMPLE_DESIGNER_STORES, getDesignerStoreImages, getDesignerStoreNames, loadDesignerMallIds, saveDesignerMallIds } from '../designerStoreDefaults';
 import './DesignerPages.css';
 
@@ -26,43 +29,102 @@ const loadStoredJson = (key, fallback) => {
 
 export default function DesignerDashboard() {
   const { bookings: appBookings, addToast, acceptBookingRequest } = useApp();
+  const { user } = useAuth();
   const [savedProfile, setSavedProfile] = useState(loadSavedProfile);
-  const [mallOverrides] = useState(() => loadStoredJson('zorevi-designer-mall-overrides', {}));
-  const [customMalls] = useState(() => loadStoredJson('zorevi-designer-custom-malls', []));
+  const [dashboardReviews, setDashboardReviews] = useState([]);
+  const [mallOverrides, setMallOverrides] = useState(() => loadStoredJson('zorevi-designer-mall-overrides', {}));
+  const [customMalls, setCustomMalls] = useState(() => loadStoredJson('zorevi-designer-custom-malls', []));
   const [selectedMallIds, setSelectedMallIds] = useState(() => loadDesignerMallIds(savedProfile));
   const [draftMallIds, setDraftMallIds] = useState(() => loadDesignerMallIds(savedProfile));
   const [isEditingLocations, setIsEditingLocations] = useState(false);
-  const designer = { ...mockDesigners[0], ...savedProfile };
-  const profilePhoto = loadAarohiProfileImage();
+  useEffect(() => {
+    let active = true;
+    apiClient.get('/designer/profile').then(({ data }) => {
+      if (!active) return;
+      const profile = {
+        ...loadSavedProfile(), id: data.userId, designerCode: data.designerCode,
+        name: data.displayName || user?.name || 'Designer', title: data.title || '',
+        location: data.city || '', serviceRadius: data.serviceRadius || '', experience: data.experience || '', bio: data.bio || '',
+        startingPrice: Number(data.startingPrice || 0), specializations: data.specializations || [],
+        socialAccounts: data.socialAccounts || {}, profileImagePath: data.profileImagePath || null,
+      };
+      setSavedProfile(profile);
+      try { localStorage.setItem('zorevi-designer-profile', JSON.stringify(profile)); } catch { /* The API response remains in component state. */ }
+    }).catch((error) => addToast(error.message || 'Could not load your designer profile.', 'error'));
+    apiClient.get('/designer/reviews').then(({ data }) => { if (active && Array.isArray(data)) setDashboardReviews(data); })
+      .catch((error) => { if (active) addToast(error.message || 'Could not load your review summary.', 'error'); });
+    return () => { active = false; };
+  }, [addToast, user?.id, user?.name]);
+  useEffect(() => {
+    let active = true;
+    apiClient.get('/designer/profile/locations').then(({ data }) => {
+      if (!active || !Array.isArray(data)) return;
+      const records = data;
+      const ids = records.map((item) => item.mallKey);
+      const names = Object.fromEntries(records.filter((item) => item.storeName).map((item) => [item.mallKey, item.storeName]));
+      const known = new Set(mockMalls.map((mall) => mall.id));
+      const nextOverrides = { ...loadStoredJson('zorevi-designer-mall-overrides', {}) };
+      records.filter((item) => known.has(item.mallKey)).forEach((item) => {
+        nextOverrides[item.mallKey] = { ...nextOverrides[item.mallKey], id: item.mallKey, name: item.mallName, address: item.address, location: item.city, fashionStores: item.fashionStores };
+      });
+      const storedCustom = loadStoredJson('zorevi-designer-custom-malls', []);
+      const customIds = new Set(storedCustom.map((mall) => mall.id));
+      const serverCustom = records.filter((item) => !known.has(item.mallKey) && !customIds.has(item.mallKey)).map((item) => ({ id: item.mallKey, name: item.mallName, address: item.address, location: item.city, fashionStores: item.fashionStores, image: '/images/mall-lakeside.jpg' }));
+      const nextCustom = [...storedCustom.map((mall) => {
+        const record = records.find((item) => item.mallKey === mall.id);
+        return record ? { ...mall, name: record.mallName, address: record.address, location: record.city, fashionStores: record.fashionStores } : mall;
+      }), ...serverCustom];
+      const nextProfile = { ...loadSavedProfile(), availableMallIds: ids, mallStoreNames: names, mallStoreNamesConfigured: true };
+      setMallOverrides(nextOverrides);
+      setCustomMalls(nextCustom);
+      setSavedProfile((current) => ({ ...current, availableMallIds: ids, mallStoreNames: names, mallStoreNamesConfigured: true }));
+      setSelectedMallIds(ids);
+      setDraftMallIds(ids);
+      try {
+        localStorage.setItem('zorevi-designer-mall-overrides', JSON.stringify(nextOverrides));
+        localStorage.setItem('zorevi-designer-custom-malls', JSON.stringify(nextCustom));
+        localStorage.setItem('zorevi-designer-profile', JSON.stringify(nextProfile));
+      } catch { /* Backend remains the source of truth for mall selections and store names. */ }
+    }).catch((error) => addToast(error.message || 'Could not load your saved mall locations.', 'error'));
+    return () => { active = false; };
+  }, []);
+  const designer = { ...mockDesigners[0], ...savedProfile, id: user?.id || savedProfile.id, name: savedProfile.name || user?.name || 'Designer' };
+  const profilePhoto = savedProfile.profileImagePath || loadCustomDesignerProfileImage(user?.id)
+    || (isDemoDesignerAccount(user?.email) ? loadAarohiProfileImage() : null);
   const availableMalls = [...mockMalls, ...customMalls].map((mall) => ({ ...mall, ...(mallOverrides[mall.id] || {}) })).filter((mall) => mall.fashionStores > 0);
   const selectedMalls = availableMalls.filter((mall) => selectedMallIds.includes(mall.id));
   const storeNames = getDesignerStoreNames(savedProfile);
   const storeImages = getDesignerStoreImages(savedProfile);
-  const saveMallLocations = () => {
+  const saveMallLocations = async () => {
     try {
       const idsToSave = [...draftMallIds];
-      const updatedProfile = { ...loadSavedProfile(), availableMallIds: idsToSave, mallStoreNames: storeNames, mallStoreImages: storeImages, mallStoreNamesConfigured: true, mallStoreImagesConfigured: true };
+      const selected = availableMalls.filter((mall) => idsToSave.includes(mall.id));
+      const nextMallNames = getDesignerStoreNames(savedProfile);
+      await apiClient.put('/designer/profile/locations', {
+        locations: selected.map((mall) => ({ mallKey: mall.id, mallName: mall.name, address: mall.address, city: mall.location || 'Hyderabad', fashionStores: Math.max(0, Number(mall.fashionStores) || 0), storeName: nextMallNames[mall.id] || null })),
+      });
+      const updatedProfile = { ...savedProfile, availableMallIds: idsToSave, mallStoreNames: storeNames, mallStoreImages: storeImages, mallStoreNamesConfigured: true, mallStoreImagesConfigured: true };
       const saveMode = saveDesignerMallIds(idsToSave);
       try { localStorage.setItem('zorevi-designer-profile', JSON.stringify(updatedProfile)); }
       catch { /* The dedicated location key remains saved if the profile is over storage quota. */ }
-      setSavedProfile(updatedProfile);
+      setSavedProfile((current) => ({ ...current, availableMallIds: idsToSave, mallStoreNames: storeNames, mallStoreImages: storeImages, mallStoreNamesConfigured: true, mallStoreImagesConfigured: true }));
       setDraftMallIds(idsToSave);
       setSelectedMallIds(idsToSave);
       setIsEditingLocations(false);
       const countMessage = `${idsToSave.length} location${idsToSave.length === 1 ? '' : 's'} saved`;
-      addToast(saveMode === 'session'
-        ? `${countMessage} for this browser session. Free browser storage to keep them after closing the browser.`
-        : `${countMessage} to your profile.`, saveMode === 'session' ? 'info' : 'success');
-    } catch {
-      addToast('Could not save mall locations in this browser.', 'error');
+      addToast(`${countMessage} to your account.`, 'success');
+    } catch (error) {
+      addToast(error.message || 'Could not save mall locations.', 'error');
     }
   };
 
-  const sharedBookings = appBookings || mockBookings;
-  const pendingRequests = sharedBookings.filter((b) => b.status === 'Pending Confirmation' || b.status === 'Pending');
-  const awaitingAdvance = sharedBookings.filter((b) => b.status === 'Awaiting Payment');
-  const upcomingBookings = sharedBookings.filter((b) => b.status === 'Confirmed' || b.status === 'Upcoming');
-  const completedBookings = sharedBookings.filter((b) => b.status === 'Completed');
+  const sharedBookings = (appBookings || []).filter((booking) => booking.designerId === designer.id);
+  const pendingRequests = sharedBookings.filter((b) => ['pending', 'alternative'].includes(normalizeBookingStatusKey(b.status)));
+  const awaitingAdvance = sharedBookings.filter((b) => normalizeBookingStatusKey(b.status) === 'accepted');
+  const upcomingBookings = sharedBookings.filter((b) => ['confirmed', 'upcoming'].includes(normalizeBookingStatusKey(b.status)));
+  const completedBookings = sharedBookings.filter((b) => normalizeBookingStatusKey(b.status) === 'completed');
+  const verifiedEarnings = sharedBookings.reduce((sum, booking) => sum + Number(booking.paidAdvanceAmount || 0) + Number(booking.paidBalanceAmount || 0), 0);
+  const averageRating = dashboardReviews.length ? (dashboardReviews.reduce((sum, review) => sum + Number(review.rating || 0), 0) / dashboardReviews.length).toFixed(1) : '—';
 
   const photos = [
     { title: 'Bridal Elegance', image: '/images/portfolio-bridal-hd.jpg' },
@@ -73,10 +135,10 @@ export default function DesignerDashboard() {
   const metrics = [
     { label: 'Pending Requests', value: String(pendingRequests.length).padStart(2, '0'), note: `${awaitingAdvance.length} awaiting advance`, icon: CalendarDays },
     { label: 'Upcoming Bookings', value: String(upcomingBookings.length).padStart(2, '0'), note: 'Confirmed sessions', icon: Clock3 },
-    { label: 'Completed Bookings', value: String(completedBookings.length + designer.completedBookings), change: '+8.2%', icon: CheckCircle2 },
-    { label: 'Total Earnings', value: money(designer.totalEarnings), change: '+18.4%', icon: Banknote },
-    { label: 'Average Rating', value: `${designer.rating}/5`, rating: true, icon: Star },
-    { label: 'Profile Views', value: designer.profileViews.toLocaleString('en-IN'), change: '+24.6%', icon: Eye },
+    { label: 'Completed Bookings', value: String(completedBookings.length), icon: CheckCircle2 },
+    { label: 'Verified Earnings', value: money(verifiedEarnings), icon: Banknote },
+    { label: 'Average Rating', value: `${averageRating}/5`, rating: true, icon: Star },
+    { label: 'Profile Views', value: '—', note: 'Not tracked yet', icon: Eye },
   ];
 
   return (
@@ -107,8 +169,10 @@ export default function DesignerDashboard() {
       <section className="studio-overview" aria-label="Designer studio overview">
         <article className="studio-card studio-profile">
           <div className="studio-profile__identity">
-            <img src={profilePhoto} alt={designer.name} onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = AAROHI_PROFILE_IMAGE; }} />
-            <div><h2>{designer.name} <BadgeCheck size={16} /></h2><p>{designer.title}</p><span><MapPin size={13} /> {designer.location} · {designer.serviceRadius}</span><span><Briefcase size={13} /> {designer.experience} experience</span><span><Star size={13} fill="currentColor" /> {designer.rating} <small>({designer.reviewCount.toLocaleString('en-IN')} reviews)</small></span></div>
+            {profilePhoto
+              ? <img src={profilePhoto} alt={designer.name} onError={(e) => { e.currentTarget.onerror = null; if (isDemoDesignerAccount(user?.email)) e.currentTarget.src = AAROHI_PROFILE_IMAGE; else e.currentTarget.remove(); }} />
+              : <div role="img" aria-label={`${designer.name} has not added a profile photo`} style={{ width: 76, height: 76, borderRadius: '50%', display: 'grid', placeItems: 'center', flexShrink: 0, background: '#F3F0FA', color: '#7043C5', fontSize: '1.4rem', fontWeight: 700 }}>{(designer.name || 'D').trim().charAt(0).toUpperCase()}</div>}
+            <div><h2>{designer.name} <BadgeCheck size={16} /></h2><p>{designer.title}</p><span><MapPin size={13} /> {designer.location} · {designer.serviceRadius}</span><span><Briefcase size={13} /> {designer.experience} experience</span><span><Star size={13} fill="currentColor" /> {averageRating}/5 <small>({dashboardReviews.length} reviews)</small></span></div>
           </div>
           {designer.bio && <p className="studio-profile__bio">{designer.bio}</p>}
           {selectedMalls.length > 0 && <div className="studio-profile__mall-list"><small>Available at</small>{selectedMalls.slice(0, 2).map((mall) => <span key={mall.id}><img src={storeImages[mall.id] || SAMPLE_DESIGNER_STORES[mall.id]?.image || '/images/boutique-interior-minimal.jpg'} alt="" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = '/images/boutique-interior-minimal.jpg'; }} /><small>{storeNames[mall.id] || mall.name}</small></span>)}{selectedMalls.length > 2 && <b>+{selectedMalls.length - 2}</b>}</div>}
@@ -120,20 +184,16 @@ export default function DesignerDashboard() {
         </article>
 
         <article className="studio-card studio-earnings">
-          <div className="studio-card__heading"><div><span className="studio-kicker">PERFORMANCE</span><h2>Monthly earnings</h2></div><span className="studio-period">This month</span></div>
-          <div className="studio-earnings__total">{money(designer.monthlyEarnings)} <span><TrendingUp size={13} /> +{designer.earningsChange}%</span></div>
-          <p className="studio-muted">Your earnings are trending up this month</p>
-          <div className="studio-chart" role="img" aria-label="Earnings trend rising from June through November">
-            <div className="studio-chart__grid"><i /><i /><i /></div>
-            <svg viewBox="0 0 480 150" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="studio-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#8054d8" stopOpacity=".28"/><stop offset="1" stopColor="#8054d8" stopOpacity="0"/></linearGradient></defs><path d="M0 126 C42 112 50 100 96 108 S160 75 192 83 S253 63 288 72 S355 35 384 49 S441 18 480 10 L480 150 L0 150Z" fill="url(#studio-fill)"/><path d="M0 126 C42 112 50 100 96 108 S160 75 192 83 S253 63 288 72 S355 35 384 49 S441 18 480 10" fill="none" stroke="#7043c5" strokeWidth="3" vectorEffect="non-scaling-stroke"/><circle cx="480" cy="10" r="5" fill="#7043c5" stroke="white" strokeWidth="3" vectorEffect="non-scaling-stroke"/></svg>
-          </div>
-          <div className="studio-chart__months"><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span></div>
+          <div className="studio-card__heading"><div><span className="studio-kicker">PAYMENTS</span><h2>Verified earnings</h2></div><span className="studio-period">All bookings</span></div>
+          <div className="studio-earnings__total">{money(verifiedEarnings)}</div>
+          <p className="studio-muted">Totals include payments verified and recorded against your bookings.</p>
+          <p className="studio-muted">Monthly history and payout trends are not available yet.</p>
           <div className="studio-status"><span><i className={designer.isOnline ? 'online' : ''} />Studio status</span><button onClick={() => addToast('Studio availability can be updated in your availability settings.', 'info')}>{designer.isOnline ? 'Online · accepting bookings' : 'Offline'}</button></div>
         </article>
 
         <div className="studio-side-stack">
           <article className="studio-promo">
-            <div className="studio-promo__copy"><span>POPULAR STARTER PACKAGE</span><h2>Style starts at <strong>₹499</strong></h2><p>Make it easy for new clients to discover your styling services.</p><Link to="/designer/pricing">Manage package rates <ArrowRight size={14} /></Link></div>
+            <div className="studio-promo__copy"><span>YOUR STARTING PRICE</span><h2>Style starts at <strong>{money(designer.startingPrice)}</strong></h2><p>Set your packages and session rates in your services.</p><Link to="/designer/services">Manage package rates <ArrowRight size={14} /></Link></div>
             <img src="/images/promo-model.png" alt="Fashion model wearing a festive outfit" />
           </article>
           <article className="studio-card studio-portfolio">
@@ -165,7 +225,7 @@ export default function DesignerDashboard() {
       <section className="studio-trust" aria-label="Platform benefits">
         <div><span><ShieldCheck size={19} /></span><p><strong>Verified designer</strong><small>Trusted by clients</small></p></div>
         <div><span><LockKeyhole size={18} /></span><p><strong>Secure payments</strong><small>Protected transactions</small></p></div>
-        <div><span><Heart size={18} /></span><p><strong>Loved by customers</strong><small>{designer.rating} average rating</small></p></div>
+        <div><span><Heart size={18} /></span><p><strong>Loved by customers</strong><small>{averageRating}/5 from {dashboardReviews.length} reviews</small></p></div>
         <Link to="/designer/booking-requests"><span><Users size={18} /></span><p><strong>Ready for your next booking?</strong><small>Review new client requests</small></p><ArrowRight size={16} /></Link>
       </section>
     </div>

@@ -10,6 +10,7 @@ import { mockDesigners, mockMalls } from '../../services/mockData';
 import { REAL_FASHION_HUBS } from '../../services/fashionHubsService';
 import { useApp } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
+import apiClient from '../../services/apiClient';
 import ImageWithFallback from '../common/ImageWithFallback';
 import './BookingModal.css';
 
@@ -160,6 +161,7 @@ export default function BookingModal({
   const [createdBooking, setCreatedBooking] = useState(bookingToPay || null);
   const [paymentDone, setPaymentDone] = useState(false);
   const [paymentReceipt, setPaymentReceipt] = useState(null);
+  const [paymentAttemptId, setPaymentAttemptId] = useState(null);
   const [paymentError, setPaymentError] = useState('');
   const paymentWindowRef = useRef(null);
 
@@ -182,6 +184,7 @@ export default function BookingModal({
     setSubmitError('');
     setIsSubmitting(false);
     setPaymentReceipt(null);
+    setPaymentAttemptId(null);
     setPaymentError('');
     setPaymentDone(false);
     paymentWindowRef.current = null;
@@ -234,10 +237,11 @@ export default function BookingModal({
   useEffect(() => {
     if (!activeBooking || viewMode !== 'payment') return undefined;
 
-    const handlePaymentMessage = (event) => {
+    const handlePaymentMessage = async (event) => {
       if (event.origin !== paymentPortalOrigin || event.source !== paymentWindowRef.current) return;
       const message = event.data || {};
       if (String(message.bookingReference || '') !== String(activeBooking.id || '')) return;
+      if (paymentAttemptId && message.paymentAttemptId !== paymentAttemptId) return;
 
       if (message.type === 'payflow-ready') {
         const phoneDigits = String(user?.phone || activeBooking.customerPhone || '').replace(/\D/g, '');
@@ -254,19 +258,22 @@ export default function BookingModal({
       }
 
       if (message.type === 'payflow-payment-result' && message.paymentStatus === 'SUCCESS') {
-        setPaymentReceipt(message.receipt || null);
-        payAdvancePayment(activeBooking.id, message.paymentMethod || 'UPI');
+        if (!paymentAttemptId) { setPaymentError('No server payment attempt is attached to this checkout.'); return; }
+        const result = await payAdvancePayment(activeBooking.id, paymentAttemptId, 'SUCCESS');
+        if (!result || result.payment?.status !== 'SUCCEEDED') { setPaymentError('The server could not verify the demo payment result.'); return; }
+        setPaymentReceipt(null);
         setPaymentDone(true);
         setPaymentError('');
         addToast(`₹${activeAdvance} demo advance recorded in PayFlow.`, 'success');
       } else if (message.type === 'payflow-payment-result' && message.paymentStatus === 'FAILED') {
+        if (paymentAttemptId) await payAdvancePayment(activeBooking.id, paymentAttemptId, 'FAILED');
         setPaymentError('The PayFlow demo payment failed. Your booking is still awaiting payment.');
       }
     };
 
     window.addEventListener('message', handlePaymentMessage);
     return () => window.removeEventListener('message', handlePaymentMessage);
-  }, [activeBooking, activeAdvance, addToast, payAdvancePayment, paymentPortalOrigin, user, viewMode]);
+  }, [activeBooking, activeAdvance, addToast, payAdvancePayment, paymentPortalOrigin, user, viewMode, paymentAttemptId]);
 
   // Validate required booking fields
   const validateBookingForm = () => {
@@ -374,22 +381,30 @@ export default function BookingModal({
   };
 
   // Pay 30% advance
-  const handlePayAdvance = () => {
+  const handlePayAdvance = async () => {
     if (!activeBooking) return;
     setPaymentError('');
-
-    const checkoutUrl = new URL('/', paymentPortalUrl);
-    checkoutUrl.searchParams.set('flow', 'booking');
-    checkoutUrl.searchParams.set('bookingReference', String(activeBooking.id || ''));
-    checkoutUrl.searchParams.set('amount', String(activeAdvance));
-    checkoutUrl.searchParams.set('returnOrigin', window.location.origin);
-
-    const paymentWindow = window.open(checkoutUrl.toString(), '_blank');
+    const paymentWindow = window.open('about:blank', '_blank');
     if (!paymentWindow) {
       setPaymentError('Allow pop-ups for this site to open the PayFlow payment page.');
       return;
     }
     paymentWindowRef.current = paymentWindow;
+    try {
+      const { data: attempt } = await apiClient.post(`/bookings/${encodeURIComponent(activeBooking.id)}/payments`, { stage: 'ADVANCE' });
+      setPaymentAttemptId(attempt.id);
+      const checkoutUrl = new URL('/', paymentPortalUrl);
+      checkoutUrl.searchParams.set('flow', 'booking');
+      checkoutUrl.searchParams.set('bookingReference', String(activeBooking.id));
+      checkoutUrl.searchParams.set('paymentAttemptId', attempt.id);
+      checkoutUrl.searchParams.set('amount', String(attempt.amount));
+      checkoutUrl.searchParams.set('returnOrigin', window.location.origin);
+      paymentWindow.location.href = checkoutUrl.toString();
+    } catch (error) {
+      paymentWindow.close();
+      paymentWindowRef.current = null;
+      setPaymentError(error.message || 'Could not start the payment attempt.');
+    }
   };
 
   const handleClose = () => {

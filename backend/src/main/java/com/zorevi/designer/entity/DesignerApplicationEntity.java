@@ -134,4 +134,21 @@ public class DesignerApplicationEntity {
 	public Instant getSubmittedAt() {
 		return submittedAt;
 	}
+
+	public void updateDetails(String fullName, String phone, String email, String address, String city,
+			String skillsJson, String experience, BigDecimal startingPrice, String portfolioLink) {
+		this.fullName = fullName;
+		this.phone = phone;
+		this.email = email;
+		this.address = address;
+		this.city = city;
+		this.skillsJson = skillsJson;
+		this.experience = experience;
+		this.startingPrice = startingPrice;
+		this.portfolioLink = portfolioLink;
+	}
+
+	public void updateStatus(String status) {
+		this.status = status;
+	}
 }

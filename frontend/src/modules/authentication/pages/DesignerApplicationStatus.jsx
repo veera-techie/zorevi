@@ -2,21 +2,18 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle, ArrowRight, BadgeCheck, Building2, CalendarDays, Check, Clock,
-  FileCheck2, Image as ImageIcon, Mail, MapPin, PackageCheck, Phone, ShieldCheck, UserRound,
+  FileCheck2, Image as ImageIcon, Mail, MapPin, PackageCheck, Phone, ShieldCheck, UserRound, Pencil, X,
 } from 'lucide-react';
-import { findDesignerApplication } from '../../../services/designerApplicationsStorage';
+import { findDesignerApplication, saveDesignerApplication } from '../../../services/designerApplicationsStorage';
+import { useAuth } from '../../../context/AuthContext';
+import apiClient from '../../../services/apiClient';
 import './DesignerApplicationStatus.css';
-
-const STATUS_OPTIONS = [
-  { id: 'pending', label: 'Pending (Under Review)' },
-  { id: 'approved', label: 'Approved (Studio Live)' },
-  { id: 'changes_requested', label: 'Changes Requested' },
-];
 
 function getStatusKey(status) {
   const normalizedStatus = typeof status === 'string' ? status.toLowerCase() : '';
   if (normalizedStatus.includes('approved') || normalizedStatus.includes('studio live')) return 'approved';
   if (normalizedStatus.includes('change')) return 'changes_requested';
+  if (normalizedStatus.includes('reject')) return 'rejected';
   return 'pending';
 }
 
@@ -29,7 +26,7 @@ function formatSubmittedDate(application) {
 }
 
 function getFileNames(files) {
-  return Array.isArray(files) ? files.map((file) => file?.name).filter(Boolean) : [];
+  return Array.isArray(files) ? files.map((file) => typeof file === 'string' ? file : file?.name).filter(Boolean) : [];
 }
 
 export default function DesignerApplicationStatus() {
@@ -41,6 +38,29 @@ export default function DesignerApplicationStatus() {
   const [error, setError] = useState('');
   const [simulatedStatus, setSimulatedStatus] = useState('pending');
   const [showSubmittedApplication, setShowSubmittedApplication] = useState(false);
+  const [accountLinkState, setAccountLinkState] = useState('');
+  const [accountLinkError, setAccountLinkError] = useState('');
+  const [linkingAccount, setLinkingAccount] = useState(false);
+  const [editingApplication, setEditingApplication] = useState(false);
+  const [savingApplication, setSavingApplication] = useState(false);
+  const [editDraft, setEditDraft] = useState(null);
+  const [editError, setEditError] = useState('');
+  const [editMessage, setEditMessage] = useState('');
+  const { user } = useAuth();
+
+  const linkApplicationToAccount = async () => {
+    setLinkingAccount(true);
+    setAccountLinkError('');
+    setAccountLinkState('');
+    try {
+      const response = await apiClient.post(`/auth/designer-applications/${encodeURIComponent(application.applicationId)}/link`, {});
+      setAccountLinkState(response.data.message || 'Application linked to your account.');
+    } catch (linkError) {
+      setAccountLinkError(linkError.message || 'Could not link this application.');
+    } finally {
+      setLinkingAccount(false);
+    }
+  };
 
   useEffect(() => {
     setApplicationId(applicationIdFromUrl);
@@ -56,11 +76,16 @@ export default function DesignerApplicationStatus() {
     setError('');
     try {
       const savedApplication = findDesignerApplication(applicationIdFromUrl);
-      if (!savedApplication) {
-        throw new Error('This application ID was not found in this browser’s saved applications. Check the ID and try again.');
+      if (savedApplication) {
+        setApplication(savedApplication);
+        setSimulatedStatus(getStatusKey(savedApplication.status));
       }
-      setApplication(savedApplication);
-      setSimulatedStatus(getStatusKey(savedApplication.status));
+      apiClient.get(`/designer-applications/${encodeURIComponent(applicationIdFromUrl)}`)
+        .then((response) => {
+          setApplication((current) => ({ ...(current || {}), ...response.data }));
+          setSimulatedStatus(getStatusKey(response.data.status));
+        })
+        .catch((requestError) => setError(requestError.message || 'Could not refresh the application status from the server.'));
     } catch (requestError) {
       setApplication(null);
       setError(requestError.message || 'Could not retrieve this saved application.');
@@ -77,6 +102,66 @@ export default function DesignerApplicationStatus() {
     if (trimmedId) setSearchParams({ applicationId: trimmedId });
   };
 
+  const beginApplicationEdit = () => {
+    setEditDraft({
+      fullName: application?.fullName || '',
+      phone: application?.phone || application?.whatsappNumber || '',
+      email: application?.email || '',
+      address: application?.address || '',
+      city: application?.city || '',
+      skills: Array.isArray(application?.skills) ? application.skills.join(', ') : '',
+      experience: application?.experience || '',
+      startingPrice: application?.startingPrice ?? application?.startingPricePerHour ?? '',
+      portfolioLink: application?.portfolioLink || '',
+    });
+    setEditError('');
+    setEditMessage('');
+    setShowSubmittedApplication(true);
+    setEditingApplication(true);
+  };
+
+  const saveApplicationEdit = async (event) => {
+    event.preventDefault();
+    if (!application?.applicationId || !editDraft) return;
+    const skills = editDraft.skills.split(',').map((skill) => skill.trim()).filter(Boolean);
+    if (!skills.length) {
+      setEditError('Add at least one skill.');
+      return;
+    }
+    setSavingApplication(true);
+    setEditError('');
+    setEditMessage('');
+    try {
+      const response = await apiClient.put(`/designer-applications/${encodeURIComponent(application.applicationId)}`, {
+        fullName: editDraft.fullName.trim(),
+        phone: editDraft.phone.trim(),
+        email: editDraft.email.trim(),
+        address: editDraft.address.trim(),
+        city: editDraft.city.trim(),
+        skills,
+        experience: editDraft.experience.trim(),
+        startingPrice: Number(editDraft.startingPrice),
+        portfolioLink: editDraft.portfolioLink.trim() || null,
+      });
+      const updatedApplication = {
+        ...application,
+        ...response.data,
+        location: [response.data.address, response.data.city].filter(Boolean).join(', '),
+        whatsappNumber: response.data.phone,
+        startingPricePerHour: response.data.startingPrice,
+      };
+      setApplication(updatedApplication);
+      try { saveDesignerApplication(updatedApplication); } catch { /* The server copy remains saved if browser storage is full. */ }
+      setEditingApplication(false);
+      setShowSubmittedApplication(true);
+      setEditMessage('Application updated. If you changed your email, use the new address for verification and account linking.');
+    } catch (saveError) {
+      setEditError(saveError.message || 'Could not update this application.');
+    } finally {
+      setSavingApplication(false);
+    }
+  };
+
   const fullName = application?.fullName?.trim() || 'Designer';
   const initials = fullName === 'Designer'
     ? ''
@@ -91,13 +176,16 @@ export default function DesignerApplicationStatus() {
   const certificateNames = getFileNames(certificateFiles);
   const skills = Array.isArray(application?.skills) ? application.skills : [];
   const startingPrice = Number(application?.startingPricePerHour ?? application?.startingPrice);
-  const currentStatus = STATUS_OPTIONS.find((option) => option.id === simulatedStatus) || STATUS_OPTIONS[0];
+  const isApproved = simulatedStatus === 'approved';
+  const changesRequested = simulatedStatus === 'changes_requested';
+  const isRejected = simulatedStatus === 'rejected';
+  const canEditApplication = !isApproved && !isRejected;
   const statusLabel = simulatedStatus === 'approved'
     ? 'Studio Live'
-    : simulatedStatus === 'changes_requested' ? 'Changes Requested' : 'Under Review';
+    : simulatedStatus === 'changes_requested' ? 'Changes Requested' : simulatedStatus === 'rejected' ? 'Rejected' : 'Under Review';
   const statusBadgeClass = simulatedStatus === 'approved'
     ? 'approved'
-    : simulatedStatus === 'changes_requested' ? 'changes_requested' : 'pending';
+    : simulatedStatus === 'changes_requested' ? 'changes_requested' : simulatedStatus === 'rejected' ? 'rejected' : 'pending';
   const completedThrough = simulatedStatus === 'approved' ? 4 : 1;
   const progressWidth = simulatedStatus === 'approved' ? '76%' : '25%';
   const statusCopy = simulatedStatus === 'approved'
@@ -106,7 +194,13 @@ export default function DesignerApplicationStatus() {
       description: 'Your designer application has been approved. Your studio is ready to welcome customers.',
       note: 'Your application is approved and your studio is live.',
     }
-    : simulatedStatus === 'changes_requested'
+    : isRejected
+      ? {
+        heading: 'Application Not Approved',
+        description: 'The review team could not approve this application. Contact support if you need clarification.',
+        note: 'This application is closed. You can contact the onboarding team for next steps.',
+      }
+      : simulatedStatus === 'changes_requested'
       ? {
         heading: 'Changes Requested',
         description: 'The onboarding team needs an update before verification can continue. Please review your submitted information and follow up on any requested changes.',
@@ -118,8 +212,6 @@ export default function DesignerApplicationStatus() {
         note: 'Estimated turnaround: within 24 hours. We’ll update your application status once the review is complete.',
       };
 
-  const isApproved = simulatedStatus === 'approved';
-  const changesRequested = simulatedStatus === 'changes_requested';
   const governmentIdReceived = Boolean(application?.governmentIdUploaded || application?.governmentIdFile);
   const portfolioCount = portfolioFiles.length;
   const reviewState = isApproved ? 'verified' : changesRequested ? 'requested' : 'reviewing';
@@ -247,6 +339,15 @@ export default function DesignerApplicationStatus() {
                 </span>
               </header>
 
+              {user?.emailVerified && (
+                <div className="zorevi-status-account-link">
+                  <button type="button" className="zorevi-btn zorevi-btn--primary" onClick={linkApplicationToAccount} disabled={linkingAccount}>
+                    {linkingAccount ? 'Linking account…' : 'Link application to my account'}
+                  </button>
+                  <p role={accountLinkError ? 'alert' : 'status'}>{accountLinkError || accountLinkState || 'Use the verified account with the same email address used in this application.'}</p>
+                </div>
+              )}
+
               <div className="zorevi-status-card__body">
                 <div className="zorevi-stepper" aria-label="Application progress">
                   <span className="zorevi-stepper__progress" style={{ width: progressWidth }} aria-hidden="true" />
@@ -297,6 +398,12 @@ export default function DesignerApplicationStatus() {
                   )}
 
                   <div className="zorevi-status-action-box">
+                    {editMessage && <span role="status" className="zorevi-application-edit-success">{editMessage}</span>}
+                    {canEditApplication && !editingApplication && (
+                      <button type="button" className="zorevi-status-edit-button" onClick={beginApplicationEdit}>
+                        <Pencil size={16} /> Edit application
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="zorevi-status-view-button"
@@ -307,7 +414,7 @@ export default function DesignerApplicationStatus() {
                       {showSubmittedApplication ? 'Hide Submitted Application' : 'View Submitted Application'}
                       <ArrowRight size={17} />
                     </button>
-                    <span>Your submitted information is only visible in this browser demo.</span>
+                    <span>Your application details are saved for the verification team to review.</span>
                   </div>
                 </section>
 
@@ -315,9 +422,42 @@ export default function DesignerApplicationStatus() {
                   <section className="zorevi-submitted-panel" id="submitted-application-details">
                     <div className="zorevi-submitted-panel__heading">
                       <h2>Submitted Application</h2>
-                      <span className={`zorevi-status-badge ${statusBadgeClass}`}>{statusLabel}</span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <span className={`zorevi-status-badge ${statusBadgeClass}`}>{statusLabel}</span>
+                        {canEditApplication && !editingApplication && <button type="button" className="zorevi-status-edit-button" onClick={beginApplicationEdit}><Pencil size={15} /> Edit</button>}
+                      </div>
                     </div>
-                    {renderSubmittedDetails()}
+                    {editingApplication && editDraft ? (
+                      <form className="zorevi-application-edit-form" onSubmit={saveApplicationEdit}>
+                        <p className="zorevi-application-edit-hint">Update your application details here. Uploaded documents are kept as submitted. If your email was incorrect, change it before verifying and linking your account.</p>
+                        <div className="zorevi-application-edit-grid">
+                          {[
+                            ['fullName', 'Full name', 'text'], ['email', 'Email address', 'email'], ['phone', 'WhatsApp number', 'tel'],
+                            ['city', 'City', 'text'], ['experience', 'Experience', 'text'], ['startingPrice', 'Starting price per hour (INR)', 'number'],
+                            ['portfolioLink', 'Portfolio link', 'url'],
+                          ].map(([field, label, type]) => (
+                            <label key={field}>
+                              {label}
+                              <input required={field !== 'portfolioLink'} type={type} min={type === 'number' ? '0' : undefined} step={type === 'number' ? '0.01' : undefined}
+                                value={editDraft[field]} onChange={(event) => setEditDraft((current) => ({ ...current, [field]: event.target.value }))} />
+                            </label>
+                          ))}
+                          <label className="zorevi-application-edit-grid__wide">
+                            Address
+                            <textarea required rows="2" value={editDraft.address} onChange={(event) => setEditDraft((current) => ({ ...current, address: event.target.value }))} />
+                          </label>
+                          <label className="zorevi-application-edit-grid__wide">
+                            Skills (comma separated)
+                            <input required value={editDraft.skills} onChange={(event) => setEditDraft((current) => ({ ...current, skills: event.target.value }))} />
+                          </label>
+                        </div>
+                        {editError && <p className="zorevi-application-edit-error" role="alert">{editError}</p>}
+                        <div className="zorevi-application-edit-actions">
+                          <button type="button" className="zorevi-status-cancel-button" disabled={savingApplication} onClick={() => setEditingApplication(false)}><X size={15} /> Cancel</button>
+                          <button type="submit" className="zorevi-status-view-button" disabled={savingApplication}>{savingApplication ? 'Saving...' : 'Save changes'}</button>
+                        </div>
+                      </form>
+                    ) : renderSubmittedDetails()}
                   </section>
                 )}
               </div>
@@ -337,23 +477,6 @@ export default function DesignerApplicationStatus() {
               </div>
             </section>
 
-            <section className="zorevi-status-simulator" aria-label="Approval state demo simulator">
-              <div className="zorevi-status-simulator__label"><AlertCircle size={16} /> Interactive Simulator: Test Different Approval States</div>
-              <div className="zorevi-status-simulator__btns">
-                {STATUS_OPTIONS.map((option) => (
-                  <button
-                    className={`zorevi-sim-btn ${simulatedStatus === option.id ? 'active' : ''}`}
-                    type="button"
-                    key={option.id}
-                    aria-pressed={simulatedStatus === option.id}
-                    onClick={() => setSimulatedStatus(option.id)}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-              <p className="zorevi-status-simulator__hint">Demo/testing only. Changing the simulator does not update the saved application.</p>
-            </section>
           </>
         )}
 

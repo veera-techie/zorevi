@@ -1,32 +1,31 @@
-import { useState, useMemo, useLayoutEffect } from 'react';
+import { useState, useMemo, useLayoutEffect, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
-  MapPin, Star, Clock, Navigation, ShoppingBag, ShieldCheck,
-  ChevronLeft, Sparkles, Building2, Phone, ArrowRight, CheckCircle2
+  MapPin, Star, Clock, Navigation, ShoppingBag,
+  ChevronLeft, Sparkles, CheckCircle2
 } from 'lucide-react';
-import { mockDesigners, mockMalls } from '../../../services/mockData';
-import { REAL_FASHION_HUBS, getFashionHubById } from '../../../services/fashionHubsService';
+import apiClient from '../../../services/apiClient';
 import { calculateHaversineDistance, formatDistance, isCurrentlyOpen } from '../../../services/locationService';
 import ImageWithFallback from '../../../components/common/ImageWithFallback';
-import BookingModal from '../../../components/cards/BookingModal';
 import { useApp } from '../../../context/AppContext';
 
 export default function PublicMallDetails({ role = 'public' }) {
   const { mallId, hubId, id } = useParams();
   const targetId = hubId || mallId || id;
-  const { addToast, userLocation } = useApp();
-
-  // Find hub from rich verified hubs or legacy mock malls
-  const hub = useMemo(() => {
-    return (
-      REAL_FASHION_HUBS.find((h) => h.id === targetId) ||
-      mockMalls.find((m) => m.id === targetId) ||
-      REAL_FASHION_HUBS[0]
-    );
+  const { userLocation } = useApp();
+  const [hub, setHub] = useState(null);
+  const [hubError, setHubError] = useState('');
+  useEffect(() => {
+    let active = true;
+    setHub(null);
+    setHubError('');
+    apiClient.get(`/catalog/hubs/${encodeURIComponent(targetId || '')}`).then(({ data }) => {
+      if (active) setHub({ ...data, image: data.image || '', locality: data.city, fashionStores: data.fashionStores || 0,
+        lat: data.latitude ?? null, lng: data.longitude ?? null });
+    }).catch((error) => { if (active) setHubError(error.message || 'Could not load this fashion hub.'); });
+    return () => { active = false; };
   }, [targetId]);
 
-  const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
-  const [selectedDesigner, setSelectedDesigner] = useState(null);
 
   useLayoutEffect(() => {
     const html = document.documentElement;
@@ -59,26 +58,26 @@ export default function PublicMallDetails({ role = 'public' }) {
 
   // Dynamic open status
   const openStatus = useMemo(() => {
-    return isCurrentlyOpen(hub.openingHours);
-  }, [hub.openingHours]);
+    return isCurrentlyOpen(hub?.openingHours);
+  }, [hub?.openingHours]);
 
   // Dynamic distance calculation
   const distanceFormatted = useMemo(() => {
-    if (userLocation && userLocation.lat && userLocation.lng && hub.lat && hub.lng) {
+    if (userLocation && userLocation.lat && userLocation.lng && hub?.lat && hub?.lng) {
       const dist = calculateHaversineDistance(userLocation.lat, userLocation.lng, hub.lat, hub.lng);
       return formatDistance(dist);
     }
-    return hub.distance || 'Nearby';
-  }, [userLocation, hub.lat, hub.lng, hub.distance]);
+    return hub?.distance || 'Location not provided';
+  }, [userLocation, hub?.lat, hub?.lng, hub?.distance]);
 
-  const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${hub.lat || 17.4319},${hub.lng || 78.4073}&destination_place_id=${encodeURIComponent(hub.name)}`;
+  const directionsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${hub?.name || ''}, ${hub?.address || ''}`)}`;
 
   const backLink = role === 'customer' ? '/customer/fashion-hubs' : '/explore/fashion-hubs';
 
-  const handleBook = (designer) => {
-    setSelectedDesigner(designer);
-    setIsBookingModalOpen(true);
-  };
+  if (!hub) return <div className="container" style={{ padding: '48px 20px' }}>
+    {hubError ? <p role="alert">{hubError}</p> : <p role="status">Loading fashion hub…</p>}
+    <Link to={backLink}>Back to Fashion Hubs</Link>
+  </div>;
 
   return (
     <div className="container" style={{ paddingTop: '20px', paddingBottom: '60px' }}>
@@ -331,11 +330,11 @@ export default function PublicMallDetails({ role = 'public' }) {
               </h3>
             </div>
             <p style={{ fontSize: '0.85rem', color: '#6B7280', marginBottom: '20px', lineHeight: '1.5' }}>
-              Top rated personal stylists ready to meet you at {hub.name} for wardrobe selection, fittings, and styling advice.
+              Designer profiles will appear here when they are linked to this hub.
             </p>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              {mockDesigners.slice(0, 4).map((des) => (
+              {([]).map((des) => (
                 <div
                   key={des.id}
                   style={{
@@ -393,22 +392,13 @@ export default function PublicMallDetails({ role = 'public' }) {
             >
               <CheckCircle2 size={16} color="#7C3AED" style={{ flexShrink: 0, marginTop: '2px' }} />
               <p style={{ fontSize: '0.78rem', color: '#5B21B6', margin: 0, lineHeight: '1.4' }}>
-                All in-person styling sessions booked at {hub.name} include verified stylist coordination, private trial lounge guidance, and money-back satisfaction guarantee.
+                Contact the hub directly to confirm its available amenities and meeting arrangements.
               </p>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Booking Modal */}
-      {isBookingModalOpen && (
-        <BookingModal
-          isOpen={isBookingModalOpen}
-          onClose={() => setIsBookingModalOpen(false)}
-          initialDesigner={selectedDesigner}
-          preselectedHub={hub}
-        />
-      )}
     </div>
   );
 }

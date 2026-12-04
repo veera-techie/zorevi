@@ -36,12 +36,13 @@ export default function PublicDesignerCard({ designer, onBook }) {
     setDialogOpen(true);
   };
 
-  const handleFavorite = () => {
+  const handleFavorite = async () => {
     if (!isCustomer) {
       requestAccess('favorite');
       return;
     }
-    toggleWishlist('designer', designer.id);
+    const saved = await toggleWishlist('designer', designer.id, { name: designer.name, title: designer.title, city: designer.city || designer.location, avatar: designer.avatar, rating: designer.rating, reviewCount: designer.reviewCount });
+    if (!saved) return;
     addToast(isSaved ? `Removed ${designer.name} from favorites` : `Saved ${designer.name} to favorites`, 'info');
   };
 

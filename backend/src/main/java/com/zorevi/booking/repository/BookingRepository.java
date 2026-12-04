@@ -1,0 +1,28 @@
+package com.zorevi.booking.repository;
+
+import com.zorevi.booking.entity.BookingEntity;
+import jakarta.persistence.LockModeType;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+public interface BookingRepository extends JpaRepository<BookingEntity, UUID> {
+    long countByStatus(String status);
+    @Query("select coalesce(sum(b.paidAdvanceAmount + b.paidBalanceAmount), 0) from BookingEntity b")
+    java.math.BigDecimal sumVerifiedPaidAmounts();
+    List<BookingEntity> findAllByCustomerIdOrderByCreatedAtDesc(UUID customerId);
+    List<BookingEntity> findAllByDesignerIdOrderByCreatedAtDesc(UUID designerId);
+    List<BookingEntity> findAllByDesignerIdAndScheduledDateAndSlotReservedTrue(UUID designerId, LocalDate date);
+    Optional<BookingEntity> findByBookingReference(String reference);
+    Optional<BookingEntity> findByBookingReferenceAndCustomerId(String reference, UUID customerId);
+    Optional<BookingEntity> findByBookingReferenceAndDesignerId(String reference, UUID designerId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select booking from BookingEntity booking where booking.bookingReference = :reference")
+    Optional<BookingEntity> findByBookingReferenceForUpdate(@Param("reference") String reference);
+}

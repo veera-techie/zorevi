@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../../context/AppContext';
 import Modal from '../../../components/common/Modal';
+import apiClient from '../../../services/apiClient';
 
 const formatTime = (time) => {
   if (!time) return '';
@@ -14,7 +15,7 @@ const formatTime = (time) => {
 
 const formatHours = (item) => `${formatTime(item.start)} to ${formatTime(item.end)}${item.hasBreak ? ` | Break ${formatTime(item.breakStart)} to ${formatTime(item.breakEnd)}` : ''}`;
 const MONTH_NAMES = Array.from({ length: 12 }, (_, month) => new Date(2000, month, 1).toLocaleString('en-US', { month: 'long' }));
-const BOOKED_DATES = new Set(['2025-11-18', '2025-11-22', '2025-11-24']);
+const WEEKDAY_NUMBERS = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 };
 
 const makeCalendarCells = (year, month) => {
   const firstWeekday = new Date(year, month, 1).getDay();
@@ -161,11 +162,32 @@ export default function DesignerAvailability() {
   const [selectedDay, setSelectedDay] = useState(() => dateKey(new Date()));
 
   const [weeklySchedule, setWeeklySchedule] = useState(loadWeeklySchedule);
+  const [blockedDates, setBlockedDates] = useState([]);
   const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
   const [draftSchedule, setDraftSchedule] = useState([]);
   const calendarCells = makeCalendarCells(calendarYear, calendarMonth);
   const yearOptions = Array.from({ length: 201 }, (_, index) => 1900 + index);
   const todayKey = dateKey(new Date());
+
+  useEffect(() => {
+    let active = true;
+    apiClient.get('/designer/availability').then(({ data }) => {
+      if (!active) return;
+      setVacationMode(Boolean(data.vacationMode));
+      setBlockedDates((data.exceptions || []).filter((item) => item.unavailable).map((item) => item.date));
+      if (data.weeklySchedule?.length) {
+        const byDay = new Map(data.weeklySchedule.map((item) => [Number(item.dayOfWeek), item]));
+        setWeeklySchedule((current) => current.map((item) => {
+          const dayNumber = WEEKDAY_NUMBERS[item.day.split(',')[0]];
+          const persisted = byDay.get(dayNumber);
+          return persisted ? { ...item, start: persisted.startTime || item.start, end: persisted.endTime || item.end,
+            hasBreak: Boolean(persisted.breakStart && persisted.breakEnd), breakStart: persisted.breakStart || item.breakStart,
+            breakEnd: persisted.breakEnd || item.breakEnd, status: persisted.enabled ? 'available' : 'blocked' } : item;
+        }));
+      }
+    }).catch((error) => addToast(error.message || 'Could not load your availability.', 'error'));
+    return () => { active = false; };
+  }, [addToast]);
 
   const changeCalendarMonth = (offset) => {
     const nextMonth = new Date(calendarYear, calendarMonth + offset, 1);
@@ -179,7 +201,7 @@ export default function DesignerAvailability() {
     setIsScheduleModalOpen(true);
   };
 
-  const saveSchedule = (e) => {
+  const saveSchedule = async (e) => {
     e.preventDefault();
     const invalid = draftSchedule.find((item) => (
       item.start >= item.end || (item.hasBreak && (
@@ -190,20 +212,22 @@ export default function DesignerAvailability() {
       addToast(`Check the working hours and break times for ${invalid.day.split(',')[0]}.`, 'error');
       return;
     }
-    setWeeklySchedule(draftSchedule);
     try {
-      localStorage.setItem('zorevi-designer-weekly-schedule', JSON.stringify(draftSchedule));
-    } catch {
-      addToast('Schedule updated for this session, but the browser could not store it.', 'info');
-    }
+      await apiClient.put('/designer/availability/weekly', { days: draftSchedule.map((item) => ({
+        dayOfWeek: WEEKDAY_NUMBERS[item.day.split(',')[0]], enabled: item.status !== 'blocked',
+        startTime: item.start, endTime: item.end,
+        breakStart: item.hasBreak ? item.breakStart : null, breakEnd: item.hasBreak ? item.breakEnd : null,
+      })) });
+    } catch (error) { addToast(error.message || 'Could not save schedule.', 'error'); return; }
+    setWeeklySchedule(draftSchedule);
     setIsScheduleModalOpen(false);
     addToast('Working hours and breaks updated.', 'success');
   };
 
-  const handleToggleVacation = () => {
+  const handleToggleVacation = async () => {
+    try { await apiClient.put('/designer/availability/vacation', { enabled: !vacationMode }); }
+    catch (error) { addToast(error.message || 'Could not update vacation mode.', 'error'); return; }
     setVacationMode(!vacationMode);
-    try { localStorage.setItem('zorevi-designer-vacation-mode', String(!vacationMode)); }
-    catch { addToast('Vacation mode changed for this session, but the browser could not store it.', 'info'); }
     addToast(
       !vacationMode ? 'Vacation mode activated. Your calendar is paused.' : 'Vacation mode turned off. Back online!',
       'info'
@@ -278,7 +302,7 @@ export default function DesignerAvailability() {
             {calendarCells.map((date, index) => {
               if (!date) return <span key={`empty-${index}`} aria-hidden="true" />;
               const key = dateKey(date);
-              const isBooked = BOOKED_DATES.has(key);
+              const isBooked = blockedDates.includes(key);
               const isSelected = selectedDay === key;
               const isToday = todayKey === key;
               return (
@@ -310,10 +334,20 @@ export default function DesignerAvailability() {
             })}
           </div>
 
+          {selectedDay && selectedDay >= todayKey && <button type="button" className="zorevi-btn zorevi-btn--outline zorevi-btn--full" style={{ marginTop: '14px' }} onClick={async () => {
+            const blocked = blockedDates.includes(selectedDay);
+            try {
+              if (blocked) await apiClient.delete(`/designer/availability/exceptions/${selectedDay}`);
+              else await apiClient.put(`/designer/availability/exceptions/${selectedDay}`, { unavailable: true, note: 'Blocked by designer' });
+              setBlockedDates((items) => blocked ? items.filter((date) => date !== selectedDay) : [...items, selectedDay]);
+              addToast(blocked ? 'Date reopened.' : 'Date blocked.', 'success');
+            } catch (error) { addToast(error.message || 'Could not update the date.', 'error'); }
+          }}>{blockedDates.includes(selectedDay) ? 'Reopen selected date' : 'Block selected date'}</button>}
+
           {/* Legend */}
           <div style={{ display: 'flex', gap: '14px', marginTop: '20px', paddingTop: '16px', borderTop: '1px solid #F3F4F6', fontSize: '0.75rem', color: '#6B7280' }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-              <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#7C3AED' }}></span> Booked
+              <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#7C3AED' }}></span> Blocked
             </span>
             <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
               <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#10B981' }}></span> Available
@@ -382,7 +416,7 @@ export default function DesignerAvailability() {
             <div style={{ display: 'grid', gap: '9px' }}>
               {draftSchedule.map((item, index) => (
                 <div key={item.day} style={{ display: 'grid', gridTemplateColumns: 'minmax(90px, 1fr) 1fr 1fr auto', gap: '9px', alignItems: 'center', padding: '10px', border: '1px solid #EEE9F5', borderRadius: '12px', background: '#FCFBFE' }}>
-                  <strong style={{ fontSize: '0.8rem', color: '#30283C' }}>{item.day.split(',')[0]}</strong>
+                  <label style={{ display: 'flex', gap: '6px', alignItems: 'center', fontSize: '0.78rem', color: '#30283C' }}><input type="checkbox" checked={item.status !== 'blocked'} onChange={(e) => setDraftSchedule((list) => list.map((row, i) => i === index ? { ...row, status: e.target.checked ? 'available' : 'blocked' } : row))} /> {item.day.split(',')[0]}</label>
                   <label style={{ fontSize: '0.68rem', color: '#817A89' }}>Start<input aria-label={`${item.day} start time`} type="time" value={item.start} onChange={(e) => setDraftSchedule((list) => list.map((row, i) => i === index ? { ...row, start: e.target.value } : row))} style={{ display: 'block', width: '100%', marginTop: '4px', border: '1px solid #EAE4F5', borderRadius: '7px', padding: '6px', color: '#30283C', background: '#fff' }} required /></label>
                   <label style={{ fontSize: '0.68rem', color: '#817A89' }}>End<input aria-label={`${item.day} end time`} type="time" value={item.end} onChange={(e) => setDraftSchedule((list) => list.map((row, i) => i === index ? { ...row, end: e.target.value } : row))} style={{ display: 'block', width: '100%', marginTop: '4px', border: '1px solid #EAE4F5', borderRadius: '7px', padding: '6px', color: '#30283C', background: '#fff' }} required /></label>
                   <label style={{ display: 'flex', gap: '6px', alignItems: 'center', fontSize: '0.72rem', color: '#5F5968', whiteSpace: 'nowrap' }}><input type="checkbox" checked={item.hasBreak} onChange={(e) => setDraftSchedule((list) => list.map((row, i) => i === index ? { ...row, hasBreak: e.target.checked } : row))} /> Break</label>

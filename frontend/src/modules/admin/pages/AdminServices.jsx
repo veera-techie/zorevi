@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import {
   Tag,
@@ -12,7 +12,7 @@ import {
   HelpCircle,
   Sparkles
 } from 'lucide-react';
-import { mockServices } from '../../../services/mockData';
+import apiClient from '../../../services/apiClient';
 import { formatCurrency } from '../../../utils';
 import { useApp } from '../../../context/AppContext';
 import Badge from '../../../components/common/Badge';
@@ -54,7 +54,7 @@ const AdminServices = ({ initialTab }) => {
   });
 
   // Services state
-  const [services, setServices] = useState(mockServices || []);
+  const [services, setServices] = useState([]);
   const [isAddServiceModalOpen, setIsAddServiceModalOpen] = useState(false);
   const [newService, setNewService] = useState({
     title: '',
@@ -65,40 +65,56 @@ const AdminServices = ({ initialTab }) => {
   });
 
   // Categories state
-  const [categories, setCategories] = useState([
-    { id: 'cat-1', name: "Men's Styling", slug: 'mens', activeDesigners: 28, status: 'Active' },
-    { id: 'cat-2', name: "Women's Styling", slug: 'womens', activeDesigners: 45, status: 'Active' },
-    { id: 'cat-3', name: "Kids' Styling", slug: 'kids', activeDesigners: 14, status: 'Active' },
-    { id: 'cat-4', name: 'Couple Styling', slug: 'couple', activeDesigners: 19, status: 'Active' },
-    { id: 'cat-5', name: 'Family Styling', slug: 'family', activeDesigners: 22, status: 'Active' },
-    { id: 'cat-6', name: 'Bridal & Groom', slug: 'bridal', activeDesigners: 36, status: 'Active' },
-    { id: 'cat-7', name: 'Festive & Occasion', slug: 'festive', activeDesigners: 25, status: 'Active' }
-  ]);
+  const [categories, setCategories] = useState([]);
 
-  const handleSavePricing = (e) => {
-    e.preventDefault();
-    addToast('Pricing rules and GST settings updated successfully!', 'success');
+  const loadCatalog = async () => {
+    try {
+      const [categoryResponse, packageResponse, pricingResponse, commissionResponse] = await Promise.all([
+        apiClient.get('/admin/catalog/categories'),
+        apiClient.get('/admin/catalog/service-packages'),
+        apiClient.get('/admin/catalog/settings/pricing'),
+        apiClient.get('/admin/catalog/settings/commission'),
+      ]);
+      setCategories((categoryResponse.data || []).map((category) => ({ ...category, status: category.active ? 'Active' : 'Disabled' })));
+      setServices((packageResponse.data || []).map((service) => ({
+        ...service, title: service.name, category: service.categoryName,
+        startingPrice: Number(service.price), duration: `${service.durationMinutes / 60} Hours`,
+      })));
+      if (Object.keys(pricingResponse.data || {}).length) setPricingConfig((current) => ({ ...current, ...pricingResponse.data }));
+      if (Object.keys(commissionResponse.data || {}).length) setCommissionConfig((current) => ({ ...current, ...commissionResponse.data }));
+    } catch (error) { addToast(error.message || 'Could not load the saved catalog.', 'error'); }
   };
 
-  const handleSaveCommission = (e) => {
+  useEffect(() => { loadCatalog(); }, []);
+
+  const handleSavePricing = async (e) => {
     e.preventDefault();
-    addToast('Commission tiers and payout schedule updated!', 'success');
+    try { await apiClient.put('/admin/catalog/settings/pricing', pricingConfig); addToast('Pricing configuration saved.', 'success'); }
+    catch (error) { addToast(error.message || 'Could not save pricing configuration.', 'error'); }
   };
 
-  const handleAddService = (e) => {
+  const handleSaveCommission = async (e) => {
+    e.preventDefault();
+    try { await apiClient.put('/admin/catalog/settings/commission', commissionConfig); addToast('Commission configuration saved.', 'success'); }
+    catch (error) { addToast(error.message || 'Could not save commission configuration.', 'error'); }
+  };
+
+  const handleAddService = async (e) => {
     e.preventDefault();
     if (!newService.title) {
       addToast('Please enter service title', 'error');
       return;
     }
-    const created = {
-      id: `srv-${Date.now()}`,
-      ...newService,
-      active: true
-    };
-    setServices([created, ...services]);
-    setIsAddServiceModalOpen(false);
-    addToast(`Service "${newService.title}" created successfully!`, 'success');
+    try {
+      await apiClient.put('/admin/catalog/service-packages', {
+        name: newService.title, categoryName: newService.category,
+        description: newService.description, price: newService.startingPrice,
+        durationMinutes: Number.parseInt(newService.duration, 10) * 60, active: true,
+      });
+      await loadCatalog();
+      setIsAddServiceModalOpen(false);
+      addToast(`Service "${newService.title}" saved.`, 'success');
+    } catch (error) { addToast(error.message || 'Could not save service.', 'error'); return; }
     setNewService({
       title: '',
       category: 'Personal Styling',
@@ -106,6 +122,16 @@ const AdminServices = ({ initialTab }) => {
       duration: '2 Hours',
       description: ''
     });
+  };
+
+  const togglePackage = async (service) => {
+    try {
+      await apiClient.put(`/admin/catalog/service-packages/${encodeURIComponent(service.id)}`, {
+        name: service.name, categoryName: service.categoryName, description: service.description,
+        price: service.price, durationMinutes: service.durationMinutes, active: !service.active,
+      });
+      await loadCatalog();
+    } catch (error) { addToast(error.message || 'Could not update service.', 'error'); }
   };
 
   return (
@@ -206,7 +232,7 @@ const AdminServices = ({ initialTab }) => {
                     >
                       {srv.category || 'General'}
                     </span>
-                    <Badge variant="success">Active</Badge>
+                    <Badge variant={srv.active ? 'success' : 'default'}>{srv.active ? 'Active' : 'Inactive'}</Badge>
                   </div>
 
                   <h4 style={{ margin: '0 0 6px 0', fontSize: '1.05rem', color: '#1e1b4b' }}>
@@ -230,13 +256,16 @@ const AdminServices = ({ initialTab }) => {
                   <div>
                     <span style={{ fontSize: '0.75rem', color: '#6b7280' }}>Base Price: </span>
                     <strong style={{ color: '#1e1b4b', fontSize: '1.05rem' }}>
-                      {formatCurrency(srv.startingPrice || 499)}
+                      {formatCurrency(srv.startingPrice ?? 0)}
                     </strong>
                   </div>
                   <span style={{ fontSize: '0.8rem', color: '#6b7280' }}>
                     {srv.duration || '2 Hours'}
                   </span>
                 </div>
+                <button type="button" className="zorevi-btn zorevi-btn--outline" onClick={() => togglePackage(srv)}>
+                  {srv.active ? 'Deactivate' : 'Activate'}
+                </button>
               </div>
             ))}
           </div>
@@ -263,7 +292,7 @@ const AdminServices = ({ initialTab }) => {
                     <div style={{ fontWeight: 700, color: '#1e1b4b' }}>{cat.name}</div>
                   </td>
                   <td style={{ color: '#6b7280', fontFamily: 'monospace' }}>/{cat.slug}</td>
-                  <td>{cat.activeDesigners} Stylists</td>
+                  <td>—</td>
                   <td>
                     <Badge variant={cat.status === 'Active' ? 'success' : 'default'}>
                       {cat.status}
@@ -274,14 +303,11 @@ const AdminServices = ({ initialTab }) => {
                       className="zorevi-btn zorevi-btn--outline"
                       style={{ padding: '6px 10px', fontSize: '0.75rem' }}
                       onClick={() => {
-                        setCategories((prev) =>
-                          prev.map((c) =>
-                            c.id === cat.id
-                              ? { ...c, status: c.status === 'Active' ? 'Disabled' : 'Active' }
-                              : c
-                          )
-                        );
-                        addToast(`Category ${cat.name} status updated`, 'info');
+                        apiClient.put(`/admin/catalog/categories/${encodeURIComponent(cat.id)}`, {
+                          name: cat.name, slug: cat.slug, description: cat.description || '',
+                          active: cat.status !== 'Active', sortOrder: cat.sortOrder || 0,
+                        }).then(loadCatalog).then(() => addToast(`Category ${cat.name} updated.`, 'success'))
+                          .catch((error) => addToast(error.message || 'Could not update category.', 'error'));
                       }}
                     >
                       {cat.status === 'Active' ? 'Disable' : 'Enable'}

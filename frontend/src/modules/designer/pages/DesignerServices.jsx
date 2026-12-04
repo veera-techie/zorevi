@@ -1,14 +1,39 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Scissors, Sparkles, Clock, MapPin, DollarSign, Plus,
   CheckCircle2, Edit2
 } from 'lucide-react';
-import { mockServices } from '../../../services/mockData';
 import Modal from '../../../components/common/Modal';
 import { useApp } from '../../../context/AppContext';
+import apiClient from '../../../services/apiClient';
+
+const formatDuration = (minutes) => minutes % 60 === 0
+  ? `${minutes / 60} hour${minutes / 60 === 1 ? '' : 's'}`
+  : `${minutes} minutes`;
+
+const parseDurationMinutes = (value) => {
+  const text = String(value || '').trim().toLowerCase();
+  const hours = text.match(/(\d+(?:\.\d+)?)\s*(?:hours?|hrs?)/);
+  const minutes = text.match(/(\d+)\s*(?:minutes?|mins?)/);
+  if (hours) return Math.max(1, Math.round(Number(hours[1]) * 60));
+  if (minutes) return Math.max(1, Number(minutes[1]));
+  const numeric = Number(text);
+  return Number.isFinite(numeric) && numeric > 0 ? Math.round(numeric) : 120;
+};
+
+const mapService = (service) => ({
+  ...service,
+  basePrice: service.price,
+  duration: formatDuration(service.durationMinutes),
+  category: service.categoryName,
+  isActive: service.active,
+});
 
 export default function DesignerServices() {
-  const [services, setServices] = useState(mockServices.slice(0, 4));
+  const [services, setServices] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingService, setEditingService] = useState(null);
   const [newServiceName, setNewServiceName] = useState('');
@@ -18,11 +43,46 @@ export default function DesignerServices() {
   const [newServiceDesc, setNewServiceDesc] = useState('');
   const { addToast } = useApp();
 
-  const toggleServiceActive = (id) => {
-    setServices((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, isActive: !s.isActive } : s))
-    );
-    addToast('Service visibility updated', 'info');
+  useEffect(() => {
+    let active = true;
+    Promise.all([apiClient.get('/designer/catalog/services'), apiClient.get('/catalog/categories')])
+      .then(([serviceResponse, categoryResponse]) => {
+        if (!active) return;
+        setServices((serviceResponse.data || []).map(mapService));
+        setCategories(categoryResponse.data || []);
+      })
+      .catch((error) => { if (active) addToast(error.message || 'Could not load your services.', 'error'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  const saveService = async (service, updates = {}) => {
+    const next = { ...service, ...updates };
+    const category = categories.find((item) => item.name === next.category);
+    const payload = {
+      name: next.name,
+      categoryId: category?.id || null,
+      categoryName: next.category,
+      description: next.description || null,
+      price: Number(next.basePrice),
+      durationMinutes: next.durationMinutes || parseDurationMinutes(next.duration),
+      active: next.isActive,
+    };
+    const response = service.id
+      ? await apiClient.put(`/designer/catalog/services/${service.id}`, payload)
+      : await apiClient.post('/designer/catalog/services', payload);
+    return mapService(response.data);
+  };
+
+  const toggleServiceActive = async (service) => {
+    setSaving(true);
+    try {
+      const saved = await saveService(service, { isActive: !service.isActive });
+      setServices((prev) => prev.map((item) => item.id === service.id ? saved : item));
+      addToast('Service visibility updated.', 'success');
+    } catch (error) {
+      addToast(error.message || 'Could not update service visibility.', 'error');
+    } finally { setSaving(false); }
   };
 
   const openNewService = () => {
@@ -45,27 +105,21 @@ export default function DesignerServices() {
     setIsAddModalOpen(true);
   };
 
-  const handleSaveService = (e) => {
+  const handleSaveService = async (e) => {
     e.preventDefault();
     if (!newServiceName.trim()) return;
 
-    const serviceDetails = {
-      name: newServiceName,
-      basePrice: Number(newServicePrice),
-      duration: newServiceDuration,
-      category: newServiceCategory,
-      description: newServiceDesc || 'Custom fashion consultation and styling service.',
-    };
-
-    if (editingService) {
-      setServices((current) => current.map((service) => service.id === editingService.id ? { ...service, ...serviceDetails } : service));
-      addToast(`${newServiceName} updated successfully`, 'success');
-    } else {
-      setServices((current) => [...current, { id: `svc-${Date.now()}`, ...serviceDetails, isActive: true }]);
-      addToast('New service published to your profile!', 'success');
-    }
-    setIsAddModalOpen(false);
-    setEditingService(null);
+    const serviceDetails = { name: newServiceName.trim(), basePrice: Number(newServicePrice), duration: newServiceDuration, durationMinutes: parseDurationMinutes(newServiceDuration), category: newServiceCategory, description: newServiceDesc.trim() || 'Custom fashion consultation and styling service.', isActive: editingService?.isActive ?? true };
+    setSaving(true);
+    try {
+      const saved = await saveService(editingService || {}, serviceDetails);
+      setServices((current) => editingService ? current.map((service) => service.id === editingService.id ? saved : service) : [saved, ...current]);
+      addToast(editingService ? `${newServiceName} updated successfully.` : 'New service published to your profile.', 'success');
+      setIsAddModalOpen(false);
+      setEditingService(null);
+    } catch (error) {
+      addToast(error.message || 'Could not save service.', 'error');
+    } finally { setSaving(false); }
   };
 
   return (
@@ -81,7 +135,7 @@ export default function DesignerServices() {
           </p>
         </div>
 
-        <button className="zorevi-btn zorevi-btn--primary" onClick={openNewService}>
+        <button className="zorevi-btn zorevi-btn--primary" onClick={openNewService} disabled={loading || saving}>
           <Plus size={16} /> Add New Service
         </button>
       </div>
@@ -149,7 +203,7 @@ export default function DesignerServices() {
 
       {/* Services List matching screenshot */}
       <h3 style={{ fontSize: '1.25rem', fontWeight: '700', color: '#1E1B4B', marginBottom: '16px' }}>
-        My Active Services ({services.length})
+        {loading ? 'Loading services…' : `My Services (${services.length})`}
       </h3>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '20px', marginBottom: '32px' }}>
@@ -185,7 +239,8 @@ export default function DesignerServices() {
                 <input
                   type="checkbox"
                   checked={svc.isActive}
-                  onChange={() => toggleServiceActive(svc.id)}
+                  disabled={saving}
+                  onChange={() => toggleServiceActive(svc)}
                 />
                 <span>{svc.isActive ? 'Active' : 'Inactive'}</span>
               </label>
@@ -248,11 +303,7 @@ export default function DesignerServices() {
             <div className="zorevi-auth-field">
               <label>Service Category</label>
               <select className="zorevi-input" value={newServiceCategory} onChange={(e) => setNewServiceCategory(e.target.value)}>
-                <option>Personal Styling</option>
-                <option>Bridal &amp; Groom</option>
-                <option>Family Styling</option>
-                <option>Wardrobe Consultation</option>
-                <option>Custom Tailoring</option>
+                {(categories.length ? categories : [{ id: 'personal-styling', name: 'Personal Styling' }]).map((category) => <option key={category.id} value={category.name}>{category.name}</option>)}
               </select>
             </div>
 

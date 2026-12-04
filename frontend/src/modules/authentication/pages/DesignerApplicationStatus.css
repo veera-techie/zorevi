@@ -649,6 +649,31 @@
 
 .zorevi-status-action-box {
   align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.zorevi-status-edit-button,
+.zorevi-status-cancel-button {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 14px;
+  border: 1px solid #d8c9ea;
+  border-radius: 10px;
+  background: #fff;
+  color: #6332a1;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 750;
+}
+
+.zorevi-status-edit-button:hover,
+.zorevi-status-cancel-button:hover {
+  background: #f7f1fc;
 }
 
 .zorevi-status-view-button {
@@ -783,6 +808,71 @@
   font-size: 0.83rem;
   line-height: 1.5;
   overflow-wrap: anywhere;
+}
+
+.zorevi-application-edit-form {
+  display: grid;
+  gap: 14px;
+}
+
+.zorevi-application-edit-hint,
+.zorevi-application-edit-success {
+  margin: 0;
+  color: #655c73;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.zorevi-application-edit-success {
+  flex-basis: 100%;
+  color: #18794e;
+}
+
+.zorevi-application-edit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.zorevi-application-edit-grid label {
+  display: grid;
+  gap: 6px;
+  color: #39334b;
+  font-size: 0.78rem;
+  font-weight: 750;
+}
+
+.zorevi-application-edit-grid__wide {
+  grid-column: 1 / -1;
+}
+
+.zorevi-application-edit-grid input,
+.zorevi-application-edit-grid textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 9px 11px;
+  border: 1px solid #e3deea;
+  border-radius: 9px;
+  color: #241a3f;
+  font: inherit;
+  font-weight: 500;
+}
+
+.zorevi-application-edit-grid textarea {
+  resize: vertical;
+}
+
+.zorevi-application-edit-error {
+  margin: 0;
+  color: #bd344d;
+  font-size: 0.82rem;
+}
+
+.zorevi-application-edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
 }
 
 .zorevi-support-card h2 {
@@ -962,6 +1052,19 @@
 
   .zorevi-status-view-button {
     width: 100%;
+  }
+
+  .zorevi-status-edit-button,
+  .zorevi-status-cancel-button {
+    width: 100%;
+  }
+
+  .zorevi-application-edit-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .zorevi-application-edit-grid__wide {
+    grid-column: auto;
   }
 
   .zorevi-status-simulator {

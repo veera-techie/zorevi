@@ -1,22 +1,29 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Star, MessageSquare, Send, CheckCircle2 } from 'lucide-react';
-import { mockReviews } from '../../../services/mockData';
 import { useApp } from '../../../context/AppContext';
+import apiClient from '../../../services/apiClient';
 
 export default function DesignerReviews() {
-  const [reviews, setReviews] = useState(mockReviews);
+  const [reviews, setReviews] = useState([]);
   const [replyText, setReplyText] = useState({});
   const { addToast } = useApp();
 
-  const handleSendReply = (reviewId) => {
+  useEffect(() => {
+    let active = true;
+    apiClient.get('/designer/reviews').then(({ data }) => { if (active && Array.isArray(data)) setReviews(data); })
+      .catch((error) => { if (active) addToast(error.message || 'Could not load reviews.', 'error'); });
+    return () => { active = false; };
+  }, [addToast]);
+
+  const handleSendReply = async (reviewId) => {
     const text = replyText[reviewId];
     if (!text || !text.trim()) return;
-
-    setReviews((prev) =>
-      prev.map((r) => (r.id === reviewId ? { ...r, designerResponse: text.trim() } : r))
-    );
-    setReplyText((prev) => ({ ...prev, [reviewId]: '' }));
-    addToast('Response published to client review!', 'success');
+    try {
+      const { data } = await apiClient.post(`/designer/reviews/${encodeURIComponent(reviewId)}/response`, { response: text.trim() });
+      setReviews((prev) => prev.map((r) => r.id === reviewId ? data : r));
+      setReplyText((prev) => ({ ...prev, [reviewId]: '' }));
+      addToast('Response published to client review!', 'success');
+    } catch (error) { addToast(error.message || 'Could not publish response.', 'error'); }
   };
 
   return (
@@ -44,10 +51,10 @@ export default function DesignerReviews() {
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <img src={rev.customerAvatar} alt={rev.customerName} style={{ width: '44px', height: '44px', borderRadius: '50%', objectFit: 'cover' }} />
+                <img src={rev.customerAvatar || '/images/customer-praveen.png'} alt={rev.customerName} style={{ width: '44px', height: '44px', borderRadius: '50%', objectFit: 'cover' }} />
                 <div>
                   <strong style={{ fontSize: '0.95rem', color: '#1E1B4B' }}>{rev.customerName}</strong>
-                  <div style={{ fontSize: '0.75rem', color: '#6B7280' }}>Booking #{rev.bookingId} • {rev.date}</div>
+                  <div style={{ fontSize: '0.75rem', color: '#6B7280' }}>Booking #{rev.bookingReference} · {rev.createdAt ? new Date(rev.createdAt).toLocaleDateString() : ''}</div>
                 </div>
               </div>
 

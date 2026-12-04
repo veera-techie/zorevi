@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import {
   LifeBuoy,
@@ -15,9 +15,9 @@ import {
   Eye,
   FileSpreadsheet
 } from 'lucide-react';
-import { mockSupportTickets, mockReviews } from '../../../services/mockData';
 import { formatDate } from '../../../utils';
 import { useApp } from '../../../context/AppContext';
+import apiClient from '../../../services/apiClient';
 import Badge from '../../../components/common/Badge';
 import Modal from '../../../components/common/Modal';
 import './AdminStyles.css';
@@ -36,36 +36,48 @@ const AdminSupportReviews = ({ initialTab }) => {
   };
 
   const [activeTab, setActiveTab] = useState(getInitialTab());
-  const [tickets, setTickets] = useState(mockSupportTickets || []);
-  const [reviews, setReviews] = useState(mockReviews || []);
+  const [tickets, setTickets] = useState([]);
+  const [reviews, setReviews] = useState([]);
+  const [auditLogs, setAuditLogs] = useState([]);
   const [selectedTicket, setSelectedTicket] = useState(null);
 
-  // Audit Log items matching screenshot
-  const [auditLogs, setAuditLogs] = useState([
-    { id: 1, time: '18 Nov, 11:24 AM', admin: 'Priya Sharma', action: 'Approved designer', details: 'Aanya Rao (DZ-7812)' },
-    { id: 2, time: '18 Nov, 10:47 AM', admin: 'Ankit Jain', action: 'Updated refund', details: 'RF-2008 - ₹2,400' },
-    { id: 3, time: '17 Nov, 06:21 PM', admin: 'Meera Dutta', action: 'Resolved ticket', details: 'TKT-9820 - Marked Resolved' },
-    { id: 4, time: '17 Nov, 03:15 PM', admin: 'Priya Sharma', action: 'Updated commission', details: 'VIP Tier rate set to 10%' },
-    { id: 5, time: '16 Nov, 02:40 PM', admin: 'Admin System', action: 'Automated backup', details: 'Daily DB snapshot created' }
-  ]);
+  useEffect(() => {
+    let active = true;
+    apiClient.get('/admin/dashboard/support-tickets').then(({ data }) => {
+      if (active && Array.isArray(data)) setTickets(data.map((ticket) => ({ ...ticket, status: ticket.status === 'IN_PROGRESS' ? 'In Progress' : ticket.status.charAt(0) + ticket.status.slice(1).toLowerCase(), priority: ticket.priority === 'NORMAL' ? 'Medium' : ticket.priority })));
+    }).catch((error) => { if (active) addToast(error.message || 'Could not load support tickets.', 'error'); });
+    apiClient.get('/admin/dashboard/reviews').then(({ data }) => { if (active && Array.isArray(data)) setReviews(data); })
+      .catch((error) => { if (active) addToast(error.message || 'Could not load review moderation queue.', 'error'); });
+    apiClient.get('/admin/dashboard/audit-logs?page=0&size=50').then(({ data }) => {
+      if (active && Array.isArray(data?.items)) setAuditLogs(data.items);
+    }).catch((error) => { if (active) addToast(error.message || 'Could not load audit history.', 'error'); });
+    return () => { active = false; };
+  }, [addToast]);
 
-  const handleResolveTicket = (ticketId) => {
-    setTickets((prev) =>
-      prev.map((t) => (t.id === ticketId ? { ...t, status: 'Resolved' } : t))
-    );
-    addToast(`Ticket ${ticketId} marked as Resolved`, 'success');
-    setSelectedTicket(null);
+  const handleResolveTicket = async (ticketId) => {
+    try {
+      const { data } = await apiClient.patch(`/admin/dashboard/support-tickets/${encodeURIComponent(ticketId)}`, { status: 'RESOLVED' });
+      setTickets((prev) => prev.map((ticket) => ticket.id === ticketId ? { ...ticket, ...data, status: 'Resolved' } : ticket));
+      addToast(`Ticket ${ticketId} marked as resolved`, 'success');
+      setSelectedTicket(null);
+    } catch (error) { addToast(error.message || 'Could not resolve support ticket.', 'error'); }
   };
 
-  const handleModerateReview = (reviewId, action) => {
-    setReviews((prev) =>
-      prev.map((r) => (r.id === reviewId ? { ...r, moderated: action } : r))
-    );
-    addToast(`Review ${reviewId} ${action === 'approved' ? 'approved' : 'flagged/hidden'}`, 'info');
+  const handleModerateReview = async (reviewId, action) => {
+    try {
+      const { data } = await apiClient.patch(`/admin/dashboard/reviews/${encodeURIComponent(reviewId)}`, { status: action === 'approved' ? 'PUBLISHED' : 'HIDDEN' });
+      setReviews((prev) => prev.map((r) => r.id === reviewId ? data : r));
+      addToast(`Review ${reviewId} ${action === 'approved' ? 'published' : 'hidden'}`, 'info');
+    } catch (error) { addToast(error.message || 'Could not moderate this review.', 'error'); }
   };
 
-  const handleExportReport = (reportName) => {
-    addToast(`Exported ${reportName} (CSV) successfully!`, 'success');
+  const handleExportReport = async (reportType) => {
+    try {
+      const { data } = await apiClient.get(`/admin/dashboard/reports/${reportType}`);
+      const url = URL.createObjectURL(new Blob([data], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a'); link.href = url; link.download = `zorevi-${reportType.toLowerCase()}.csv`; link.click(); URL.revokeObjectURL(url);
+      addToast(`${reportType} report downloaded.`, 'success');
+    } catch (error) { addToast(error.message || 'Could not export report.', 'error'); }
   };
 
   return (
@@ -74,7 +86,7 @@ const AdminSupportReviews = ({ initialTab }) => {
         <div>
           <h1 className="zorevi-admin-dash__title">Support, Reviews & Reports</h1>
           <p className="zorevi-admin-dash__sub">
-            Handle customer tickets, moderate reviews, export tax reports, and inspect platform audit logs.
+            Manage persisted support tickets and reviews. Reporting and audit history are not connected yet.
           </p>
         </div>
       </div>
@@ -150,23 +162,23 @@ const AdminSupportReviews = ({ initialTab }) => {
           >
             <div className="zorevi-admin-stat-card">
               <span className="zorevi-admin-stat-label">Total Open Tickets</span>
-              <span className="zorevi-admin-stat-val">24</span>
-              <span className="zorevi-admin-stat-sub" style={{ color: '#ef4444' }}>8 High Priority</span>
+              <span className="zorevi-admin-stat-val">{tickets.filter((t) => !['Resolved', 'Closed'].includes(t.status)).length}</span>
+              <span className="zorevi-admin-stat-sub" style={{ color: '#ef4444' }}>{tickets.filter((t) => t.priority === 'High' && !['Resolved', 'Closed'].includes(t.status)).length} High Priority</span>
             </div>
             <div className="zorevi-admin-stat-card">
               <span className="zorevi-admin-stat-label">Avg. Resolution Time</span>
-              <span className="zorevi-admin-stat-val">3.2 Hrs</span>
-              <span className="zorevi-admin-stat-sub">SLA 98.4%</span>
+              <span className="zorevi-admin-stat-val">—</span>
+              <span className="zorevi-admin-stat-sub">No resolution-time report</span>
             </div>
             <div className="zorevi-admin-stat-card">
               <span className="zorevi-admin-stat-label">Booking Reschedule Req.</span>
-              <span className="zorevi-admin-stat-val">11</span>
+              <span className="zorevi-admin-stat-val">{tickets.filter((t) => /booking|reschedule/i.test(t.category)).length}</span>
               <span className="zorevi-admin-stat-sub" style={{ color: '#f59e0b' }}>Action Needed</span>
             </div>
             <div className="zorevi-admin-stat-card">
               <span className="zorevi-admin-stat-label">Payment Inquiries</span>
-              <span className="zorevi-admin-stat-val">5</span>
-              <span className="zorevi-admin-stat-sub">Razorpay Sync OK</span>
+              <span className="zorevi-admin-stat-val">{tickets.filter((t) => /payment|refund|billing/i.test(t.category)).length}</span>
+              <span className="zorevi-admin-stat-sub">Current ticket count</span>
             </div>
           </div>
 
@@ -233,8 +245,8 @@ const AdminSupportReviews = ({ initialTab }) => {
                         {t.status}
                       </Badge>
                     </td>
-                    <td>{t.assignedTo || 'Priya Sharma'}</td>
-                    <td style={{ fontSize: '0.8rem', color: '#6b7280' }}>{t.updatedAt || '18 Nov 2025'}</td>
+                    <td>Unassigned</td>
+                    <td style={{ fontSize: '0.8rem', color: '#6b7280' }}>{t.updatedAt ? formatDate(t.updatedAt) : '—'}</td>
                     <td style={{ textAlign: 'right' }}>
                       <button
                         className="zorevi-btn zorevi-btn--outline"
@@ -272,7 +284,7 @@ const AdminSupportReviews = ({ initialTab }) => {
                 {reviews.map((rev) => (
                   <tr key={rev.id}>
                     <td style={{ fontWeight: 700, fontFamily: 'monospace' }}>{rev.id}</td>
-                    <td>{rev.customerName || 'Anonymous Customer'}</td>
+                    <td>{rev.customerName || 'Customer'}</td>
                     <td style={{ fontWeight: 600 }}>{rev.designerName || 'Designer'}</td>
                     <td>
                       <span style={{ color: '#f59e0b', fontWeight: 700 }}>
@@ -284,20 +296,20 @@ const AdminSupportReviews = ({ initialTab }) => {
                         "{rev.comment || rev.text}"
                       </p>
                       <span style={{ fontSize: '0.72rem', color: '#6b7280' }}>
-                        Booking #{rev.bookingId || 'ZV-8402'}
+                        Booking #{rev.bookingReference || '—'}
                       </span>
                     </td>
                     <td>
                       <Badge
                         variant={
-                          rev.moderated === 'flagged'
+                          rev.status === 'HIDDEN'
                             ? 'danger'
-                            : rev.moderated === 'approved'
+                            : rev.status === 'PUBLISHED'
                             ? 'success'
                             : 'info'
                         }
                       >
-                        {rev.moderated || 'Published'}
+                        {rev.status || 'PUBLISHED'}
                       </Badge>
                     </td>
                     <td style={{ textAlign: 'right' }}>
@@ -332,7 +344,7 @@ const AdminSupportReviews = ({ initialTab }) => {
           <div className="zorevi-admin-card">
             <h3 className="zorevi-admin-card__title">Exportable Platform Reports</h3>
             <p style={{ fontSize: '0.88rem', color: '#6b7280', margin: '0 0 20px 0' }}>
-              Download detailed CSV data for accounting, GST filings, designer payout settlements, and auditing.
+            Download CSV exports generated from current persisted platform records.
             </p>
 
             <div
@@ -343,10 +355,10 @@ const AdminSupportReviews = ({ initialTab }) => {
               }}
             >
               {[
-                { title: 'Bookings & Styling Log', desc: 'All completed, upcoming and cancelled bookings with location tags.', file: 'bookings-report-nov2025.csv' },
-                { title: 'Revenue & Commission Report', desc: '12% platform take rate, gross GMV, and net designer earnings.', file: 'revenue-commission-nov2025.csv' },
-                { title: 'Designer Payout Settlements', desc: 'Bank account numbers, IFSC, transfer status and timestamps.', file: 'payouts-report-nov2025.csv' },
-                { title: 'Customer Refunds & Disputes', desc: 'Refund reason codes, approval timestamps, and Razorpay refund IDs.', file: 'refunds-log-nov2025.csv' }
+                { title: 'Bookings & Styling Log', desc: 'Bookings, payment status and verified totals.', type: 'BOOKINGS' },
+                { title: 'Payment Transactions', desc: 'Payment attempts and verification states.', type: 'PAYMENTS' },
+                { title: 'Designer Payout Settlements', desc: 'Gross, commission and payout settlement records.', type: 'PAYOUTS' },
+                { title: 'Customer Refunds & Disputes', desc: 'Refund status and external settlement references.', type: 'REFUNDS' }
               ].map((rep, idx) => (
                 <div
                   key={idx}
@@ -369,7 +381,7 @@ const AdminSupportReviews = ({ initialTab }) => {
                   </div>
                   <button
                     className="zorevi-btn zorevi-btn--outline"
-                    onClick={() => handleExportReport(rep.title)}
+                    onClick={() => handleExportReport(rep.type)}
                     style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', fontSize: '0.85rem' }}
                   >
                     <Download size={16} /> Download CSV
@@ -384,34 +396,9 @@ const AdminSupportReviews = ({ initialTab }) => {
       {/* TAB 4: AUDIT LOG & SETTINGS */}
       {activeTab === 'settings' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          {/* Quick System Settings summary card matching screenshot */}
           <div className="zorevi-admin-card">
             <h3 className="zorevi-admin-card__title">System & Platform Health</h3>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-                gap: '16px',
-                marginTop: '10px'
-              }}
-            >
-              <div style={{ background: '#f9fafb', padding: '14px', borderRadius: '10px' }}>
-                <div style={{ fontSize: '0.75rem', color: '#6b7280', fontWeight: 600 }}>PLATFORM COMMISSION</div>
-                <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#1e1b4b', marginTop: '4px' }}>12% Active</div>
-              </div>
-              <div style={{ background: '#f9fafb', padding: '14px', borderRadius: '10px' }}>
-                <div style={{ fontSize: '0.75rem', color: '#6b7280', fontWeight: 600 }}>DEFAULT PACKAGE</div>
-                <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#1e1b4b', marginTop: '4px' }}>₹499 / 2 hours</div>
-              </div>
-              <div style={{ background: '#f9fafb', padding: '14px', borderRadius: '10px' }}>
-                <div style={{ fontSize: '0.75rem', color: '#6b7280', fontWeight: 600 }}>PAYMENT GATEWAY</div>
-                <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#10b981', marginTop: '4px' }}>Razorpay Connected</div>
-              </div>
-              <div style={{ background: '#f9fafb', padding: '14px', borderRadius: '10px' }}>
-                <div style={{ fontSize: '0.75rem', color: '#6b7280', fontWeight: 600 }}>AUDIT LOGGING</div>
-                <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#7c3aed', marginTop: '4px' }}>Enabled (SOC-2)</div>
-              </div>
-            </div>
+            <p style={{ margin: 0, color: '#6b7280' }}>Audit events record administrative changes and report exports. Payouts and refunds require an external transaction reference before they can be marked paid.</p>
           </div>
 
           {/* Audit Log Table */}
@@ -421,7 +408,7 @@ const AdminSupportReviews = ({ initialTab }) => {
                 Audit Log (Recent Staff & Admin Activity)
               </h3>
             </div>
-            <table className="zorevi-admin-table">
+            {auditLogs.length > 0 ? <table className="zorevi-admin-table">
               <thead>
                 <tr>
                   <th>Timestamp</th>
@@ -434,17 +421,17 @@ const AdminSupportReviews = ({ initialTab }) => {
               <tbody>
                 {auditLogs.map((log) => (
                   <tr key={log.id}>
-                    <td style={{ fontSize: '0.8rem', color: '#6b7280' }}>{log.time}</td>
-                    <td style={{ fontWeight: 600, color: '#1e1b4b' }}>{log.admin}</td>
+                    <td style={{ fontSize: '0.8rem', color: '#6b7280' }}>{log.createdAt ? formatDate(log.createdAt) : '—'}</td>
+                    <td style={{ fontWeight: 600, color: '#1e1b4b' }}>{log.actorEmail}</td>
                     <td style={{ color: '#7c3aed', fontWeight: 600 }}>{log.action}</td>
-                    <td>{log.details}</td>
+                    <td>{log.entityType}{log.entityReference ? ` · ${log.entityReference}` : ''}<div style={{ color: '#6b7280', fontSize: '0.75rem' }}>{log.detailsJson}</div></td>
                     <td>
                       <Badge variant="success">Logged</Badge>
                     </td>
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table> : <p style={{ margin: 20, color: '#6b7280' }}>No admin audit events have been recorded yet.</p>}
           </div>
         </div>
       )}
@@ -465,7 +452,7 @@ const AdminSupportReviews = ({ initialTab }) => {
               <div style={{ marginTop: '12px', borderTop: '1px solid #e5e7eb', paddingTop: '10px' }}>
                 <strong>Description / Customer Notes:</strong>
                 <p style={{ margin: '4px 0 0 0', fontSize: '0.88rem', color: '#4b5563' }}>
-                  Customer requested to shift their personal styling appointment from 4:00 PM to 6:00 PM at Lakeside Fashion Mall due to travel delay.
+                  {selectedTicket.description}
                 </p>
               </div>
             </div>

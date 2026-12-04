@@ -184,6 +184,8 @@ export default function DesignerApply() {
       if (!allSkills.length) nextErrors.selectedSkills = 'Select at least one fashion design skill.';
       if (!formData.experience) nextErrors.experience = 'Select your experience level.';
       if (!formData.startingPrice || Number(formData.startingPrice) < 0) nextErrors.startingPrice = 'Enter a valid starting price.';
+      if (!formData.govIdFile) nextErrors.govIdFile = 'Upload a government ID document.';
+      if (!formData.certificates.length) nextErrors.certificates = 'Upload at least one certificate or college ID.';
     }
     return nextErrors;
   };
@@ -219,10 +221,11 @@ export default function DesignerApply() {
     formData.fullName.trim(), formData.phone.trim() && /^[\d\s()-]{7,16}$/.test(formData.phone.trim()),
     formData.email.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim()),
     formData.address.trim(), formData.city, allSkills.length > 0, formData.experience,
-    formData.startingPrice && Number(formData.startingPrice) >= 0,
+    formData.startingPrice && Number(formData.startingPrice) >= 0, formData.govIdFile,
+    formData.certificates.length > 0,
   ].filter(Boolean).length;
-  const progressPercent = Math.round(((requiredFieldsComplete + (formData.declaration ? 1 : 0)) / 9) * 100);
-  const canSubmit = requiredFieldsComplete === 8 && formData.declaration;
+  const progressPercent = Math.round(((requiredFieldsComplete + (formData.declaration ? 1 : 0)) / 11) * 100);
+  const canSubmit = requiredFieldsComplete === 10 && formData.declaration;
 
   const handleSubmit = async () => {
     if (submissionLock.current) return;
@@ -546,12 +549,12 @@ export default function DesignerApply() {
                 <div className="designer-subsection__heading"><ShieldCheck size={18} /><div><h3>Government ID &amp; Certificates</h3><p>Documents are uploaded with your application. Draft saves do not include files.</p></div></div>
                 <div className="designer-doc-grid">
                   <div className="designer-doc-upload">
-                    <div><strong>Government ID document</strong><small>PDF or image · max 10 MB</small></div>
+                    <div><strong>Government ID document <span className="designer-required">*</span></strong><small>PDF or image · max 10 MB</small></div>
                     {formData.govIdFile ? <span className="designer-file-pill"><CheckCircle2 size={15} /> ID document added <button type="button" aria-label="Remove government ID" onClick={() => updateField('govIdFile', null)}><X size={15} /></button></span> : <label className="zorevi-btn zorevi-btn--outline zorevi-btn--sm">Upload ID<input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={(event) => { updateDocument('govIdFile', event.target.files?.[0]); event.target.value = ''; }} /></label>}
                   </div>
                   {errors.govIdFile && <span className="zorevi-apply-error">{errors.govIdFile}</span>}
                   <div className="designer-doc-upload">
-                    <div><strong>Fashion design certificates / college ID</strong><small>Multiple files accepted · max 10 MB each</small></div>
+                    <div><strong>Fashion design certificates / college ID <span className="designer-required">*</span></strong><small>Upload at least one · max 10 MB each</small></div>
                     <label className="zorevi-btn zorevi-btn--outline zorevi-btn--sm">Add certificates<input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={(event) => { Array.from(event.target.files || []).forEach((file) => updateDocument('certificates', file)); event.target.value = ''; }} /></label>
                   </div>
                   {formData.certificates.length > 0 && <ul className="designer-document-list">{formData.certificates.map((file, index) => <li key={`${file.name}-${index}`}><FileText size={15} /><span>{file.name} <small>{formatFileSize(file.size)}</small></span><button type="button" aria-label={`Remove ${file.name}`} onClick={() => updateField('certificates', formData.certificates.filter((_, itemIndex) => index !== itemIndex))}><X size={15} /></button></li>)}</ul>}

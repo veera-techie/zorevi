@@ -2,23 +2,21 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Mail } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
-import { useApp } from '../../../context/AppContext';
-import { AuthDemoNotice, AuthField, AuthPasswordField, AuthSubmit, AuthShell } from '../AuthShell';
+import { AuthField, AuthPasswordField, AuthSubmit, AuthShell, AuthDivider, GoogleDemoButton } from '../AuthShell';
 
 export default function AdminLogin() {
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState('admin');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
-  const { login, isLoading } = useAuth();
-  const { addToast } = useApp();
+  const { login, loginWithGoogle, isLoading } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (event) => {
     event.preventDefault();
     const nextErrors = {};
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) nextErrors.email = 'Enter a valid admin email address.';
+    if (!email.trim()) nextErrors.email = 'Enter the admin username.';
     if (!password) nextErrors.password = 'Enter your password.';
     setErrors(nextErrors);
     setSubmitError('');
@@ -30,7 +28,6 @@ export default function AdminLogin() {
         setSubmitError(result.error || 'Sign-in could not be completed.');
         return;
       }
-      addToast('Demo sign-in only. No account was authenticated.', 'info');
       navigate('/admin');
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : 'Sign-in could not be completed.');
@@ -44,15 +41,14 @@ export default function AdminLogin() {
         <h2 className="zorevi-auth-form-title">Admin Console</h2>
         <p className="zorevi-auth-form-sub">Sign in to manage Zorevi platform operations.</p>
       </header>
-      <AuthDemoNotice />
       <form onSubmit={handleSubmit} noValidate>
         <AuthField
           id="admin-email"
-          label="Admin email"
+          label="Admin username"
           icon={Mail}
-          type="email"
+          type="text"
           autoComplete="username"
-          placeholder="name@company.com"
+          placeholder="admin"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           error={errors.email}
@@ -69,12 +65,17 @@ export default function AdminLogin() {
           error={errors.password}
         />
         <p className="zorevi-auth-row-between">
-          <span>Admin access is provisioned by invitation.</span>
+          <span>Admin username: admin</span>
           <Link to="/admin/forgot-password" className="zorevi-auth-link">Forgot password?</Link>
         </p>
         {submitError && <p className="zorevi-auth-error" role="alert">{submitError}</p>}
         <AuthSubmit loading={isLoading}>Access console</AuthSubmit>
       </form>
+      <AuthDivider />
+      <GoogleDemoButton action="sign in" onClick={async () => {
+        const result = await loginWithGoogle('admin');
+        if (!result.success) setSubmitError(result.error || 'Google sign-in could not be started.');
+      }} />
       <p className="zorevi-auth-note">There is no public admin registration. Contact your platform administrator for access.</p>
     </AuthShell>
   );

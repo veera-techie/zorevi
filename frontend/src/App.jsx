@@ -19,6 +19,7 @@ import DesignerForgotPassword from './modules/authentication/pages/DesignerForgo
 import AdminLogin from './modules/authentication/pages/AdminLogin';
 import AdminForgotPassword from './modules/authentication/pages/AdminForgotPassword';
 import AccountTypeSelection from './modules/authentication/pages/AccountTypeSelection';
+import OAuthCallback from './modules/authentication/pages/OAuthCallback';
 
 // Public & Customer Pages
 import LandingPage from './modules/customer/pages/LandingPage';
@@ -74,6 +75,7 @@ import BookingChat from './modules/shared/BookingChat';
 import NotificationCenter from './modules/shared/NotificationCenter';
 import NotFoundPage from './modules/shared/NotFoundPage';
 import ForbiddenPage from './modules/shared/ForbiddenPage';
+import RequireRole from './components/common/RequireRole';
 
 function App() {
   return (
@@ -106,6 +108,7 @@ function App() {
 
       {/* Authentication pages use a dedicated full-screen brand layout. */}
       <Route path="/register" element={<AccountTypeSelection />} />
+      <Route path="/auth/oauth/callback" element={<OAuthCallback />} />
       <Route path="/customer/login" element={<CustomerLogin />} />
       <Route path="/customer/register" element={<CustomerRegister />} />
       <Route path="/customer/verify" element={<CustomerVerify />} />
@@ -119,7 +122,7 @@ function App() {
       {/* ========================================================
           2. CUSTOMER AUTHENTICATED ROUTES
           ======================================================== */}
-      <Route path="/customer" element={<CustomerLayout />}>
+      <Route path="/customer" element={<RequireRole role="customer"><CustomerLayout /></RequireRole>}>
         <Route index element={<CustomerHome />} />
         <Route path="designers" element={<PublicDesigners isCustomerView={true} />} />
         <Route path="designers/:designerId" element={<PublicDesignerProfile isCustomerView={true} />} />
@@ -145,7 +148,7 @@ function App() {
       {/* ========================================================
           3. DESIGNER AUTHENTICATED ROUTES
           ======================================================== */}
-      <Route path="/designer" element={<DesignerLayout />}>
+      <Route path="/designer" element={<RequireRole role="designer"><DesignerLayout /></RequireRole>}>
         <Route index element={<DesignerDashboard />} />
         <Route path="profile" element={<DesignerProfile initialTab="profile" />} />
         <Route path="skills" element={<DesignerProfile initialTab="skills" />} />
@@ -169,7 +172,7 @@ function App() {
       {/* ========================================================
           4. ADMIN CONSOLE ROUTES
           ======================================================== */}
-      <Route path="/admin" element={<AdminLayout />}>
+      <Route path="/admin" element={<RequireRole role="admin"><AdminLayout /></RequireRole>}>
         <Route index element={<AdminDashboard />} />
         <Route path="verification" element={<AdminVerification />} />
         <Route path="customers" element={<AdminOperations initialTab="customers" />} />
@@ -177,6 +180,7 @@ function App() {
         <Route path="bookings" element={<AdminOperations initialTab="bookings" />} />
         <Route path="payments" element={<AdminOperations initialTab="payments" />} />
         <Route path="refunds" element={<AdminOperations initialTab="refunds" />} />
+        <Route path="payouts" element={<AdminOperations initialTab="payouts" />} />
         <Route path="malls" element={<AdminMalls />} />
         <Route path="services" element={<AdminServices initialTab="services" />} />
         <Route path="categories" element={<AdminServices initialTab="categories" />} />

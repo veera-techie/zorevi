@@ -5,14 +5,18 @@ import {
   Check, ArrowRight, ShieldCheck, DollarSign
 } from 'lucide-react';
 import { useApp } from '../../../context/AppContext';
+import { useAuth } from '../../../context/AuthContext';
+import { findMockDesignerByEmail } from '../../../services/mockData';
 import ImageWithFallback from '../../../components/common/ImageWithFallback';
 import { normalizeBookingStatusKey } from '../../../utils';
 
 export default function DesignerBookings() {
   const { bookings, completeBooking, addToast } = useApp();
+  const { user } = useAuth();
   const [activeTab, setActiveTab] = useState('upcoming'); // 'upcoming', 'completed', 'cancelled'
 
-  const allBookings = bookings || [];
+  const demoDesigner = findMockDesignerByEmail(user?.email);
+  const allBookings = (bookings || []).filter((booking) => !demoDesigner || booking.designerId === demoDesigner.id);
 
   const filteredBookings = allBookings.filter((b) => {
     const key = normalizeBookingStatusKey(b.status);

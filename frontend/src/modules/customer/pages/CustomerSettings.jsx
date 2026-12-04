@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Bell, Lock, Shield, Smartphone, Mail, Globe, Save } from 'lucide-react';
 import { useApp } from '../../../context/AppContext';
+import apiClient from '../../../services/apiClient';
 
 export default function CustomerSettings() {
   const { addToast } = useApp();
@@ -16,14 +18,30 @@ export default function CustomerSettings() {
 
   const [language, setLanguage] = useState('English (India)');
   const [currency, setCurrency] = useState('INR (₹)');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    apiClient.get('/dashboard/preferences').then(({ data }) => {
+      if (!active) return;
+      const saved = data?.preferences || {};
+      if (saved.notifications) setNotifications((previous) => ({ ...previous, ...saved.notifications }));
+      if (saved.language) setLanguage(saved.language);
+      if (saved.currency) setCurrency(saved.currency);
+    }).catch((error) => addToast(error.message || 'Could not load settings.', 'error'));
+    return () => { active = false; };
+  }, [addToast]);
 
   const toggleNotification = (key) => {
     setNotifications((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
-    addToast('Account preferences saved (Demo settings updated)', 'success');
+    setSaving(true);
+    try { await apiClient.put('/dashboard/preferences', { notifications, language, currency }); addToast('Account preferences saved.', 'success'); }
+    catch (error) { addToast(error.message || 'Could not save settings.', 'error'); }
+    finally { setSaving(false); }
   };
 
   return (
@@ -45,11 +63,11 @@ export default function CustomerSettings() {
               <Bell size={18} color="#7C3AED" /> Notification Channels
             </h3>
             <span style={{ fontSize: '0.72rem', background: '#F5F0FF', color: '#7C3AED', padding: '3px 8px', borderRadius: '9999px', fontWeight: '600' }}>
-              Demo Settings
+              Saved to account
             </span>
           </div>
           <p style={{ fontSize: '0.82rem', color: '#6B7280', marginBottom: '20px' }}>
-            Choose how you receive booking updates, arrival pings, and chat messages. (Simulated in local state).
+            Choose your preferred channels for booking and chat updates.
           </p>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -100,24 +118,13 @@ export default function CustomerSettings() {
             <Lock size={18} color="#7C3AED" /> Security & Passwords
           </h3>
           <p style={{ fontSize: '0.82rem', color: '#6B7280', marginBottom: '20px' }}>
-            Ensure your account is protected with strong credentials.
+            Password reset is available through the account recovery flow.
           </p>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-            <div className="zorevi-auth-field">
-              <label>Current Password</label>
-              <input type="password" placeholder="••••••••" className="zorevi-input" />
-            </div>
-
-            <div className="zorevi-auth-field">
-              <label>New Password</label>
-              <input type="password" placeholder="••••••••" className="zorevi-input" />
-            </div>
-          </div>
+          <Link to="/customer/forgot-password" className="zorevi-btn zorevi-btn--outline">Reset password</Link>
         </div>
 
-        <button type="submit" className="zorevi-btn zorevi-btn--primary zorevi-btn--lg">
-          <Save size={16} /> Save Settings
+        <button type="submit" disabled={saving} className="zorevi-btn zorevi-btn--primary zorevi-btn--lg">
+          <Save size={16} /> {saving ? 'Saving…' : 'Save Settings'}
         </button>
       </form>
     </div>

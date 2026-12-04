@@ -18,7 +18,7 @@ import {
 } from '../../../utils';
 
 export default function CustomerBookings() {
-  const { bookings, cancelBooking } = useApp();
+  const { bookings, cancelBooking, acceptBookingProposal, addToast } = useApp();
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState('all'); // all, pending, accepted, confirmed, completed, rejected, cancelled
   const [selectedBookingForCancel, setSelectedBookingForCancel] = useState(null);
@@ -306,6 +306,7 @@ export default function CustomerBookings() {
                   <div style={{ padding: '10px 14px', borderRadius: '12px', background: '#EFF6FF', border: '1px solid #BFDBFE', fontSize: '0.82rem', color: '#1E40AF' }}>
                     <strong>Alternative Slot Proposed:</strong> {formatDate(b.proposedDate, b.proposedDate)} at {b.proposedTime}
                     {b.designerNote ? ` — "${b.designerNote}"` : ''}
+                    <button type="button" className="zorevi-btn zorevi-btn--primary zorevi-btn--sm" style={{ display: 'block', marginTop: '10px' }} onClick={async () => { try { await acceptBookingProposal(b.id); addToast('Alternative time accepted. Complete payment to confirm the booking.', 'success'); } catch (error) { addToast(error.message || 'Could not accept the proposed time.', 'error'); } }}>Accept proposed time</button>
                   </div>
                 )}
 

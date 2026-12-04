@@ -1,0 +1,137 @@
+package com.zorevi.designer.service;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import com.zorevi.designer.dto.DesignerProfileDtos.ProfileResponse;
+import com.zorevi.designer.dto.DesignerProfileDtos.UpdateProfileRequest;
+import com.zorevi.designer.entity.DesignerApplicationEntity;
+import com.zorevi.designer.entity.DesignerProfileEntity;
+import com.zorevi.designer.repository.DesignerProfileRepository;
+import com.zorevi.user.entity.UserEntity;
+import com.zorevi.user.entity.UserRole;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
+
+@Service
+public class DesignerProfileService {
+    private static final TypeReference<List<String>> STRINGS_TYPE = new TypeReference<>() {};
+    private static final TypeReference<Map<String, String>> SOCIALS_TYPE = new TypeReference<>() {};
+    private static final Set<String> SOCIAL_PLATFORMS = Set.of("instagram", "youtube", "facebook", "pinterest");
+
+    private final DesignerProfileRepository profiles;
+    private final JsonMapper jsonMapper;
+
+    public DesignerProfileService(DesignerProfileRepository profiles, JsonMapper jsonMapper) {
+        this.profiles = profiles;
+        this.jsonMapper = jsonMapper;
+    }
+
+    @Transactional(transactionManager = "transactionManager", readOnly = true)
+    public ProfileResponse get(UserEntity user) {
+        requireDesigner(user);
+        DesignerProfileEntity profile = profiles.findById(user.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Designer profile not found."));
+        return toResponse(user, profile);
+    }
+
+    @Transactional(transactionManager = "transactionManager")
+    public ProfileResponse update(UserEntity user, UpdateProfileRequest request) {
+        requireDesigner(user);
+        DesignerProfileEntity profile = profiles.findById(user.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Designer profile not found."));
+        Map<String, String> socials = normalizeSocialAccounts(request.socialAccounts());
+        profile.update(request.displayName().trim(), request.title().trim(), request.phone().trim(),
+                request.address().trim(), request.city().trim(), clean(request.serviceRadius()), request.experience().trim(),
+                clean(request.bio()), writeJson(request.skills().stream().map(String::trim).distinct().toList()),
+                writeJson(request.specializations().stream().map(String::trim).distinct().toList()),
+                request.startingPrice(), clean(request.portfolioLink()), writeJson(socials), Instant.now());
+        return toResponse(user, profiles.save(profile));
+    }
+
+    /** Called from application approval inside the same database transaction. */
+    @Transactional(transactionManager = "transactionManager")
+    public DesignerProfileEntity createFromApprovedApplication(UserEntity user, DesignerApplicationEntity application) {
+        var current = profiles.findById(user.getId());
+        if (current.isPresent()) {
+            if (current.get().getApplicationId().equals(application.getApplicationId())) return current.get();
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This account already has a designer profile.");
+        }
+        if (profiles.findByApplicationId(application.getApplicationId()).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This application already has a designer profile.");
+        }
+        List<String> skills = readJson(application.getSkillsJson(), STRINGS_TYPE);
+        String title = skills.isEmpty() ? "Fashion Designer" : skills.get(0);
+        return profiles.save(new DesignerProfileEntity(user.getId(), application.getApplicationId(),
+                application.getFullName(), title, application.getPhone(), application.getAddress(), application.getCity(),
+                application.getExperience(), application.getSkillsJson(), application.getSkillsJson(),
+                application.getStartingPrice(), application.getPortfolioLink(), Instant.now()));
+    }
+
+    @Transactional(transactionManager = "transactionManager")
+    public void ensureDevelopmentProfile(UserEntity user) {
+        if (user == null || !user.getRoles().contains(UserRole.DESIGNER) || profiles.existsById(user.getId())) return;
+        Instant now = Instant.now();
+        List<String> demoSkills = List.of("Fashion Styling");
+        profiles.save(new DesignerProfileEntity(user.getId(), null, user.getFullName(), "Fashion Designer",
+                "", "Hyderabad", "Hyderabad", "1 year", writeJson(demoSkills), writeJson(demoSkills),
+                java.math.BigDecimal.ZERO, null, now));
+    }
+
+    private void requireDesigner(UserEntity user) {
+        if (user == null || !user.getRoles().contains(UserRole.DESIGNER)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "An approved designer account is required.");
+        }
+    }
+
+    private Map<String, String> normalizeSocialAccounts(Map<String, String> socialAccounts) {
+        if (socialAccounts == null) return Map.of();
+        if (socialAccounts.size() > SOCIAL_PLATFORMS.size()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only Instagram, YouTube, Facebook, and Pinterest links are supported.");
+        }
+        return socialAccounts.entrySet().stream()
+                .filter(entry -> StringUtils.hasText(entry.getKey()) && StringUtils.hasText(entry.getValue()))
+                .collect(Collectors.toUnmodifiableMap(
+                        entry -> entry.getKey().trim().toLowerCase(java.util.Locale.ROOT),
+                        entry -> entry.getValue().trim(),
+                        (first, ignored) -> first))
+                .entrySet().stream()
+                .peek(entry -> {
+                    if (!SOCIAL_PLATFORMS.contains(entry.getKey())) {
+                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported social account: " + entry.getKey());
+                    }
+                })
+                .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
+    }
+
+    private ProfileResponse toResponse(UserEntity user, DesignerProfileEntity profile) {
+        return new ProfileResponse(user.getId(), user.getDesignerCode(), profile.getApplicationId(), profile.getDisplayName(),
+                profile.getTitle(), user.getEmail(), profile.getPhone(), profile.getAddress(), profile.getCity(),
+                profile.getServiceRadius(), profile.getExperience(), profile.getBio(), readJson(profile.getSkillsJson(), STRINGS_TYPE),
+                readJson(profile.getSpecializationsJson(), STRINGS_TYPE), profile.getStartingPrice(), profile.getPortfolioLink(),
+                readJson(profile.getSocialAccountsJson(), SOCIALS_TYPE), profile.getProfileImagePath(), profile.isActive(),
+                profile.getCreatedAt(), profile.getUpdatedAt());
+    }
+
+    private String writeJson(Object value) {
+        try { return jsonMapper.writeValueAsString(value); }
+        catch (JacksonException exception) { throw new IllegalStateException("Could not save designer profile details.", exception); }
+    }
+
+    private <T> T readJson(String value, TypeReference<T> type) {
+        try { return jsonMapper.readValue(value, type); }
+        catch (JacksonException exception) { throw new IllegalStateException("Could not read designer profile details.", exception); }
+    }
+
+    private String clean(String value) { return value == null || value.isBlank() ? null : value.trim(); }
+}

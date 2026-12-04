@@ -13,8 +13,6 @@ import {
   AuthShell,
 } from '../AuthShell';
 
-const isEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-
 export default function CustomerLogin() {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -32,11 +30,7 @@ export default function CustomerLogin() {
     event.preventDefault();
     const nextErrors = {};
 
-    if (!identifier.trim()) {
-      nextErrors.identifier = 'Please enter your Gmail or email address.';
-    } else if (!isEmail(identifier.trim())) {
-      nextErrors.identifier = 'Please enter a valid Gmail or email address.';
-    }
+    if (!identifier.trim()) nextErrors.identifier = 'Please enter your username or email address.';
 
     if (!password) {
       nextErrors.password = 'Please enter your password.';
@@ -62,9 +56,11 @@ export default function CustomerLogin() {
   const handleGoogleLogin = async () => {
     try {
       const result = await loginWithGoogle('customer');
-      if (result.success) {
+      if (result.success && !result.redirecting) {
         addToast('Welcome back to Zorevi! Signed in with Google.', 'success');
         navigate(returnTo || '/customer');
+      } else if (!result.success) {
+        setSubmitError(result.error || 'Google sign-in is not configured yet.');
       }
     } catch (error) {
       addToast('Google sign-in could not be completed.', 'error');
@@ -82,12 +78,12 @@ export default function CustomerLogin() {
         {/* Email or Gmail */}
         <AuthField
           id="customer-identifier"
-          label="Email address or Gmail"
+          label="Username or email address"
           icon={Mail}
-          type="email"
+          type="text"
           autoComplete="username"
-          inputMode="email"
-          placeholder="Enter your Gmail or email address"
+          inputMode="text"
+          placeholder="Enter your username or email address"
           value={identifier}
           onChange={(event) => setIdentifier(event.target.value)}
           error={errors.identifier}

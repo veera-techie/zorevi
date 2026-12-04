@@ -12,11 +12,9 @@ import {
   AuthShell,
 } from '../AuthShell';
 
-const isEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-
 export default function DesignerLogin() {
-  const [email, setEmail] = useState('aarohi@zorevi.in');
-  const [password, setPassword] = useState('Password123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [errors, setErrors] = useState({});
@@ -29,11 +27,7 @@ export default function DesignerLogin() {
     event.preventDefault();
     const nextErrors = {};
 
-    if (!email.trim()) {
-      nextErrors.email = 'Please enter your registered Gmail or email address.';
-    } else if (!isEmail(email.trim())) {
-      nextErrors.email = 'Please enter a valid email address.';
-    }
+    if (!email.trim()) nextErrors.email = 'Please enter your username or registered email.';
 
     if (!password) {
       nextErrors.password = 'Please enter your password.';
@@ -46,7 +40,7 @@ export default function DesignerLogin() {
     try {
       const res = await login('designer', email.trim(), password);
       if (res.success) {
-        addToast('Welcome back to your Designer Studio, Aarohi!', 'success');
+        addToast('Welcome back to your Designer Studio!', 'success');
         navigate('/designer');
       } else {
         setSubmitError(res.error || 'Invalid designer credentials.');
@@ -62,9 +56,11 @@ export default function DesignerLogin() {
   const handleGoogleLogin = async () => {
     try {
       const res = await loginWithGoogle('designer');
-      if (res.success) {
+      if (res.success && !res.redirecting) {
         addToast('Welcome back to Designer Studio! Signed in with Google.', 'success');
         navigate('/designer');
+      } else if (!res.success) {
+        setSubmitError(res.error || 'Google sign-in is not configured yet.');
       }
     } catch (error) {
       addToast('Google sign-in could not be completed.', 'error');
@@ -102,12 +98,12 @@ export default function DesignerLogin() {
         {/* Email or Gmail */}
         <AuthField
           id="designer-email"
-          label="Registered Email address or Gmail"
+          label="Username or registered email"
           icon={Mail}
-          type="email"
+          type="text"
           autoComplete="username"
-          inputMode="email"
-          placeholder="e.g. aarohi@zorevi.in"
+          inputMode="text"
+          placeholder="Enter your username or email"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           error={errors.email}

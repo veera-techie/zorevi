@@ -7,13 +7,12 @@ import {
 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useApp } from '../../../context/AppContext';
+import apiClient from '../../../services/apiClient';
 import FashionHubCard from '../../../components/cards/FashionHubCard';
 import FashionHubMap from '../../../components/common/FashionHubMap';
 import {
-  REAL_FASHION_HUBS,
   FASHION_HUB_CATEGORIES,
   FASHION_HUB_OCCASIONS,
-  searchFashionHubs,
 } from '../../../services/fashionHubsService';
 import {
   searchLocationsAutocomplete,
@@ -45,6 +44,25 @@ export default function PublicMalls({ role = 'public' }) {
   const [page, setPage] = useState(1);
   const [viewMode, setViewMode] = useState('split'); // 'split' | 'grid' | 'map'
   const [selectedHub, setSelectedHub] = useState(null);
+  const [catalogHubs, setCatalogHubs] = useState([]);
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [catalogError, setCatalogError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    apiClient.get('/catalog/hubs').then(({ data }) => {
+      if (!active) return;
+      setCatalogHubs((data || []).map((hub) => ({
+        ...hub, image: hub.image || '', category: 'Fashion Hub', type: 'mall',
+        locality: hub.city, fashionStores: hub.fashionStores || 0,
+        lat: hub.latitude ?? null, lng: hub.longitude ?? null, distance: 'Location not provided',
+        directionsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${hub.name}, ${hub.address}`)}`,
+      })));
+      setCatalogError('');
+    }).catch((error) => { if (active) setCatalogError(error.message || 'Could not load fashion hubs.'); })
+      .finally(() => { if (active) setCatalogLoading(false); });
+    return () => { active = false; };
+  }, []);
 
   // Sync state if URL query changes (e.g. from header search or direct link)
   useEffect(() => {
@@ -64,33 +82,23 @@ export default function PublicMalls({ role = 'public' }) {
 
   // Execute Search & Filtering
   const searchResults = useMemo(() => {
-    return searchFashionHubs({
-      lat: userLocation?.lat || 17.4319,
-      lng: userLocation?.lng || 78.4073,
-      userLat: userLocation?.lat || 17.4319,
-      userLng: userLocation?.lng || 78.4073,
-      radiusKm: radiusKm === 0 ? null : radiusKm,
-      category: selectedCategory,
-      occasion: selectedOccasion,
-      fashionCategory: selectedFashionCategory,
-      query: searchQuery,
-      searchQuery: searchQuery,
-      sortBy: sortBy,
-      page: page,
-      limit: 12,
+    const needle = searchQuery.trim().toLocaleLowerCase();
+    const categoryNeedle = selectedFashionCategory === 'All' ? '' : selectedFashionCategory.toLocaleLowerCase();
+    const filtered = catalogHubs.filter((hub) => {
+      if (selectedCategory !== 'all' && selectedCategory !== 'mall') return false;
+      if (selectedOccasion !== 'All Occasions') return false;
+      const text = `${hub.name} ${hub.city} ${hub.address} ${hub.description}`.toLocaleLowerCase();
+      const stores = (hub.floors || []).flatMap((floor) => floor.stores || []).join(' ').toLocaleLowerCase();
+      return (!needle || text.includes(needle)) && (!categoryNeedle || text.includes(categoryNeedle) || stores.includes(categoryNeedle));
     });
-  }, [
-    userLocation,
-    radiusKm,
-    selectedCategory,
-    selectedOccasion,
-    selectedFashionCategory,
-    searchQuery,
-    sortBy,
-    page,
-  ]);
-
+    const sorted = [...filtered].sort((a, b) => sortBy === 'rating'
+      ? Number(b.rating || 0) - Number(a.rating || 0)
+      : a.name.localeCompare(b.name));
+    const limit = page * 12;
+    return { hubs: sorted.slice(0, limit), total: sorted.length, hasMore: sorted.length > limit };
+  }, [catalogHubs, searchQuery, selectedCategory, selectedOccasion, selectedFashionCategory, sortBy, page]);
   const { hubs, total, hasMore } = searchResults;
+  const geocodedHubs = hubs.filter((hub) => Number.isFinite(hub.lat) && Number.isFinite(hub.lng));
 
   // Sync selected hub for map when hubs load
   useEffect(() => {
@@ -385,6 +393,8 @@ export default function PublicMalls({ role = 'public' }) {
       </div>
 
       {/* 5. Main Content Area */}
+      {catalogError && <div role="alert" className="zorevi-empty-hubs">{catalogError}</div>}
+      {catalogLoading && <div role="status" className="zorevi-empty-hubs">Loading saved fashion hubs…</div>}
       {viewMode === 'split' && (
         <div className="zorevi-malls-split-grid">
           {/* Left Column: Discovered Hubs List */}
@@ -477,13 +487,9 @@ export default function PublicMalls({ role = 'public' }) {
 
           {/* Right Column: Interactive Map */}
           <div className="zorevi-malls-map-col">
-            <FashionHubMap
-              hubs={hubs}
-              userLocation={userLocation}
-              selectedHub={selectedHub}
-              onSelectHub={(h) => setSelectedHub(h)}
-              radiusKm={radiusKm || 20}
-            />
+            {geocodedHubs.length ? <FashionHubMap hubs={geocodedHubs} userLocation={userLocation}
+              selectedHub={selectedHub} onSelectHub={(h) => setSelectedHub(h)} radiusKm={radiusKm || 20} />
+              : <div className="zorevi-empty-hubs">Map view is unavailable because these mall records have no coordinates yet.</div>}
           </div>
         </div>
       )}
@@ -578,13 +584,9 @@ export default function PublicMalls({ role = 'public' }) {
       {/* Map Only View */}
       {viewMode === 'map' && (
         <div className="zorevi-map-only-view">
-          <FashionHubMap
-            hubs={hubs}
-            userLocation={userLocation}
-            selectedHub={selectedHub}
-            onSelectHub={(h) => setSelectedHub(h)}
-            radiusKm={radiusKm || 20}
-          />
+          {geocodedHubs.length ? <FashionHubMap hubs={geocodedHubs} userLocation={userLocation}
+            selectedHub={selectedHub} onSelectHub={(h) => setSelectedHub(h)} radiusKm={radiusKm || 20} />
+            : <div className="zorevi-empty-hubs">Map view is unavailable because these mall records have no coordinates yet.</div>}
         </div>
       )}
 

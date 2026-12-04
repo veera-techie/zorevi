@@ -5,37 +5,52 @@ import {
   CheckCircle2, Navigation, AlertCircle, HelpCircle, Lock,
   ChevronLeft
 } from 'lucide-react';
-import { mockBookings, mockMessages } from '../../services/mockData';
 import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
+import apiClient from '../../services/apiClient';
 import ImageWithFallback from '../../components/common/ImageWithFallback';
 import './BookingChat.css';
 
-export default function BookingChat({ role = 'customer' }) {
+export default function BookingChat({ isDesigner = false, role: requestedRole }) {
   const { bookingId } = useParams();
   const { user } = useAuth();
   const { addToast, bookings } = useApp();
 
   // Find active booking
-  const currentBooking =
-    (bookings || []).find((b) => b.id === (bookingId || 'ZV-8402')) ||
-    mockBookings.find((b) => b.id === (bookingId || 'ZV-8402')) ||
-    mockBookings[0];
+  const userBookings = (bookings || []).filter((booking) => booking.customerId === user?.id || booking.designerId === user?.id);
+  const [loadedBooking, setLoadedBooking] = useState(null);
+  const currentBooking = userBookings.find((b) => b.id === bookingId || b.bookingReference === bookingId)
+    || loadedBooking || userBookings[0] || null;
+  const role = requestedRole || (isDesigner ? 'designer' : 'customer');
   const isCustomer = role === 'customer';
-  const partnerName = isCustomer ? currentBooking.designerName : currentBooking.customerName;
-  const partnerAvatar = isCustomer ? currentBooking.designerAvatar : currentBooking.customerAvatar;
+  const partnerName = currentBooking ? (isCustomer ? currentBooking.designerName : currentBooking.customerName) : '';
+  const partnerAvatar = currentBooking ? (isCustomer ? currentBooking.designerAvatar : currentBooking.customerAvatar) : '';
 
   // Messages state
-  const initialMsgs = mockMessages[currentBooking.id] || mockMessages['ZV-8402'] || [];
-  const [messages, setMessages] = useState(initialMsgs);
+  const [messages, setMessages] = useState([]);
+  const [chatError, setChatError] = useState('');
   const [inputText, setInputText] = useState('');
   const [hasArrived, setHasArrived] = useState(false);
   const [isSupportModalOpen, setIsSupportModalOpen] = useState(false);
   const messagesEndRef = useRef(null);
 
+  useEffect(() => {
+    let active = true;
+    const reference = bookingId || currentBooking?.bookingReference || currentBooking?.id;
+    if (!reference) return undefined;
+    const fromContext = userBookings.find((b) => b.id === reference || b.bookingReference === reference);
+    if (fromContext) setLoadedBooking(fromContext);
+    apiClient.get(`/bookings/${encodeURIComponent(reference)}/chat/messages`).then(({ data }) => {
+      if (active && Array.isArray(data)) setMessages(data.map((item) => ({
+        id: item.id, senderId: item.senderId, text: item.message, timestamp: item.createdAt, type: 'text',
+      })));
+    }).catch((error) => { if (active) setChatError(error.message || 'Could not load messages.'); });
+    return () => { active = false; };
+  }, [bookingId, bookings, user?.id, currentBooking?.id, currentBooking?.bookingReference]);
+
   // Session duration and countdown calculation
   // Let's create an active simulated countdown
-  const isSessionClosed = currentBooking.status === 'Completed' || currentBooking.status === 'Cancelled';
+  const isSessionClosed = !currentBooking || ['Completed', 'Cancelled', 'COMPLETED', 'CANCELLED'].includes(currentBooking.status);
   const [timeLeft, setTimeLeft] = useState({ hours: 1, minutes: 48, seconds: 26 });
 
   useEffect(() => {
@@ -55,36 +70,23 @@ export default function BookingChat({ role = 'customer' }) {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  const handleSend = (e) => {
+  if (!currentBooking) return <div className="zorevi-chat-container"><div role="status" className="zorevi-chat-main">{chatError || 'Select a booking to open its conversation.'}</div></div>;
+
+  const sendMessageText = async (message) => {
+    if (!message.trim() || isSessionClosed) return;
+    const reference = bookingId || currentBooking.bookingReference || currentBooking.id;
+    try {
+      const { data } = await apiClient.post(`/bookings/${encodeURIComponent(reference)}/chat/messages`, { message: message.trim() });
+      setMessages((prev) => [...prev, { id: data.id, senderId: data.senderId, text: data.message, timestamp: data.createdAt, type: 'text' }]);
+      setChatError('');
+      return true;
+    } catch (error) { setChatError(error.message || 'Could not send the message.'); }
+    return false;
+  };
+
+  const handleSend = async (e) => {
     e?.preventDefault();
-    if (!inputText.trim() || isSessionClosed) return;
-
-    const newMsg = {
-      id: `msg-${Date.now()}`,
-      senderId: user?.id || (isCustomer ? 'cust-001' : 'des-001'),
-      senderName: user?.name || (isCustomer ? 'Praveen Kumar' : 'Sneha Kapoor'),
-      text: inputText.trim(),
-      timestamp: new Date().toISOString(),
-      type: 'text',
-    };
-
-    setMessages((prev) => [...prev, newMsg]);
-    setInputText('');
-
-    // Simulate partner reply after 2 seconds
-    setTimeout(() => {
-      const replyMsg = {
-        id: `msg-${Date.now() + 1}`,
-        senderId: isCustomer ? 'des-002' : 'cust-001',
-        senderName: partnerName,
-        text: isCustomer
-          ? "Got it! Looking forward to meeting you at the store."
-          : "Thank you for the update! See you soon.",
-        timestamp: new Date().toISOString(),
-        type: 'text',
-      };
-      setMessages((prev) => [...prev, replyMsg]);
-    }, 2000);
+    if (await sendMessageText(inputText)) setInputText('');
   };
 
   const handleShareMeetingPoint = () => {
@@ -101,8 +103,8 @@ export default function BookingChat({ role = 'customer' }) {
       },
       timestamp: new Date().toISOString(),
     };
-    setMessages((prev) => [...prev, locMsg]);
-    addToast('Meeting location shared in chat', 'success');
+    const message = `Meeting point: ${currentBooking.location?.mallName || currentBooking.meetingLocation || 'See booking details'}${currentBooking.location?.meetingPoint ? `, ${currentBooking.location.meetingPoint}` : ''}${currentBooking.location?.address ? `, ${currentBooking.location.address}` : ''}`;
+    void sendMessageText(message);
   };
 
   const handleMarkArrival = () => {
@@ -116,8 +118,8 @@ export default function BookingChat({ role = 'customer' }) {
       text: `You've arrived at ${currentBooking.location?.mallName || 'the mall'}!\nMarked yourself as present at the meeting point.`,
       timestamp: new Date().toISOString(),
     };
-    setMessages((prev) => [...prev, arrivalMsg]);
-    addToast('Marked as arrived at venue', 'success');
+    const message = `I have arrived at ${currentBooking.location?.mallName || currentBooking.meetingLocation || 'the meeting point'}.`;
+    void sendMessageText(message).then((sent) => { if (sent) setHasArrived(true); });
   };
 
   const formatCountdown = () => {
@@ -135,7 +137,7 @@ export default function BookingChat({ role = 'customer' }) {
         </div>
 
         <div className="zorevi-chat-convos-list">
-          {mockBookings.map((b) => {
+          {userBookings.map((b) => {
             const isSelected = b.id === currentBooking.id;
             const otherName = isCustomer ? b.designerName : b.customerName;
             const otherAvatar = isCustomer ? b.designerAvatar : b.customerAvatar;
@@ -144,7 +146,7 @@ export default function BookingChat({ role = 'customer' }) {
             return (
               <Link
                 key={b.id}
-                to={`/${role}/bookings/${b.id}/messages`}
+                to={`/${role}/bookings/${b.bookingReference || b.id}/messages`}
                 className={`zorevi-chat-convo-item ${isSelected ? 'active' : ''}`}
               >
                 <ImageWithFallback
@@ -160,7 +162,7 @@ export default function BookingChat({ role = 'customer' }) {
                       {closed ? 'Closed' : 'Active'}
                     </span>
                   </div>
-                  <span className="zorevi-chat-convo-service">{b.service}</span>
+              <span className="zorevi-chat-convo-service">{b.service || b.serviceName}</span>
                   <small className="zorevi-chat-convo-date">{b.date} • {b.startTime}</small>
                 </div>
               </Link>
@@ -227,7 +229,7 @@ export default function BookingChat({ role = 'customer' }) {
           <div className="zorevi-chat-summary-pill">
             <CheckCircle2 size={15} color="#10B981" />
             <span>
-              Booking #{currentBooking.id} • {currentBooking.service} • {currentBooking.date} at {currentBooking.startTime}
+              Booking #{currentBooking.bookingReference || currentBooking.id} • {currentBooking.service || currentBooking.serviceName} • {currentBooking.date || currentBooking.scheduledDate} at {currentBooking.startTime}
             </span>
           </div>
 
@@ -245,12 +247,12 @@ export default function BookingChat({ role = 'customer' }) {
         </div>
 
         {/* Location Meeting Bar */}
-        {currentBooking.location?.mallName && !isSessionClosed && (
+        {(currentBooking.location?.mallName || currentBooking.meetingLocation) && !isSessionClosed && (
           <div className="zorevi-chat-location-quickbar">
             <div className="zorevi-chat-location-quickbar__info">
               <MapPin size={16} color="#7C3AED" />
               <span>
-                Meeting Point: <strong>{currentBooking.location.mallName}</strong> – {currentBooking.location.meetingPoint || 'Ground Floor Main Atrium'}
+                Meeting Point: <strong>{currentBooking.location?.mallName || currentBooking.meetingLocation}</strong> – {currentBooking.location?.meetingPoint || currentBooking.meetingPoint || 'See booking details'}
               </span>
             </div>
             <div className="zorevi-chat-location-quickbar__actions">
@@ -276,8 +278,9 @@ export default function BookingChat({ role = 'customer' }) {
 
         {/* Messages Stream */}
         <div className="zorevi-chat-stream">
+          {chatError && <p role="alert" className="zorevi-chat-system-msg"><AlertCircle size={14} />{chatError}</p>}
           {messages.map((msg) => {
-            const isMe = msg.senderId === user?.id || (isCustomer && msg.senderId === 'cust-001') || (!isCustomer && msg.senderId === 'des-001');
+            const isMe = msg.senderId === user?.id;
 
             if (msg.type === 'system') {
               return (
@@ -390,7 +393,7 @@ export default function BookingChat({ role = 'customer' }) {
             </div>
             <div className="zorevi-modal-body">
               <p style={{ fontSize: '0.875rem', color: '#6B7280', marginBottom: '16px' }}>
-                Having an issue with meeting at the mall, delayed arrival, or dispute for Booking #{currentBooking.id}?
+                Having an issue with meeting at the mall, delayed arrival, or dispute for Booking #{currentBooking.bookingReference || currentBooking.id}?
               </p>
               <div className="zorevi-form-group">
                 <label className="zorevi-form-label">Issue Category</label>

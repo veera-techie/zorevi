@@ -65,6 +65,20 @@ public class DesignerApplicationFileStorage {
 		}
 	}
 
+	public Path resolveStoredFile(String applicationId, String storageName) {
+		Path applicationDirectory = uploadDirectory.resolve(applicationId).normalize();
+		if (!applicationDirectory.startsWith(uploadDirectory)
+				|| storageName == null
+				|| !storageName.matches("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\.(pdf|jpg|jpeg|png|webp)")) {
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Document not found.");
+		}
+		Path file = applicationDirectory.resolve(storageName).normalize();
+		if (!file.startsWith(applicationDirectory) || !Files.isRegularFile(file)) {
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Document not found.");
+		}
+		return file;
+	}
+
 	private void storeAll(
 			Path directory,
 			String category,

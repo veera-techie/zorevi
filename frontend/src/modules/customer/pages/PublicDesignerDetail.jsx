@@ -27,20 +27,27 @@ export default function PublicDesignerDetail() {
   const isSaved = isCustomer && designer ? isInWishlist('designer', designer.id) : false;
 
   useEffect(() => {
-    if (!isCustomer || !designer || !['booking', 'favorite'].includes(intent)) {
-      if (!isCustomer && intent === 'booking') {
-        setDialogIntent('booking');
-        setDialogOpen(true);
+    let active = true;
+    const handleIntent = async () => {
+      if (!isCustomer || !designer || !['booking', 'favorite'].includes(intent)) {
+        if (!isCustomer && intent === 'booking') {
+          setDialogIntent('booking');
+          setDialogOpen(true);
+        }
+        return;
       }
-      return;
-    }
 
-    if (intent === 'favorite' && !isSaved) {
-      toggleWishlist('designer', designer.id);
-      addToast(`Saved ${designer.name} to favorites`, 'info');
-    }
-    if (intent === 'booking') setBookingOpen(true);
-    navigate(location.pathname, { replace: true });
+      if (intent === 'favorite' && !isSaved) {
+        const saved = await toggleWishlist('designer', designer.id, { name: designer.name, title: designer.title, city: designer.city || designer.location, avatar: designer.avatar });
+        if (!saved) return;
+        addToast(`Saved ${designer.name} to favorites`, 'info');
+      }
+      if (!active) return;
+      if (intent === 'booking') setBookingOpen(true);
+      navigate(location.pathname, { replace: true });
+    };
+    handleIntent();
+    return () => { active = false; };
   }, [addToast, designer, intent, isCustomer, isSaved, location.pathname, navigate, toggleWishlist]);
 
   if (!designer) {
@@ -53,13 +60,14 @@ export default function PublicDesignerDetail() {
     );
   }
 
-  const handleFavorite = () => {
+  const handleFavorite = async () => {
     if (!isCustomer) {
       setDialogIntent('favorite');
       setDialogOpen(true);
       return;
     }
-    toggleWishlist('designer', designer.id);
+    const saved = await toggleWishlist('designer', designer.id, { name: designer.name, title: designer.title, city: designer.city || designer.location, avatar: designer.avatar });
+    if (!saved) return;
     addToast(isSaved ? `Removed ${designer.name} from favorites` : `Saved ${designer.name} to favorites`, 'info');
   };
 

@@ -27,8 +27,8 @@ import BookingModal from '../../../components/cards/BookingModal';
 import { useApp } from '../../../context/AppContext';
 import { useAuth } from '../../../context/AuthContext';
 import { CATEGORIES, PRICE_BASE, PRICE_DURATION_HOURS } from '../../../constants';
-import { mockDesigners, mockMalls } from '../../../services/mockData';
-import { searchFashionHubs } from '../../../services/fashionHubsService';
+import { mockDesigners } from '../../../services/mockData';
+import apiClient from '../../../services/apiClient';
 import { isCustomerBooking, normalizeBookingStatusKey } from '../../../utils';
 import './CustomerHome.css';
 
@@ -111,6 +111,7 @@ export default function CustomerHome() {
   const [isPaused, setIsPaused] = useState(false);
   const [activeBookingForPayment, setActiveBookingForPayment] = useState(null);
   const [isPayModalOpen, setIsPayModalOpen] = useState(false);
+  const [displayFashionHubs, setDisplayFashionHubs] = useState([]);
   const timerRef = useRef(null);
 
   const cityDesigners = mockDesigners.filter((designer) => designer.location === selectedCity);
@@ -119,15 +120,13 @@ export default function CustomerHome() {
     .filter((designer) => matchesCategory(designer, selectedCategory))
     .slice(0, 4);
 
-  const displayFashionHubs = useMemo(() => {
-    const results = searchFashionHubs({
-      lat: userLocation?.lat || 17.4319,
-      lng: userLocation?.lng || 78.4073,
-      radiusKm: 30,
-      limit: 4,
-    });
-    return results.hubs.length > 0 ? results.hubs : searchFashionHubs({ limit: 4 }).hubs;
-  }, [userLocation]);
+  useEffect(() => {
+    let active = true;
+    apiClient.get(`/catalog/hubs?city=${encodeURIComponent(selectedCity || '')}`).then(({ data }) => {
+      if (active) setDisplayFashionHubs((data || []).slice(0, 4).map((hub) => ({ ...hub, image: hub.image || '', lat: hub.latitude ?? null, lng: hub.longitude ?? null })));
+    }).catch((error) => { if (active) console.error('Could not load fashion hubs', error); });
+    return () => { active = false; };
+  }, [selectedCity]);
 
   // Logged-in customer's bookings and active requests requiring attention
   const customerBookings = useMemo(

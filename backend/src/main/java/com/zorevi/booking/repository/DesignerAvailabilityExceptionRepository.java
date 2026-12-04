@@ -1,0 +1,3 @@
+package com.zorevi.booking.repository;
+import java.time.LocalDate; import java.util.List; import java.util.Optional; import java.util.UUID; import com.zorevi.booking.entity.DesignerAvailabilityExceptionEntity; import org.springframework.data.jpa.repository.JpaRepository;
+public interface DesignerAvailabilityExceptionRepository extends JpaRepository<DesignerAvailabilityExceptionEntity,UUID>{List<DesignerAvailabilityExceptionEntity> findAllByDesignerIdAndExceptionDateBetweenOrderByExceptionDateAsc(UUID designerId,LocalDate from,LocalDate to);Optional<DesignerAvailabilityExceptionEntity> findByDesignerIdAndExceptionDate(UUID designerId,LocalDate date);void deleteByDesignerIdAndExceptionDate(UUID designerId,LocalDate date);}

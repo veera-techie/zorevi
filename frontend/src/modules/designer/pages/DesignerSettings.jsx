@@ -1,18 +1,32 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Settings, Bell, Lock, CreditCard, Shield, Save } from 'lucide-react';
 import { useApp } from '../../../context/AppContext';
+import apiClient from '../../../services/apiClient';
 
 export default function DesignerSettings() {
   const { addToast } = useApp();
 
   const [instantBooking, setInstantBooking] = useState(false);
   const [leadTime, setLeadTime] = useState('24 hours');
-  const [bankAccount, setBankAccount] = useState('HDFC Bank •••• 4210');
-  const [ifsc, setIfsc] = useState('HDFC0001234');
+  const [saving, setSaving] = useState(false);
 
-  const handleSave = (e) => {
+  useEffect(() => {
+    let active = true;
+    apiClient.get('/dashboard/preferences').then(({ data }) => {
+      if (!active) return;
+      const saved = data?.preferences || {};
+      if (typeof saved.instantBooking === 'boolean') setInstantBooking(saved.instantBooking);
+      if (saved.leadTime) setLeadTime(saved.leadTime);
+    }).catch((error) => addToast(error.message || 'Could not load studio settings.', 'error'));
+    return () => { active = false; };
+  }, [addToast]);
+
+  const handleSave = async (e) => {
     e.preventDefault();
-    addToast('Studio settings and payout preferences updated!', 'success');
+    setSaving(true);
+    try { await apiClient.put('/dashboard/preferences', { instantBooking, leadTime }); addToast('Studio settings saved.', 'success'); }
+    catch (error) { addToast(error.message || 'Could not save studio settings.', 'error'); }
+    finally { setSaving(false); }
   };
 
   return (
@@ -22,7 +36,7 @@ export default function DesignerSettings() {
           Studio Settings
         </h1>
         <p style={{ fontSize: '0.85rem', color: '#6B7280', margin: 0 }}>
-          Manage your booking rules, payout bank account, and notifications.
+          Manage your booking rules and notification preferences.
         </p>
       </div>
 
@@ -63,36 +77,11 @@ export default function DesignerSettings() {
           </div>
         </div>
 
-        {/* Bank & Payouts Card */}
-        <div style={{ background: '#FFFFFF', borderRadius: '24px', border: '1px solid #F3F4F6', padding: '28px', boxShadow: '0 4px 16px rgba(0,0,0,0.03)', marginBottom: '24px' }}>
-          <h3 style={{ fontSize: '1.2rem', fontWeight: '700', color: '#1E1B4B', display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
-            <CreditCard size={18} color="#7C3AED" /> Bank Account for Payouts
-          </h3>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-            <div className="zorevi-auth-field">
-              <label>Bank Account Number</label>
-              <input
-                type="text"
-                className="zorevi-input"
-                value={bankAccount}
-                onChange={(e) => setBankAccount(e.target.value)}
-              />
-            </div>
-
-            <div className="zorevi-auth-field">
-              <label>IFSC Code</label>
-              <input
-                type="text"
-                className="zorevi-input"
-                value={ifsc}
-                onChange={(e) => setIfsc(e.target.value)}
-              />
-            </div>
-          </div>
+        <div style={{ background: '#FFFFFF', borderRadius: '24px', border: '1px solid #F3F4F6', padding: '24px', marginBottom: '24px', color: '#6B7280' }}>
+          Payout account setup is not connected yet. Bank details are not saved in dashboard preferences.
         </div>
 
-        <button type="submit" className="zorevi-btn zorevi-btn--primary zorevi-btn--lg">
+        <button type="submit" disabled={saving} className="zorevi-btn zorevi-btn--primary zorevi-btn--lg">
           <Save size={16} /> Save Studio Settings
         </button>
       </form>

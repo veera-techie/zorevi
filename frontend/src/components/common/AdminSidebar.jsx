@@ -25,6 +25,7 @@ export default function AdminSidebar({ isOpen, onClose }) {
     { label: 'Manage Bookings', path: '/admin/bookings', icon: Calendar },
     { label: 'Manage Payments', path: '/admin/payments', icon: CreditCard },
     { label: 'Manage Refunds', path: '/admin/refunds', icon: RotateCcw, badge: 8 },
+    { label: 'Designer Payouts', path: '/admin/payouts', icon: CreditCard },
     { label: 'Commission Management', path: '/admin/commissions', icon: Percent },
     { label: 'Pricing Configuration', path: '/admin/pricing', icon: DollarSign },
     { label: 'Reviews & Ratings', path: '/admin/reviews', icon: Star },

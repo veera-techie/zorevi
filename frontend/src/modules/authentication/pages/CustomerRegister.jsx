@@ -18,6 +18,7 @@ const emailIsValid = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 export default function CustomerRegister() {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -40,8 +41,13 @@ export default function CustomerRegister() {
     if (!emailIsValid(email.trim())) {
       nextErrors.email = 'Please enter a valid Gmail or email address.';
     }
-    if (password.length < 6) {
-      nextErrors.password = 'Password must be at least 6 characters.';
+    if (username.trim() && !/^[a-zA-Z0-9._-]{3,40}$/.test(username.trim())) {
+      nextErrors.username = 'Use 3–40 letters, numbers, dots, underscores, or hyphens.';
+    }
+    if (password.length < 8 || password.length > 72 || new TextEncoder().encode(password).length > 72
+      || !/[A-Z]/.test(password) || !/[a-z]/.test(password)
+      || !/[0-9]/.test(password) || !/[^A-Za-z0-9]/.test(password)) {
+      nextErrors.password = 'Use 8-72 characters with uppercase, lowercase, a number, and a special character.';
     }
     if (confirmPassword !== password) {
       nextErrors.confirmPassword = 'Passwords do not match.';
@@ -58,11 +64,14 @@ export default function CustomerRegister() {
       const result = await register('customer', {
         name: fullName.trim(),
         email: email.trim(),
+        username: username.trim(),
+        password,
+        termsAccepted: agreed,
       });
 
       if (result.success) {
-        addToast(`Welcome to Zorevi, ${fullName.trim()}! Your account has been created.`, 'success');
-        navigate(returnTo || '/customer');
+        addToast('Your account was created. Check your email for the verification code.', 'success');
+        navigate(`/customer/verify?email=${encodeURIComponent(email.trim())}&username=${encodeURIComponent(result.username || '')}${returnTo ? `&returnTo=${encodeURIComponent(returnTo)}` : ''}`);
       } else {
         setErrors({ form: result.error || 'Could not create account.' });
       }
@@ -75,13 +84,19 @@ export default function CustomerRegister() {
 
   const handleGoogleSignup = async () => {
     try {
-      const result = await loginWithGoogle('customer');
-      if (result.success) {
+      if (!agreed) {
+        setErrors((current) => ({ ...current, terms: 'Please accept the Terms & Conditions and Privacy Policy.' }));
+        return;
+      }
+      const result = await loginWithGoogle('customer', { termsAccepted: true });
+      if (result.success && !result.redirecting) {
         addToast('Welcome to Zorevi! Successfully signed up with Google.', 'success');
         navigate(returnTo || '/customer');
+      } else if (!result.success) {
+        addToast(result.error || 'Google sign-in is not configured yet.', 'error');
       }
     } catch (error) {
-      addToast('Google signup could not be completed.', 'error');
+      addToast('Google sign-in is not configured yet. Use email and password.', 'error');
     }
   };
 
@@ -121,12 +136,24 @@ export default function CustomerRegister() {
           required
         />
 
+        <AuthField
+          id="register-username"
+          label="Username (optional)"
+          icon={User}
+          type="text"
+          autoComplete="username"
+          placeholder="Leave blank to use the first 5 email characters"
+          value={username}
+          onChange={(event) => setUsername(event.target.value)}
+          error={errors.username}
+        />
+
         {/* Password */}
         <AuthPasswordField
           id="register-password"
           label="Password"
           autoComplete="new-password"
-          placeholder="Create a strong password"
+          placeholder="Include upper/lowercase, a number, and a symbol"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           showPassword={showPassword}

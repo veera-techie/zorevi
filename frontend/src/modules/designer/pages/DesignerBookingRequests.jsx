@@ -6,11 +6,14 @@ import {
 } from 'lucide-react';
 import Modal from '../../../components/common/Modal';
 import { useApp } from '../../../context/AppContext';
+import { useAuth } from '../../../context/AuthContext';
+import { findMockDesignerByEmail } from '../../../services/mockData';
 import ImageWithFallback from '../../../components/common/ImageWithFallback';
 import { formatDate, formatDateTime, normalizeBookingStatusKey } from '../../../utils';
 
 export default function DesignerBookingRequests() {
   const { bookings, acceptBookingRequest, rejectBookingRequest, proposeAlternativeSlot, addToast } = useApp();
+  const { user } = useAuth();
 
   const [activeTab, setActiveTab] = useState('pending'); // 'pending', 'all'
   const [selectedReqForDetails, setSelectedReqForDetails] = useState(null);
@@ -26,12 +29,14 @@ export default function DesignerBookingRequests() {
   const [rejectReason, setRejectReason] = useState('Schedule fully booked during this time');
 
   // Bookings that are requests
-  const pendingRequests = (bookings || []).filter((b) => {
+  const demoDesigner = findMockDesignerByEmail(user?.email);
+  const designerBookings = (bookings || []).filter((booking) => !demoDesigner || booking.designerId === demoDesigner.id);
+  const pendingRequests = designerBookings.filter((b) => {
     const key = normalizeBookingStatusKey(b.status);
     return key === 'pending' || key === 'alternative';
   });
 
-  const allRequests = (bookings || []).filter((b) => {
+  const allRequests = designerBookings.filter((b) => {
     const key = normalizeBookingStatusKey(b.status);
     return key === 'pending' || key === 'alternative' || key === 'rejected' || key === 'accepted';
   });

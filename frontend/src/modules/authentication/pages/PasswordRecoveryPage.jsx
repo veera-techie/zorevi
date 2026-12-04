@@ -1,90 +1,81 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Mail } from 'lucide-react';
-import { AuthDemoNotice, AuthField, AuthSubmit, AuthShell } from '../AuthShell';
+import { useAuth } from '../../../context/AuthContext';
+import { AuthField, AuthPasswordField, AuthSubmit, AuthShell } from '../AuthShell';
 
 const configs = {
-  customer: {
-    title: 'Reset your password',
-    subtitle: 'Enter the email address or mobile number associated with your account.',
-    label: 'Email address or mobile number',
-    back: '/customer/login',
-    backLabel: 'Back to sign in',
-  },
-  designer: {
-    title: 'Designer password recovery',
-    subtitle: 'Enter your registered email address or mobile number.',
-    label: 'Email address or mobile number',
-    back: '/designer/login',
-    backLabel: 'Back to studio sign in',
-  },
-  admin: {
-    title: 'Admin password recovery',
-    subtitle: 'Enter the admin email address associated with your invited account.',
-    label: 'Admin email',
-    back: '/admin/login',
-    backLabel: 'Back to Admin Console',
-  },
-};
-
-const isEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-const isPhone = (value) => {
-  const digits = value.replace(/\D/g, '');
-  return /^\+?[\d\s()-]+$/.test(value) && digits.length >= 8 && digits.length <= 15;
+  customer: { title: 'Reset your password', back: '/customer/login', backLabel: 'Back to sign in' },
+  designer: { title: 'Designer password recovery', back: '/designer/login', backLabel: 'Back to studio sign in' },
+  admin: { title: 'Admin password recovery', back: '/admin/login', backLabel: 'Back to Admin Console' },
 };
 
 export default function PasswordRecoveryPage({ role }) {
-  const [identifier, setIdentifier] = useState('');
+  const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [step, setStep] = useState('request');
   const [error, setError] = useState('');
-  const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
   const config = configs[role];
+  const { requestPasswordReset, confirmPasswordReset } = useAuth();
 
-  const handleSubmit = async (event) => {
+  const handleRequest = async (event) => {
     event.preventDefault();
-    const valid = role === 'admin'
-      ? isEmail(identifier.trim())
-      : isEmail(identifier.trim()) || isPhone(identifier.trim());
-    if (!valid) {
-      setError(role === 'admin' ? 'Enter a valid email address.' : 'Enter a valid email address or mobile number.');
-      return;
-    }
-
     setError('');
     setLoading(true);
-    await new Promise((resolve) => window.setTimeout(resolve, 450));
-    setLoading(false);
-    setSubmitted(true);
+    try {
+      await requestPasswordReset(email.trim());
+      setStep('confirm');
+    } catch (requestError) {
+      setError(requestError.message || 'Could not request a reset code.');
+    } finally { setLoading(false); }
+  };
+
+  const handleConfirm = async (event) => {
+    event.preventDefault();
+    setError('');
+    if (password.length < 8 || password.length > 72 || new TextEncoder().encode(password).length > 72
+      || !/[A-Z]/.test(password) || !/[a-z]/.test(password)
+      || !/[0-9]/.test(password) || !/[^A-Za-z0-9]/.test(password)) {
+      setError('Use 8-72 characters with uppercase, lowercase, a number, and a special character.');
+      return;
+    }
+    if (password !== confirmPassword) { setError('Passwords do not match.'); return; }
+    setLoading(true);
+    try {
+      await confirmPasswordReset(email.trim(), code.trim(), password);
+      setStep('done');
+    } catch (requestError) {
+      setError(requestError.message || 'Could not update your password.');
+    } finally { setLoading(false); }
   };
 
   return (
     <AuthShell>
       <Link to={config.back} className="zorevi-auth-link">← {config.backLabel}</Link>
       <header className="zorevi-auth-form-header" style={{ marginTop: 22 }}>
-        <h2 className="zorevi-auth-form-title">{submitted ? 'Request noted' : config.title}</h2>
+        <h2 className="zorevi-auth-form-title">{step === 'done' ? 'Password updated' : config.title}</h2>
         <p className="zorevi-auth-form-sub">
-          {submitted
-            ? `Demo only: a reset request for ${identifier.trim()} was shown locally. No email or SMS was sent.`
-            : config.subtitle}
+          {step === 'request' && 'Enter the email address associated with your account.'}
+          {step === 'confirm' && 'If that account exists, a reset code was sent. Enter it with your new password.'}
+          {step === 'done' && 'Your password has been updated. You can sign in now.'}
         </p>
       </header>
-      <AuthDemoNotice />
-      {submitted ? (
+      {step === 'done' ? (
         <Link to={config.back} className="zorevi-auth-submit">Return to sign in</Link>
+      ) : step === 'request' ? (
+        <form onSubmit={handleRequest} noValidate>
+          <AuthField id={`${role}-recovery-email`} label="Account email" icon={Mail} type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} error={error} required />
+          <AuthSubmit loading={loading}>Send reset code</AuthSubmit>
+        </form>
       ) : (
-        <form onSubmit={handleSubmit} noValidate>
-          <AuthField
-            id={`${role}-recovery-identifier`}
-            label={config.label}
-            icon={Mail}
-            type="text"
-            autoComplete="email"
-            placeholder={role === 'admin' ? 'name@company.com' : 'Enter your email or mobile number'}
-            value={identifier}
-            onChange={(event) => setIdentifier(event.target.value)}
-            error={error}
-          />
-          <AuthSubmit loading={loading}>Continue</AuthSubmit>
+        <form onSubmit={handleConfirm} noValidate>
+          <AuthField id="reset-code" label="6-digit reset code" type="text" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))} error={error} required />
+          <AuthPasswordField id="new-password" label="New password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
+          <AuthPasswordField id="confirm-new-password" label="Confirm new password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required />
+          <AuthSubmit loading={loading}>Update password</AuthSubmit>
         </form>
       )}
     </AuthShell>

@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import HeaderLocationSelector from './HeaderLocationSelector';
 import { CITIES } from '../../constants';
-import { AAROHI_PROFILE_IMAGE } from '../../utils/aarohiProfileImage';
+import { AAROHI_PROFILE_IMAGE, isDemoDesignerAccount } from '../../utils/aarohiProfileImage';
 import './DashboardHeader.css';
 
 export default function DashboardHeader({ onToggleSidebar, profileDrawerOpen = false, role = 'customer' }) {
@@ -21,7 +21,7 @@ export default function DashboardHeader({ onToggleSidebar, profileDrawerOpen = f
 
   const unreadCount = getUnreadCount(role);
   const localAvatarFallback = role === 'designer'
-    ? AAROHI_PROFILE_IMAGE
+    ? (isDemoDesignerAccount(user?.email) ? AAROHI_PROFILE_IMAGE : null)
     : role === 'admin'
       ? '/images/admin-priya.png'
       : '/images/customer-praveen.png';
@@ -205,15 +205,20 @@ export default function DashboardHeader({ onToggleSidebar, profileDrawerOpen = f
               else setShowUserDropdown(!showUserDropdown);
             }}
           >
-            <img
-              src={user?.avatar || localAvatarFallback}
-              alt={user?.name || 'User'}
-              className="zorevi-dash-header__avatar"
-              onError={(e) => {
-                e.target.onerror = null;
-                e.target.src = localAvatarFallback;
-              }}
-            />
+            {user?.avatar || localAvatarFallback
+              ? <img
+                src={user?.avatar || localAvatarFallback}
+                alt={user?.name || 'User'}
+                className="zorevi-dash-header__avatar"
+                onError={(e) => {
+                  e.target.onerror = null;
+                  if (role === 'designer' && !isDemoDesignerAccount(user?.email)) e.target.remove();
+                  else e.target.src = localAvatarFallback;
+                }}
+              />
+              : <span className="zorevi-dash-header__avatar" role="img" aria-label={`${user?.name || 'Designer'} has not added a profile photo`} style={{ display: 'grid', placeItems: 'center', background: '#F3F0FA', color: '#7043C5', fontWeight: 700 }}>
+                {(user?.name || 'D').trim().charAt(0).toUpperCase()}
+              </span>}
             <div className="zorevi-dash-header__user-label">
               <span className="zorevi-dash-header__user-name">
                 {role === 'customer'

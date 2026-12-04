@@ -52,10 +52,11 @@ export default function DesignerCard({
     if (document.body) document.body.scrollTop = 0;
   };
 
-  const handleWishlistClick = (e) => {
+  const handleWishlistClick = async (e) => {
     e.preventDefault();
     e.stopPropagation();
-    toggleWishlist('designer', designer.id);
+    const saved = await toggleWishlist('designer', designer.id, { name: designer.name, title: designer.title, city: designer.city || designer.location, avatar: designer.avatar, rating: designer.rating, reviewCount: designer.reviewCount });
+    if (!saved) return;
     addToast(
       isSaved ? `Removed ${designer.name} from wishlist` : `Saved ${designer.name} to wishlist`,
       'info'

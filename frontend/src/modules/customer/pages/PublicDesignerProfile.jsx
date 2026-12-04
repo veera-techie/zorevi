@@ -5,6 +5,7 @@ import {
   Calendar, Clock, ShieldCheck, ArrowRight, UserCheck, ChevronLeft
 } from 'lucide-react';
 import { mockDesigners, mockServices, mockReviews } from '../../../services/mockData';
+import apiClient from '../../../services/apiClient';
 import { publicDesigners } from '../../../services/publicDiscoveryData';
 import BookingModal from '../../../components/cards/BookingModal';
 import CustomerAccessDialog from '../../../components/common/CustomerAccessDialog';
@@ -19,23 +20,58 @@ export default function PublicDesignerProfile({ role = 'public' }) {
   const currentId = id || designerId;
   const { isCustomer } = useAuth();
   const { isInWishlist, toggleWishlist, addToast } = useApp();
+  const [publicDetail, setPublicDetail] = useState(null);
+  const [profileLoadError, setProfileLoadError] = useState('');
+  const isDatabaseId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(currentId || '');
 
-  const rawDesigner = mockDesigners.find((d) => d.id === currentId)
-    || publicDesigners.find((d) => d.id === currentId)
-    || mockDesigners[0];
+  useEffect(() => {
+    let active = true;
+    setPublicDetail(null);
+    setProfileLoadError('');
+    if (!isDatabaseId) return undefined;
+    apiClient.get(`/catalog/designers/${encodeURIComponent(currentId)}`).then(({ data }) => {
+      if (active) setPublicDetail(data);
+    }).catch((error) => { if (active) setProfileLoadError(error.message || 'Could not load this designer profile.'); });
+    return () => { active = false; };
+  }, [currentId, isDatabaseId]);
+
+  const serverProfile = publicDetail?.designer;
+  const rawDesigner = (serverProfile ? {
+    id: serverProfile.id, designerCode: serverProfile.designerCode, name: serverProfile.name,
+    title: serverProfile.title, city: serverProfile.city, location: serverProfile.city,
+    experience: serverProfile.experience, bio: serverProfile.bio,
+    specializations: serverProfile.specializations || [], startingPrice: Number(serverProfile.startingPrice ?? 0),
+    avatar: serverProfile.profileImagePath || '', socialAccounts: serverProfile.socialAccounts || {},
+    rating: Number(publicDetail?.averageRating || 0), reviewCount: publicDetail?.reviews?.length || 0, portfolio: [],
+  } : null) || (!isDatabaseId && (mockDesigners.find((d) => d.id === currentId)
+    || publicDesigners.find((d) => d.id === currentId) || mockDesigners[0]));
 
   const designer = {
-    ...rawDesigner,
-    avatar: rawDesigner.avatar || rawDesigner.image || '/assets/images/designer-aarohi.jpg',
-    experience: rawDesigner.experience || `${rawDesigner.yearsExperience || 5} Years Experience`,
-    startingPrice: rawDesigner.startingPrice || 499,
-    portfolio: rawDesigner.portfolio?.length ? rawDesigner.portfolio : [
+    ...(rawDesigner || { id: currentId, name: 'Designer', title: 'Fashion Designer', city: '', specializations: [], rating: 0, reviewCount: 0 }),
+    avatar: rawDesigner?.avatar || rawDesigner?.image || '',
+    experience: rawDesigner?.experience || `${rawDesigner?.yearsExperience || 0} Years Experience`,
+    startingPrice: rawDesigner?.startingPrice ?? 0,
+    portfolio: rawDesigner?.portfolio?.length ? rawDesigner.portfolio : (isDatabaseId ? [] : [
       { id: 'p1', title: 'Bridal Elegance', image: '/assets/images/category-bridal.jpg', category: 'Bridal' },
       { id: 'p2', title: 'Family Styling', image: '/assets/images/category-family.jpg', category: 'Family' },
       { id: 'p3', title: 'Modern Classics', image: '/assets/images/category-western.jpg', category: 'Western' },
       { id: 'p4', title: 'Contemporary Ethnic', image: '/assets/images/category-traditional.jpg', category: 'Ethnic' },
-    ],
+    ]),
   };
+  const profileServices = isDatabaseId
+    ? (publicDetail?.services || []).map((service) => ({
+      ...service,
+      basePrice: service.price,
+      duration: `${Math.round((service.durationMinutes || 0) / 60 * 10) / 10} Hours`,
+    }))
+    : mockServices;
+  const profileReviews = isDatabaseId
+    ? (publicDetail?.reviews || []).map((review) => ({
+      ...review,
+      date: review.createdAt ? new Date(review.createdAt).toLocaleDateString() : '',
+      customerAvatar: '',
+    }))
+    : mockReviews;
 
   const [activeTab, setActiveTab] = useState('overview'); // overview, portfolio, services, reviews, availability
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
@@ -70,6 +106,10 @@ export default function PublicDesignerProfile({ role = 'public' }) {
     };
   }, [currentId]);
 
+  if (isDatabaseId && !serverProfile) {
+    return <div className="zorevi-designer-profile container" role={profileLoadError ? 'alert' : 'status'}>{profileLoadError || 'Loading designer profile…'}</div>;
+  }
+
   const isSaved = isInWishlist('designer', designer.id);
 
   const handleShare = () => {
@@ -79,8 +119,9 @@ export default function PublicDesignerProfile({ role = 'public' }) {
     }
   };
 
-  const handleWishlistToggle = () => {
-    toggleWishlist('designer', designer.id);
+  const handleWishlistToggle = async () => {
+    const saved = await toggleWishlist('designer', designer.id, { name: designer.name, title: designer.title, city: designer.city || designer.location, avatar: designer.avatar });
+    if (!saved) return;
     addToast(isSaved ? 'Removed from wishlist' : 'Saved to wishlist', 'info');
   };
 
@@ -377,7 +418,7 @@ export default function PublicDesignerProfile({ role = 'public' }) {
           <div className="zorevi-card zorevi-profile-section-card">
             <h3 className="zorevi-card-title">All Styling Services</h3>
             <div className="zorevi-services-full-grid">
-              {mockServices.map((svc) => (
+              {profileServices.map((svc) => (
                 <div key={svc.id} className="zorevi-service-full-item">
                   <div className="zorevi-service-full-header">
                     <h4>{svc.name}</h4>
@@ -404,7 +445,7 @@ export default function PublicDesignerProfile({ role = 'public' }) {
           <div className="zorevi-card zorevi-profile-section-card">
             <h3 className="zorevi-card-title">Client Reviews & Testimonials</h3>
             <div className="zorevi-reviews-list">
-              {mockReviews.map((rev) => (
+              {profileReviews.map((rev) => (
                 <div key={rev.id} className="zorevi-review-item">
                   <div className="zorevi-review-header">
                     <img src={rev.customerAvatar} alt={rev.customerName} className="zorevi-review-avatar" />

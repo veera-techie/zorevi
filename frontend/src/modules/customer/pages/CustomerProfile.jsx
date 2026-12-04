@@ -1,28 +1,57 @@
-import { useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { User, Mail, Phone, MapPin, Sparkles, Plus, Check, Save, Camera, Edit2 } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { useApp } from '../../../context/AppContext';
 import { STYLE_PREFERENCES } from '../../../constants';
+import apiClient from '../../../services/apiClient';
 
 export default function CustomerProfile() {
   const { user, setUser } = useAuth();
   const { addToast } = useApp();
   const fileInputRef = useRef(null);
 
-  const [name, setName] = useState(user?.name || 'Praveen Kumar');
-  const [email, setEmail] = useState(user?.email || 'praveen.kumar@email.com');
-  const [phone, setPhone] = useState(user?.phone || '+91 98765 43210');
-  const [city, setCity] = useState(user?.location || 'Hyderabad');
+  const [name, setName] = useState(user?.fullName || user?.name || '');
+  const [email, setEmail] = useState(user?.email || '');
+  const [phone, setPhone] = useState(user?.phoneNumber || user?.phone || '');
+  const [city, setCity] = useState(user?.city || user?.location || '');
+  const [customerCode, setCustomerCode] = useState(user?.customerCode || '');
   const [avatar, setAvatar] = useState(user?.avatar || '/images/customer-praveen.png');
-  const [selectedStyles, setSelectedStyles] = useState(['Contemporary', 'Ethnic', 'Western']);
-  const [addresses, setAddresses] = useState([
-    { id: 1, label: 'Home', address: 'Flat 402, Gachibowli, Hyderabad – 500032' },
-    { id: 2, label: 'Work', address: 'Tech Park, HITEC City, Hyderabad – 500081' },
-  ]);
+  const [selectedStyles, setSelectedStyles] = useState([]);
+  const [addresses, setAddresses] = useState([]);
 
   const [newLabel, setNewLabel] = useState('');
   const [newAddress, setNewAddress] = useState('');
   const [showAddAddress, setShowAddAddress] = useState(false);
+  const [loadingProfile, setLoadingProfile] = useState(true);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [savingAddress, setSavingAddress] = useState(false);
+  const [profileError, setProfileError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    setLoadingProfile(true);
+    setAddresses([]);
+    Promise.all([
+      apiClient.get('/customer/profile'),
+      apiClient.get('/customer/profile/addresses'),
+    ]).then(([profileResponse, addressResponse]) => {
+      if (!active) return;
+      const profile = profileResponse.data;
+      setName(profile.fullName || '');
+      setEmail(profile.email || '');
+      setPhone(profile.phoneNumber || '');
+      setCity(profile.city || '');
+      setCustomerCode(profile.customerCode || '');
+      setSelectedStyles(Array.isArray(profile.preferredStyles) ? profile.preferredStyles : []);
+      setAddresses(Array.isArray(addressResponse.data) ? addressResponse.data : []);
+      setProfileError('');
+    }).catch((error) => {
+      if (active) setProfileError(error.message || 'Could not load your customer profile.');
+    }).finally(() => {
+      if (active) setLoadingProfile(false);
+    });
+    return () => { active = false; };
+  }, []);
 
   const toggleStyle = (style) => {
     setSelectedStyles((prev) =>
@@ -40,7 +69,7 @@ export default function CustomerProfile() {
         if (setUser) {
           setUser((prev) => ({ ...(prev || {}), avatar: result }));
         }
-        addToast('Profile photo updated successfully!', 'success');
+        addToast('Photo preview updated in this browser. Backend photo storage is not connected yet.', 'info');
       };
       reader.readAsDataURL(file);
     }
@@ -51,31 +80,54 @@ export default function CustomerProfile() {
     if (setUser) {
       setUser((prev) => ({ ...(prev || {}), avatar: '/images/zorevi-livelogo.png' }));
     }
-    addToast('Reset avatar to Zorevi company logo.', 'info');
+    addToast('Avatar preview reset in this browser. Backend photo storage is not connected yet.', 'info');
   };
 
-  const handleSaveProfile = (e) => {
+  const handleSaveProfile = async (e) => {
     e.preventDefault();
-    if (setUser) {
-      setUser((prev) => ({
-        ...(prev || {}),
-        name,
-        email,
-        phone,
-        location: city,
-        avatar,
-      }));
+    setSavingProfile(true);
+    setProfileError('');
+    try {
+      const response = await apiClient.put('/customer/profile', {
+        fullName: name.trim(),
+        phoneNumber: phone.trim() || null,
+        city: city.trim() || null,
+        preferredStyles: selectedStyles,
+      });
+      const profile = response.data;
+      setName(profile.fullName || '');
+      setEmail(profile.email || '');
+      setPhone(profile.phoneNumber || '');
+      setCity(profile.city || '');
+      setCustomerCode(profile.customerCode || '');
+      setSelectedStyles(Array.isArray(profile.preferredStyles) ? profile.preferredStyles : []);
+      if (setUser) setUser((prev) => ({ ...(prev || {}), fullName: profile.fullName, email: profile.email, customerCode: profile.customerCode }));
+      addToast('Customer profile and style preferences saved.', 'success');
+    } catch (error) {
+      setProfileError(error.message || 'Could not save your customer profile.');
+    } finally {
+      setSavingProfile(false);
     }
-    addToast('Profile and style preferences updated successfully!', 'success');
   };
 
-  const handleAddAddress = () => {
-    if (!newLabel || !newAddress) return;
-    setAddresses([...addresses, { id: Date.now(), label: newLabel, address: newAddress }]);
-    setNewLabel('');
-    setNewAddress('');
-    setShowAddAddress(false);
-    addToast('Address added to your profile', 'success');
+  const handleAddAddress = async () => {
+    if (!newLabel.trim() || !newAddress.trim()) return;
+    setSavingAddress(true);
+    try {
+      const response = await apiClient.post('/customer/profile/addresses', {
+        label: newLabel.trim(),
+        address: newAddress.trim(),
+      });
+      setAddresses((current) => [...current, response.data]);
+      setNewLabel('');
+      setNewAddress('');
+      setShowAddAddress(false);
+      addToast('Address added to your profile.', 'success');
+    } catch (error) {
+      addToast(error.message || 'Could not save this address.', 'error');
+    } finally {
+      setSavingAddress(false);
+    }
   };
 
   return (
@@ -147,7 +199,7 @@ export default function CustomerProfile() {
             <div style={{ flex: 1, minWidth: '220px' }}>
               <h3 style={{ fontSize: '1.35rem', fontWeight: '800', color: '#1E1B4B', margin: '0 0 4px 0' }}>{name}</h3>
               <span style={{ fontSize: '0.84rem', color: '#6B7280', display: 'block', marginBottom: '10px' }}>
-                Zorevi Customer Member • {city}
+                {customerCode ? `${customerCode} · ` : 'Zorevi Customer Member · '}{city}
               </span>
 
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
@@ -189,8 +241,7 @@ export default function CustomerProfile() {
                 type="email"
                 className="zorevi-input"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
+                readOnly
               />
             </div>
 
@@ -303,16 +354,17 @@ export default function CustomerProfile() {
                 <button type="button" className="zorevi-btn zorevi-btn--ghost zorevi-btn--sm" onClick={() => setShowAddAddress(false)}>
                   Cancel
                 </button>
-                <button type="button" className="zorevi-btn zorevi-btn--primary zorevi-btn--sm" onClick={handleAddAddress}>
-                  Save Address
+                <button type="button" className="zorevi-btn zorevi-btn--primary zorevi-btn--sm" onClick={handleAddAddress} disabled={savingAddress}>
+                  {savingAddress ? 'Saving...' : 'Save Address'}
                 </button>
               </div>
             </div>
           )}
         </div>
 
-        <button type="submit" className="zorevi-btn zorevi-btn--primary zorevi-btn--lg">
-          <Save size={16} /> Save Profile Changes
+        {profileError && <p role="alert" style={{ color: '#B42318', margin: '12px 0' }}>{profileError}</p>}
+        <button type="submit" className="zorevi-btn zorevi-btn--primary zorevi-btn--lg" disabled={loadingProfile || savingProfile}>
+          <Save size={16} /> {loadingProfile ? 'Loading profile...' : savingProfile ? 'Saving...' : 'Save Profile Changes'}
         </button>
       </form>
     </div>

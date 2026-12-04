@@ -1,12 +1,14 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { User, CheckCircle2, Award, Sparkles, MapPin, Save, Plus, Camera, Pencil, Upload, ExternalLink } from 'lucide-react';
-import { mockDesigners, mockMalls } from '../../../services/mockData';
+import { mockMalls } from '../../../services/mockData';
 import { SPECIALIZATIONS } from '../../../constants';
 import { useApp } from '../../../context/AppContext';
+import { useAuth } from '../../../context/AuthContext';
+import apiClient from '../../../services/apiClient';
 import Modal from '../../../components/common/Modal';
 import SocialProfileLinks, { SocialPlatformIcon } from '../../../components/common/SocialProfileLinks';
-import { AAROHI_PROFILE_IMAGE, loadAarohiProfileImage } from '../../../utils/aarohiProfileImage';
+import { AAROHI_PROFILE_IMAGE, isDemoDesignerAccount, loadAarohiProfileImage, loadCustomDesignerProfileImage, saveDesignerProfileImage } from '../../../utils/aarohiProfileImage';
 import { SAMPLE_DESIGNER_STORES, getDesignerStoreImages, getDesignerStoreNames, loadDesignerMallIds, saveDesignerMallIds } from '../designerStoreDefaults';
 import './DesignerPages.css';
 
@@ -28,56 +30,164 @@ const SOCIAL_ACCOUNT_FIELDS = [
 ];
 
 export default function DesignerProfile() {
-  const designer = mockDesigners[0];
   const { addToast } = useApp();
+  const { user } = useAuth();
   const photoInputRef = useRef(null);
   const mallPhotoInputRef = useRef(null);
   const storePhotoInputRef = useRef(null);
   const [savedProfile] = useState(loadSavedProfile);
-  const [profileImage, setProfileImage] = useState(loadAarohiProfileImage);
+  const [profileImage, setProfileImage] = useState(() => isDemoDesignerAccount(user?.email)
+    ? loadAarohiProfileImage()
+    : loadCustomDesignerProfileImage(user?.id));
 
-  const [name, setName] = useState(savedProfile.name || designer.name);
-  const [title, setTitle] = useState(savedProfile.title || designer.title);
-  const [location, setLocation] = useState(savedProfile.location || designer.location);
-  const [radius, setRadius] = useState(savedProfile.radius || designer.serviceRadius || '15 km');
-  const [experience, setExperience] = useState(savedProfile.experience || designer.experience || '6 years');
-  const [bio, setBio] = useState(savedProfile.bio || designer.bio);
-  const [selectedSpecializations, setSelectedSpecializations] = useState(savedProfile.specializations || designer.specializations || []);
-  const [skills, setSkills] = useState(savedProfile.skills || designer.skills || []);
+  const [profileRecord, setProfileRecord] = useState(null);
+  const [profileLoading, setProfileLoading] = useState(true);
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileLoadError, setProfileLoadError] = useState('');
+  const [name, setName] = useState('');
+  const [title, setTitle] = useState('');
+  const [location, setLocation] = useState('');
+  const [phone, setPhone] = useState('');
+  const [address, setAddress] = useState('');
+  const [radius, setRadius] = useState('15 km');
+  const [experience, setExperience] = useState('');
+  const [bio, setBio] = useState('');
+  const [selectedSpecializations, setSelectedSpecializations] = useState([]);
+  const [skills, setSkills] = useState([]);
   const [availableMallIds, setAvailableMallIds] = useState(() => loadDesignerMallIds(savedProfile));
   const [mallStoreNames, setMallStoreNames] = useState(() => getDesignerStoreNames(savedProfile));
   const [mallStoreImages, setMallStoreImages] = useState(() => getDesignerStoreImages(savedProfile));
-  const [socialAccounts, setSocialAccounts] = useState({ instagram: '', youtube: '', facebook: '', pinterest: '', ...designer.socialAccounts, ...savedProfile.socialAccounts });
+  const [socialAccounts, setSocialAccounts] = useState({ instagram: '', youtube: '', facebook: '', pinterest: '' });
   const [mallOverrides, setMallOverrides] = useState(() => loadStoredJson('zorevi-designer-mall-overrides', {}));
   const [customMalls, setCustomMalls] = useState(() => loadStoredJson('zorevi-designer-custom-malls', []));
   const [editingMall, setEditingMall] = useState(null);
   const [mallDraft, setMallDraft] = useState({ name: '', address: '', image: '', fashionStores: 1, storeName: '', storeImage: '' });
   const [newSkill, setNewSkill] = useState('');
 
+  useEffect(() => {
+    let active = true;
+    Promise.all([apiClient.get('/designer/profile'), apiClient.get('/designer/profile/locations')]).then(([{ data }, { data: savedLocations }]) => {
+      if (!active) return;
+      setProfileRecord(data);
+      setProfileImage(data.profileImagePath || (isDemoDesignerAccount(user?.email)
+        ? loadAarohiProfileImage()
+        : loadCustomDesignerProfileImage(user?.id)));
+      setName(data.displayName || '');
+      setTitle(data.title || '');
+      setLocation(data.city || '');
+      setPhone(data.phone || '');
+      setAddress(data.address || '');
+      setRadius(data.serviceRadius || '15 km');
+      setExperience(data.experience || '');
+      setBio(data.bio || '');
+      setSkills(Array.isArray(data.skills) ? data.skills : []);
+      setSelectedSpecializations(Array.isArray(data.specializations) ? data.specializations : []);
+      setSocialAccounts({ instagram: '', youtube: '', facebook: '', pinterest: '', ...(data.socialAccounts || {}) });
+      const locationRecords = Array.isArray(savedLocations) ? savedLocations : [];
+      if (locationRecords.length) {
+        const locationIds = locationRecords.map((item) => item.mallKey);
+        const names = Object.fromEntries(locationRecords.filter((item) => item.storeName).map((item) => [item.mallKey, item.storeName]));
+        const localCustom = loadStoredJson('zorevi-designer-custom-malls', []);
+        const knownIds = new Set(mockMalls.map((mall) => mall.id));
+        const recordsById = Object.fromEntries(locationRecords.map((item) => [item.mallKey, item]));
+        const updatedOverrides = { ...loadStoredJson('zorevi-designer-mall-overrides', {}) };
+        locationRecords.filter((item) => knownIds.has(item.mallKey)).forEach((item) => {
+          updatedOverrides[item.mallKey] = { ...updatedOverrides[item.mallKey], id: item.mallKey, name: item.mallName, address: item.address, location: item.city, fashionStores: item.fashionStores };
+        });
+        const customIds = new Set(localCustom.map((mall) => mall.id));
+        const serverCustom = locationRecords.filter((item) => !knownIds.has(item.mallKey) && !customIds.has(item.mallKey)).map((item) => ({ id: item.mallKey, name: item.mallName, address: item.address, location: item.city, fashionStores: item.fashionStores, image: '/images/mall-lakeside.jpg' }));
+        const restoredCustom = [...localCustom.map((mall) => {
+          const record = recordsById[mall.id];
+          return record ? { ...mall, name: record.mallName, address: record.address, location: record.city, fashionStores: record.fashionStores } : mall;
+        }), ...serverCustom];
+        setAvailableMallIds(locationIds);
+        setMallStoreNames(names);
+        setMallOverrides(updatedOverrides);
+        setCustomMalls(restoredCustom);
+      } else {
+        setAvailableMallIds([]);
+        setMallStoreNames({});
+      }
+      setProfileLoadError('');
+    }).catch((error) => {
+      if (active) setProfileLoadError(error.message || 'Could not load your designer profile.');
+    }).finally(() => {
+      if (active) setProfileLoading(false);
+    });
+    return () => { active = false; };
+  }, [user?.email, user?.id]);
+
   const malls = [...mockMalls, ...customMalls].map((mall) => ({ ...mall, ...(mallOverrides[mall.id] || {}) }));
   const availableMalls = malls.filter((mall) => mall.fashionStores > 0);
 
-  const saveProfilePart = (fields, successMessage) => {
+  const saveProfile = async (successMessage) => {
+    if (!profileRecord) return;
+    if (!name.trim() || !title.trim() || !phone.trim() || !address.trim() || !location.trim() || !experience.trim() || !skills.length) {
+      addToast('Complete your name, title, phone, address, city, experience, and at least one skill before saving.', 'error');
+      return;
+    }
+    setProfileSaving(true);
     try {
-      const stored = loadSavedProfile();
-      localStorage.setItem('zorevi-designer-profile', JSON.stringify({ ...stored, ...fields }));
+      const response = await apiClient.put('/designer/profile', {
+        displayName: name.trim(),
+        title: title.trim(),
+        phone: phone.trim(),
+        address: address.trim(),
+        city: location.trim(),
+        serviceRadius: radius || null,
+        experience: experience.trim(),
+        bio: bio.trim() || null,
+        skills,
+        specializations: selectedSpecializations.length ? selectedSpecializations : skills,
+        startingPrice: profileRecord.startingPrice ?? 0,
+        portfolioLink: profileRecord.portfolioLink || null,
+        socialAccounts,
+      });
+      setProfileRecord(response.data);
+      setName(response.data.displayName || '');
+      setTitle(response.data.title || '');
+      setLocation(response.data.city || '');
+      setPhone(response.data.phone || '');
+      setAddress(response.data.address || '');
+      setRadius(response.data.serviceRadius || '15 km');
+      setExperience(response.data.experience || '');
+      setBio(response.data.bio || '');
+      setSkills(Array.isArray(response.data.skills) ? response.data.skills : []);
+      setSelectedSpecializations(Array.isArray(response.data.specializations) ? response.data.specializations : []);
+      setSocialAccounts({ instagram: '', youtube: '', facebook: '', pinterest: '', ...(response.data.socialAccounts || {}) });
       addToast(successMessage, 'success');
-      return true;
-    } catch {
-      addToast('The browser could not save this profile section.', 'error');
-      return false;
+    } catch (error) {
+      addToast(error.message || 'Could not save your designer profile.', 'error');
+    } finally {
+      setProfileSaving(false);
     }
   };
 
-  const saveSocialAccounts = () => saveProfilePart({ socialAccounts }, 'Social media accounts saved.');
-  const saveMallLocations = () => {
+  const saveSocialAccounts = () => saveProfile('Social media accounts saved.');
+  const persistMallLocations = async (ids, mallList = malls, storeNames = mallStoreNames) => {
+    const selected = mallList.filter((mall) => ids.includes(mall.id));
+    const { data } = await apiClient.put('/designer/profile/locations', {
+      locations: selected.map((mall) => ({
+        mallKey: mall.id,
+        mallName: mall.name,
+        address: mall.address,
+        city: mall.location || location || 'Hyderabad',
+        fashionStores: Math.max(0, Number(mall.fashionStores) || 0),
+        storeName: storeNames[mall.id] || null,
+      })),
+    });
+    return data;
+  };
+
+  const saveMallLocations = async () => {
     try {
+      await persistMallLocations(availableMallIds);
       saveDesignerMallIds(availableMallIds);
       const stored = loadSavedProfile();
       localStorage.setItem('zorevi-designer-profile', JSON.stringify({ ...stored, availableMallIds, mallStoreNames, mallStoreImages, mallStoreNamesConfigured: true, mallStoreImagesConfigured: true }));
-      addToast('Fashion stores/malls saved to your profile.', 'success');
-    } catch {
-      addToast('Mall locations could not be saved in this browser.', 'error');
+      addToast('Fashion stores/malls saved to your account.', 'success');
+    } catch (error) {
+      addToast(error.message || 'Mall locations could not be saved.', 'error');
     }
   };
 
@@ -86,7 +196,7 @@ export default function DesignerProfile() {
     setMallDraft(mall ? { name: mall.name, address: mall.address, image: mall.image, fashionStores: mall.fashionStores || 1, storeName: mallStoreNames[mall.id] || '', storeImage: mallStoreImages[mall.id] || SAMPLE_DESIGNER_STORES[mall.id]?.image || '/images/boutique-interior-minimal.jpg' } : { name: '', address: location, image: '/images/mall-lakeside.jpg', fashionStores: 1, storeName: '', storeImage: '' });
   };
 
-  const saveMall = () => {
+  const saveMall = async () => {
     if (!mallDraft.name.trim() || !mallDraft.address.trim()) {
       addToast('Enter the mall name and address before saving.', 'error');
       return;
@@ -102,6 +212,8 @@ export default function DesignerProfile() {
     if (mallDraft.storeImage) nextMallStoreImages[nextMall.id] = mallDraft.storeImage;
     else if (!mallDraft.storeName.trim()) delete nextMallStoreImages[nextMall.id];
     try {
+      const nextMalls = [...mockMalls, ...nextCustomMalls].map((mall) => ({ ...mall, ...(nextOverrides[mall.id] || {}) }));
+      await persistMallLocations(nextAvailableMallIds, nextMalls, nextMallStoreNames);
       localStorage.setItem('zorevi-designer-mall-overrides', JSON.stringify(nextOverrides));
       localStorage.setItem('zorevi-designer-custom-malls', JSON.stringify(nextCustomMalls));
       saveDesignerMallIds(nextAvailableMallIds);
@@ -112,9 +224,9 @@ export default function DesignerProfile() {
       setMallStoreNames(nextMallStoreNames);
       setMallStoreImages(nextMallStoreImages);
       setEditingMall(null);
-      addToast('Mall details and image saved.', 'success');
-    } catch {
-      addToast('The browser could not store this mall. Try a smaller image.', 'error');
+      addToast('Mall and store details saved. Images remain in this browser.', 'success');
+    } catch (error) {
+      addToast(error.message || 'Mall details could not be saved.', 'error');
     }
   };
 
@@ -184,17 +296,9 @@ export default function DesignerProfile() {
     }
   };
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
-    const profile = { name, title, location, radius, experience, bio, specializations: selectedSpecializations, skills, availableMallIds, mallStoreNames, mallStoreImages, mallStoreNamesConfigured: true, mallStoreImagesConfigured: true, socialAccounts };
-    try {
-      saveDesignerMallIds(availableMallIds);
-      localStorage.setItem('zorevi-designer-profile', JSON.stringify(profile));
-    } catch {
-      addToast('The browser could not save your profile. Try freeing local storage and save again.', 'error');
-      return;
-    }
-    addToast('Designer profile and specializations saved successfully!', 'success');
+    await saveProfile('Designer profile and specializations saved.');
   };
 
   const toggleMall = (mallId) => {
@@ -222,8 +326,9 @@ export default function DesignerProfile() {
         const optimizedImage = canvas.toDataURL('image/jpeg', 0.82);
         setProfileImage(optimizedImage);
         try {
-          localStorage.setItem('zorevi-designer-profile-photo', optimizedImage);
-          addToast('Profile photo updated and saved in this browser.', 'success');
+          saveDesignerProfileImage(user?.id, optimizedImage);
+          if (isDemoDesignerAccount(user?.email)) localStorage.setItem('zorevi-designer-profile-photo', optimizedImage);
+          addToast('Photo preview updated in this browser. Backend photo storage is not connected yet.', 'info');
         } catch {
           addToast('Photo preview updated, but this browser could not store it.', 'info');
         }
@@ -252,18 +357,22 @@ export default function DesignerProfile() {
           <Link to="/designers/des-001" target="_blank" className="zorevi-btn zorevi-btn--outline">
             <ExternalLink size={15} /> Preview Profile
           </Link>
-          <button type="submit" form="designer-profile-form" className="zorevi-btn zorevi-btn--primary">
-            <Save size={15} /> Save Changes
+          <button type="submit" form="designer-profile-form" className="zorevi-btn zorevi-btn--primary" disabled={profileLoading || profileSaving || !profileRecord}>
+            <Save size={15} /> {profileLoading ? 'Loading profile...' : profileSaving ? 'Saving...' : 'Save Changes'}
           </button>
         </div>
       </div>
+
+      {profileLoadError && <p role="alert" style={{ color: '#B42318', margin: '0 0 16px' }}>{profileLoadError}</p>}
 
       <form id="designer-profile-form" onSubmit={handleSave}>
         {/* Profile Card */}
         <div style={{ background: '#FFFFFF', borderRadius: '24px', border: '1px solid #F3F4F6', padding: '28px', boxShadow: '0 4px 16px rgba(0,0,0,0.03)', marginBottom: '24px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '20px', marginBottom: '24px' }}>
             <div style={{ position: 'relative', flexShrink: 0 }}>
-              <img src={profileImage} alt={name} onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = AAROHI_PROFILE_IMAGE; }} style={{ width: '84px', height: '84px', borderRadius: '50%', objectFit: 'cover', border: '3px solid #EDE9FE' }} />
+              {profileImage
+                ? <img src={profileImage} alt={name} onError={(e) => { e.currentTarget.onerror = null; if (isDemoDesignerAccount(user?.email)) e.currentTarget.src = AAROHI_PROFILE_IMAGE; else setProfileImage(null); }} style={{ width: '84px', height: '84px', borderRadius: '50%', objectFit: 'cover', border: '3px solid #EDE9FE' }} />
+                : <div role="img" aria-label={`${name || 'Designer'} has not added a profile photo`} style={{ width: '84px', height: '84px', borderRadius: '50%', display: 'grid', placeItems: 'center', background: '#F3F0FA', color: '#7043C5', fontSize: '1.6rem', fontWeight: 700, border: '3px solid #EDE9FE' }}>{(name || 'D').trim().charAt(0).toUpperCase()}</div>}
               <button type="button" onClick={() => photoInputRef.current?.click()} aria-label="Edit profile photo" title="Edit profile photo" style={{ position: 'absolute', right: 0, bottom: 0, width: '30px', height: '30px', borderRadius: '50%', border: '2px solid #fff', background: '#7043C5', color: '#fff', display: 'grid', placeItems: 'center', cursor: 'pointer' }}><Camera size={14} /></button>
               <input ref={photoInputRef} type="file" accept="image/*" onChange={handlePhotoChange} style={{ display: 'none' }} />
             </div>
@@ -288,8 +397,18 @@ export default function DesignerProfile() {
             </div>
 
             <div className="zorevi-auth-field">
-              <label>Base City</label>
-              <input type="text" className="zorevi-input" value={location} onChange={(e) => setLocation(e.target.value)} />
+              <label>Base City *</label>
+              <input type="text" className="zorevi-input" value={location} onChange={(e) => setLocation(e.target.value)} required />
+            </div>
+
+            <div className="zorevi-auth-field">
+              <label>Contact Phone *</label>
+              <input type="tel" className="zorevi-input" value={phone} onChange={(e) => setPhone(e.target.value)} required />
+            </div>
+
+            <div className="zorevi-auth-field" style={{ gridColumn: '1 / -1' }}>
+              <label>Business Address *</label>
+              <input type="text" className="zorevi-input" value={address} onChange={(e) => setAddress(e.target.value)} required />
             </div>
 
             <div className="zorevi-auth-field">
@@ -304,7 +423,7 @@ export default function DesignerProfile() {
 
             <div className="zorevi-auth-field">
               <label>Total Experience</label>
-              <input type="text" className="zorevi-input" value={experience} onChange={(e) => setExperience(e.target.value)} />
+              <input type="text" className="zorevi-input" value={experience} onChange={(e) => setExperience(e.target.value)} required />
             </div>
           </div>
 
@@ -446,8 +565,8 @@ export default function DesignerProfile() {
           </Modal>
         )}
 
-        <button type="submit" className="zorevi-btn zorevi-btn--primary zorevi-btn--lg">
-          <Save size={16} /> Save Profile Changes
+        <button type="submit" className="zorevi-btn zorevi-btn--primary zorevi-btn--lg" disabled={profileLoading || profileSaving || !profileRecord}>
+          <Save size={16} /> {profileLoading ? 'Loading profile...' : profileSaving ? 'Saving...' : 'Save Profile Changes'}
         </button>
       </form>
     </div>

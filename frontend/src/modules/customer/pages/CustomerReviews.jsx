@@ -1,38 +1,37 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Star, CheckCircle2, MessageSquare, Send } from 'lucide-react';
-import { mockReviews, mockBookings } from '../../../services/mockData';
 import { useApp } from '../../../context/AppContext';
+import apiClient from '../../../services/apiClient';
 
 export default function CustomerReviews() {
-  const [reviewsList, setReviewsList] = useState(mockReviews);
+  const [reviewsList, setReviewsList] = useState([]);
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
-  const [selectedBookingId, setSelectedBookingId] = useState('ZV-8399');
-  const { addToast } = useApp();
+  const [selectedBookingId, setSelectedBookingId] = useState('');
+  const { addToast, bookings } = useApp();
+  const eligibleBookings = useMemo(() => (bookings || []).filter((b) => String(b.status || '').toLowerCase() === 'completed' && !reviewsList.some((r) => r.bookingReference === b.id)), [bookings, reviewsList]);
 
-  const handlePostReview = (e) => {
+  useEffect(() => {
+    let active = true;
+    apiClient.get('/customer/reviews').then(({ data }) => { if (active && Array.isArray(data)) setReviewsList(data); })
+      .catch((error) => { if (active) addToast(error.message || 'Could not load reviews.', 'error'); });
+    return () => { active = false; };
+  }, [addToast]);
+  useEffect(() => { if (!selectedBookingId && eligibleBookings.length) setSelectedBookingId(eligibleBookings[0].id); }, [eligibleBookings, selectedBookingId]);
+
+  const handlePostReview = async (e) => {
     e.preventDefault();
     if (!comment.trim()) {
       addToast('Please write a short review before submitting', 'error');
       return;
     }
 
-    const newRev = {
-      id: `rev-${Date.now()}`,
-      bookingId: selectedBookingId,
-      customerId: 'cust-001',
-      designerId: 'des-004',
-      customerName: 'Praveen Kumar',
-      designerName: 'Diya Sharma',
-      customerAvatar: '/images/customer-praveen.png',
-      rating,
-      comment: comment.trim(),
-      date: 'Just now',
-    };
-
-    setReviewsList([newRev, ...reviewsList]);
-    setComment('');
-    addToast('Thank you! Your verified styling review has been published.', 'success');
+    try {
+      const { data } = await apiClient.post('/customer/reviews', { bookingReference: selectedBookingId, rating, comment: comment.trim() });
+      setReviewsList((previous) => [data, ...previous]);
+      setComment('');
+      addToast('Thank you! Your review has been published.', 'success');
+    } catch (error) { addToast(error.message || 'Could not publish the review.', 'error'); }
   };
 
   return (
@@ -65,8 +64,7 @@ export default function CustomerReviews() {
                   value={selectedBookingId}
                   onChange={(e) => setSelectedBookingId(e.target.value)}
                 >
-                  <option value="ZV-8399">#ZV-8399 • Styling Session with Diya Sharma (Completed 15 Nov)</option>
-                  <option value="ZV-8398">#ZV-8398 • Bridal Styling with Sneha Kapoor (Completed 08 Nov)</option>
+                  {eligibleBookings.map((booking) => <option key={booking.id} value={booking.id}>#{booking.id} · {booking.service || 'Styling Session'} with {booking.designerName}</option>)}
                 </select>
               </div>
 
@@ -109,7 +107,7 @@ export default function CustomerReviews() {
                 />
               </div>
 
-              <button type="submit" className="zorevi-btn zorevi-btn--primary zorevi-btn--full">
+              <button type="submit" disabled={!selectedBookingId} className="zorevi-btn zorevi-btn--primary zorevi-btn--full">
                 Publish Verified Review <Send size={15} />
               </button>
             </form>
@@ -137,7 +135,7 @@ export default function CustomerReviews() {
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
                   <div>
                     <strong style={{ fontSize: '0.95rem', color: '#1E1B4B' }}>{rev.designerName}</strong>
-                    <div style={{ fontSize: '0.75rem', color: '#6B7280' }}>Booking #{rev.bookingId} • {rev.date}</div>
+                    <div style={{ fontSize: '0.75rem', color: '#6B7280' }}>Booking #{rev.bookingReference} · {rev.createdAt ? new Date(rev.createdAt).toLocaleDateString() : ''}</div>
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '2px' }}>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Building2,
   Plus,
@@ -12,7 +12,7 @@ import {
   CheckCircle2,
   Eye
 } from 'lucide-react';
-import { mockMalls } from '../../../services/mockData';
+import apiClient from '../../../services/apiClient';
 import { useApp } from '../../../context/AppContext';
 import ImageWithFallback from '../../../components/common/ImageWithFallback';
 import Badge from '../../../components/common/Badge';
@@ -21,7 +21,23 @@ import './AdminStyles.css';
 
 const AdminMalls = () => {
   const { addToast } = useApp();
-  const [malls, setMalls] = useState(mockMalls || []);
+  const [malls, setMalls] = useState([]);
+  const [loadError, setLoadError] = useState('');
+
+  const loadMalls = async () => {
+    try {
+      const { data } = await apiClient.get('/admin/catalog/hubs');
+      setMalls((data || []).map((hub) => ({
+        ...hub,
+        image: hub.image || '',
+        totalStores: hub.totalStores,
+        fashionStores: (hub.floors || []).flatMap((floor) => (floor.stores || []).map((name) => ({ name, floor: floor.name }))),
+      })));
+      setLoadError('');
+    } catch (error) { setLoadError(error.message || 'Could not load hubs.'); }
+  };
+
+  useEffect(() => { loadMalls(); }, []);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCity, setSelectedCity] = useState('ALL');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -34,45 +50,54 @@ const AdminMalls = () => {
     address: '',
     totalStores: 40,
     openingHours: '10:00 AM - 10:00 PM',
-    rating: 4.8,
+    rating: 0,
+    latitude: '',
+    longitude: '',
     image: '/images/mall-lakeside.jpg'
   });
 
-  const handleToggleMallStatus = (id) => {
-    setMalls((prev) =>
-      prev.map((m) => (m.id === id ? { ...m, active: m.active === false ? true : false } : m))
-    );
-    addToast('Mall visibility status toggled', 'info');
+  const handleToggleMallStatus = async (mall) => {
+    try {
+      await apiClient.put(`/admin/catalog/hubs/${encodeURIComponent(mall.id)}`, {
+        name: mall.name, city: mall.city, address: mall.address, imagePath: mall.image,
+        description: mall.description || '', openingHours: mall.openingHours || '', rating: mall.rating || 0,
+        reviewCount: mall.reviewCount || 0, fashionStoreCount: mall.fashionStoreCount || mall.fashionStores?.length || 0,
+        totalStoreCount: mall.totalStores || 0, amenities: mall.amenities || [], floors: mall.floors || [],
+        latitude: mall.latitude ?? null, longitude: mall.longitude ?? null,
+        meetingPoints: mall.meetingPoints || [], active: mall.active === false,
+      });
+      await loadMalls();
+      addToast('Hub visibility updated.', 'success');
+    } catch (error) { addToast(error.message || 'Could not update hub visibility.', 'error'); }
   };
 
-  const handleAddMall = (e) => {
+  const handleAddMall = async (e) => {
     e.preventDefault();
     if (!formData.name || !formData.address) {
       addToast('Please fill in mall name and address', 'error');
       return;
     }
 
-    const newMall = {
-      id: `mall-${Date.now()}`,
-      ...formData,
-      active: true,
-      fashionStores: [
-        { name: 'Zara', floor: '1st Floor', category: 'Western Apparel' },
-        { name: 'FabIndia', floor: 'Ground Floor', category: 'Ethnic Wear' },
-        { name: 'H&M', floor: '2nd Floor', category: 'Fast Fashion' }
-      ]
-    };
-
-    setMalls([newMall, ...malls]);
-    setIsAddModalOpen(false);
-    addToast(`Mall "${formData.name}" added successfully!`, 'success');
+    try {
+      await apiClient.put('/admin/catalog/hubs', {
+        name: formData.name, city: formData.city, address: formData.address, imagePath: formData.image,
+        description: '', openingHours: formData.openingHours, rating: formData.rating, reviewCount: 0,
+        fashionStoreCount: 0, totalStoreCount: formData.totalStores, amenities: [], floors: [], meetingPoints: [],
+        latitude: formData.latitude === '' ? null : Number(formData.latitude), longitude: formData.longitude === '' ? null : Number(formData.longitude), active: true,
+      });
+      await loadMalls();
+      setIsAddModalOpen(false);
+      addToast(`Mall "${formData.name}" added.`, 'success');
+    } catch (error) { addToast(error.message || 'Could not save the hub.', 'error'); return; }
     setFormData({
       name: '',
       city: 'Hyderabad',
       address: '',
       totalStores: 40,
       openingHours: '10:00 AM - 10:00 PM',
-      rating: 4.8,
+      rating: 0,
+      latitude: '',
+      longitude: '',
       image: '/images/mall-lakeside.jpg'
     });
   };
@@ -149,6 +174,8 @@ const AdminMalls = () => {
           gap: '20px'
         }}
       >
+        {loadError && <p role="alert">{loadError}</p>}
+        {!loadError && malls.length === 0 && <p role="status">No saved hubs found.</p>}
         {malls
           .filter((m) => (selectedCity === 'ALL' ? true : m.city === selectedCity))
           .filter((m) =>
@@ -196,7 +223,7 @@ const AdminMalls = () => {
                     {mall.name}
                   </h3>
                   <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#f59e0b' }}>
-                    ★ {mall.rating || 4.8}
+                    ★ {mall.rating ?? 0}
                   </span>
                 </div>
 
@@ -217,7 +244,7 @@ const AdminMalls = () => {
                   }}
                 >
                   <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    <ShoppingBag size={14} /> {mall.totalStores || 42} Fashion Stores
+                    <ShoppingBag size={14} /> {mall.totalStores ?? 0} Stores
                   </span>
                   <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                     <Clock size={14} /> {mall.openingHours || '10 AM - 10 PM'}
@@ -230,7 +257,7 @@ const AdminMalls = () => {
                     style={{ flex: 1, padding: '8px', fontSize: '0.8rem' }}
                     onClick={() => setSelectedMallStores(mall)}
                   >
-                    <Eye size={14} /> Stores ({mall.fashionStores?.length || 8})
+                    <Eye size={14} /> Stores ({mall.fashionStores?.length || 0})
                   </button>
                   <button
                     className="zorevi-btn"
@@ -244,7 +271,7 @@ const AdminMalls = () => {
                       fontWeight: 600,
                       cursor: 'pointer'
                     }}
-                    onClick={() => handleToggleMallStatus(mall.id)}
+                    onClick={() => handleToggleMallStatus(mall)}
                   >
                     {mall.active !== false ? 'Deactivate' : 'Activate'}
                   </button>
@@ -330,6 +357,13 @@ const AdminMalls = () => {
             />
           </div>
 
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+            <label>Latitude<input type="number" step="any" min="-90" max="90" value={formData.latitude}
+              onChange={(e) => setFormData({ ...formData, latitude: e.target.value })} style={{ width: '100%', padding: '10px' }} /></label>
+            <label>Longitude<input type="number" step="any" min="-180" max="180" value={formData.longitude}
+              onChange={(e) => setFormData({ ...formData, longitude: e.target.value })} style={{ width: '100%', padding: '10px' }} /></label>
+          </div>
+
           <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '10px' }}>
             <button
               type="button"
@@ -357,12 +391,7 @@ const AdminMalls = () => {
               Designers can use these stores for styling sessions and merchandise sourcing.
             </p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              {(selectedMallStores.fashionStores || [
-                { name: 'Zara', floor: '1st Floor', category: 'Western Apparel' },
-                { name: 'FabIndia', floor: 'Ground Floor', category: 'Ethnic Wear' },
-                { name: 'H&M', floor: '2nd Floor', category: 'Fast Fashion' },
-                { name: 'Westside', floor: '1st Floor', category: 'Lifestyle' }
-              ]).map((store, idx) => (
+              {(selectedMallStores.fashionStores || []).map((store, idx) => (
                 <div
                   key={idx}
                   style={{

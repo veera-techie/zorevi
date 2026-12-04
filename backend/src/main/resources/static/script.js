@@ -17,14 +17,17 @@ const bookingCheckout = (() => {
     const params = new URLSearchParams(window.location.search);
     const amount = Number(params.get("amount"));
     const returnOrigin = params.get("returnOrigin") || "";
+    const paymentAttemptId = params.get("paymentAttemptId") || "";
     if (
         params.get("flow") !== "booking" ||
         !params.get("bookingReference") ||
+        !/^[0-9a-f-]{36}$/i.test(paymentAttemptId) ||
         !Number.isFinite(amount) || amount <= 0 ||
         !["http://localhost:5173", "http://127.0.0.1:5173"].includes(returnOrigin)
     ) return null;
     return {
         bookingReference: params.get("bookingReference"),
+        paymentAttemptId,
         amount,
         returnOrigin,
         title: new Intl.NumberFormat("en-IN", {
@@ -1102,6 +1105,7 @@ async function simulatePayment(outcome) {
             window.opener.postMessage({
                 type: "payflow-payment-result",
                 bookingReference: bookingCheckout.bookingReference,
+                paymentAttemptId: bookingCheckout.paymentAttemptId,
                 paymentStatus: statusOf(payment),
                 paymentId: paymentIdOf(payment) ?? activePaymentId,
                 paymentMethod: payment.paymentMethod || activePaymentMethod,
@@ -1474,7 +1478,8 @@ function configureBookingCheckout() {
     if (window.opener) {
         window.opener.postMessage({
             type: "payflow-ready",
-            bookingReference: bookingCheckout.bookingReference
+            bookingReference: bookingCheckout.bookingReference,
+            paymentAttemptId: bookingCheckout.paymentAttemptId
         }, bookingCheckout.returnOrigin);
     }
 }
