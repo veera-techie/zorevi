@@ -18,6 +18,11 @@ export default function CustomerVerify() {
   const { verifyEmail, resendEmailVerification } = useAuth();
   const navigate = useNavigate();
   const returnTo = getSafeReturnTo(location.search);
+  const applicationId = query.get('applicationId') || '';
+  const continueToApply = query.get('continueToApply') === '1';
+  const continuePath = applicationId
+    ? `/designer/application-status?applicationId=${encodeURIComponent(applicationId)}`
+    : continueToApply ? '/designer/apply' : returnTo || '/customer';
 
   const handleVerify = async (event) => {
     event.preventDefault();
@@ -50,20 +55,22 @@ export default function CustomerVerify() {
 
   return (
     <AuthShell>
-      <div className="zorevi-auth-progress">Create your account · 2 of 2</div>
+      <div className="zorevi-auth-progress">{applicationId || continueToApply ? 'Designer application · Email verification' : 'Create your account · 2 of 2'}</div>
       <header className="zorevi-auth-form-header">
         <div className="zorevi-auth-progress" aria-hidden="true"><ShieldCheck size={16} /></div>
         <h2 className="zorevi-auth-form-title">{verified ? 'Email verified' : 'Verify your email'}</h2>
         <p className="zorevi-auth-form-sub">
-          {verified ? 'Your account is ready.' : `Enter the 6-digit code sent to ${email || 'your email address'}.`}
+          {verified
+            ? applicationId ? 'Your email is verified. Continue to link your application.' : continueToApply ? 'Your email is verified. Continue your designer application.' : 'Your account is ready.'
+            : `Enter the 6-digit code sent to ${email || 'your email address'}.`}
         </p>
       </header>
 
       {assignedUsername && <p className="zorevi-auth-note" role="status">Your username is <strong>{assignedUsername}</strong>. Use it or your email address to sign in.</p>}
 
       {verified ? (
-        <button type="button" className="zorevi-auth-submit" onClick={() => navigate(returnTo || '/customer')}>
-          Continue to Zorevi
+        <button type="button" className="zorevi-auth-submit" onClick={() => navigate(continuePath)}>
+          {applicationId ? 'Continue to link your application' : 'Continue to Zorevi'}
         </button>
       ) : (
         <form onSubmit={handleVerify} noValidate>
@@ -86,7 +93,9 @@ export default function CustomerVerify() {
           </p>
         </form>
       )}
-      <p className="zorevi-auth-footer-prompt"><Link to="/customer/register" className="zorevi-auth-link">Back to registration</Link></p>
+      <p className="zorevi-auth-footer-prompt"><Link to={applicationId
+        ? `/designer/register?applicationId=${encodeURIComponent(applicationId)}`
+        : continueToApply ? '/designer/apply' : '/customer/register'} className="zorevi-auth-link">Back to registration</Link></p>
     </AuthShell>
   );
 }

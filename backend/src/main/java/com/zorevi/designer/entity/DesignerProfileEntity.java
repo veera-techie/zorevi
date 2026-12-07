@@ -112,6 +112,11 @@ public class DesignerProfileEntity {
         this.updatedAt = now;
     }
 
+    public void updateStartingPrice(BigDecimal startingPrice, Instant now) {
+        this.startingPrice = startingPrice;
+        this.updatedAt = now;
+    }
+
     public UUID getUserId() { return userId; }
     public String getApplicationId() { return applicationId; }
     public String getDisplayName() { return displayName; }

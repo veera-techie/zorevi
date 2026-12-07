@@ -1,5 +1,6 @@
 package com.zorevi.designer.service;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -7,6 +8,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import com.zorevi.booking.service.DesignerAvailabilityService;
 import com.zorevi.designer.dto.DesignerProfileDtos.ProfileResponse;
 import com.zorevi.designer.dto.DesignerProfileDtos.UpdateProfileRequest;
 import com.zorevi.designer.entity.DesignerApplicationEntity;
@@ -25,16 +27,20 @@ import tools.jackson.databind.json.JsonMapper;
 
 @Service
 public class DesignerProfileService {
+    private static final BigDecimal DEFAULT_DEVELOPMENT_STARTING_PRICE = new BigDecimal("999.00");
     private static final TypeReference<List<String>> STRINGS_TYPE = new TypeReference<>() {};
     private static final TypeReference<Map<String, String>> SOCIALS_TYPE = new TypeReference<>() {};
     private static final Set<String> SOCIAL_PLATFORMS = Set.of("instagram", "youtube", "facebook", "pinterest");
 
     private final DesignerProfileRepository profiles;
     private final JsonMapper jsonMapper;
+    private final DesignerAvailabilityService availability;
 
-    public DesignerProfileService(DesignerProfileRepository profiles, JsonMapper jsonMapper) {
+    public DesignerProfileService(DesignerProfileRepository profiles, JsonMapper jsonMapper,
+            DesignerAvailabilityService availability) {
         this.profiles = profiles;
         this.jsonMapper = jsonMapper;
+        this.availability = availability;
     }
 
     @Transactional(transactionManager = "transactionManager", readOnly = true)
@@ -64,7 +70,10 @@ public class DesignerProfileService {
     public DesignerProfileEntity createFromApprovedApplication(UserEntity user, DesignerApplicationEntity application) {
         var current = profiles.findById(user.getId());
         if (current.isPresent()) {
-            if (current.get().getApplicationId().equals(application.getApplicationId())) return current.get();
+            if (current.get().getApplicationId().equals(application.getApplicationId())) {
+                availability.ensureDefaultWeeklySchedule(user.getId());
+                return current.get();
+            }
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This account already has a designer profile.");
         }
         if (profiles.findByApplicationId(application.getApplicationId()).isPresent()) {
@@ -72,20 +81,29 @@ public class DesignerProfileService {
         }
         List<String> skills = readJson(application.getSkillsJson(), STRINGS_TYPE);
         String title = skills.isEmpty() ? "Fashion Designer" : skills.get(0);
-        return profiles.save(new DesignerProfileEntity(user.getId(), application.getApplicationId(),
+        DesignerProfileEntity profile = profiles.save(new DesignerProfileEntity(user.getId(), application.getApplicationId(),
                 application.getFullName(), title, application.getPhone(), application.getAddress(), application.getCity(),
                 application.getExperience(), application.getSkillsJson(), application.getSkillsJson(),
                 application.getStartingPrice(), application.getPortfolioLink(), Instant.now()));
+        availability.ensureDefaultWeeklySchedule(user.getId());
+        return profile;
     }
 
     @Transactional(transactionManager = "transactionManager")
     public void ensureDevelopmentProfile(UserEntity user) {
-        if (user == null || !user.getRoles().contains(UserRole.DESIGNER) || profiles.existsById(user.getId())) return;
-        Instant now = Instant.now();
-        List<String> demoSkills = List.of("Fashion Styling");
-        profiles.save(new DesignerProfileEntity(user.getId(), null, user.getFullName(), "Fashion Designer",
-                "", "Hyderabad", "Hyderabad", "1 year", writeJson(demoSkills), writeJson(demoSkills),
-                java.math.BigDecimal.ZERO, null, now));
+        if (user == null || !user.getRoles().contains(UserRole.DESIGNER)) return;
+        DesignerProfileEntity profile = profiles.findById(user.getId()).orElse(null);
+        if (profile == null) {
+            Instant now = Instant.now();
+            List<String> demoSkills = List.of("Fashion Styling");
+            profiles.save(new DesignerProfileEntity(user.getId(), null, user.getFullName(), "Fashion Designer",
+                    "", "Hyderabad", "Hyderabad", "1 year", writeJson(demoSkills), writeJson(demoSkills),
+                    DEFAULT_DEVELOPMENT_STARTING_PRICE, null, now));
+        } else if (profile.getStartingPrice().signum() == 0) {
+            profile.updateStartingPrice(DEFAULT_DEVELOPMENT_STARTING_PRICE, Instant.now());
+            profiles.save(profile);
+        }
+        availability.ensureDefaultWeeklySchedule(user.getId());
     }
 
     private void requireDesigner(UserEntity user) {

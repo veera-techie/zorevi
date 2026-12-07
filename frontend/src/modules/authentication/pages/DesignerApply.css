@@ -1226,3 +1226,64 @@
     flex-direction: column;
   }
 }
+.designer-applicant-account {
+  margin-top: 28px;
+  padding: 22px;
+  border: 1px solid #e7e5e4;
+  border-radius: 16px;
+  background: #fafaf9;
+}
+
+.designer-account-verification {
+  display: grid;
+  gap: 16px;
+}
+
+.designer-account-terms {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: #57534e;
+  font-size: 0.9rem;
+}
+
+.designer-account-terms input {
+  margin-top: 4px;
+}
+
+.designer-account-terms a,
+.designer-account-verification a {
+  color: #9a3412;
+  text-decoration: underline;
+}
+
+.designer-account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.designer-account-verified {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #047857;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .designer-applicant-account {
+    padding: 17px;
+  }
+
+  .designer-account-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .designer-account-actions > * {
+    justify-content: center;
+    width: 100%;
+  }
+}

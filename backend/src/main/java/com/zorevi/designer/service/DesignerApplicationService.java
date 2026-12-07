@@ -4,6 +4,7 @@ import com.zorevi.designer.dto.DesignerApplicationRequest;
 import com.zorevi.designer.dto.DesignerApplicationResponse;
 import com.zorevi.designer.dto.StoredApplicationFile;
 import com.zorevi.designer.entity.DesignerApplicationEntity;
+import com.zorevi.designer.entity.DesignerApplicationAccountLinkEntity;
 import com.zorevi.designer.repository.DesignerApplicationAccountLinkRepository;
 import com.zorevi.designer.repository.DesignerApplicationRepository;
 import com.zorevi.user.entity.UserEntity;
@@ -51,9 +52,15 @@ public class DesignerApplicationService {
 			DesignerApplicationRequest request,
 			MultipartFile governmentId,
 			List<MultipartFile> certificates,
-			List<MultipartFile> portfolioFiles) {
+			List<MultipartFile> portfolioFiles,
+			UserEntity user) {
 		validate(request, governmentId, certificates);
 		String normalizedEmail = UserAccountService.normalizeEmail(request.email());
+		if (user != null && (!user.isEmailVerified()
+				|| !UserAccountService.normalizeEmail(user.getEmail()).equals(normalizedEmail))) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+					"Verify and use the same email address as your account before submitting this application.");
+		}
 		if (repository.existsByEmailIgnoreCaseAndStatusIn(normalizedEmail,
 				List.of("PENDING_REVIEW", "IN_REVIEW", "CHANGES_REQUESTED", "APPROVED"))) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT,
@@ -78,6 +85,10 @@ public class DesignerApplicationService {
 					"PENDING_REVIEW",
 					Instant.now());
 			repository.saveAndFlush(entity);
+			if (user != null) {
+				var existingLink = accountLinks.findByApplicationId(applicationId);
+				if (existingLink.isEmpty()) accountLinks.save(new DesignerApplicationAccountLinkEntity(applicationId, user.getId(), Instant.now()));
+			}
 			return toResponse(entity);
 		} catch (IOException | RuntimeException exception) {
 			fileStorage.deleteApplicationFiles(applicationId);

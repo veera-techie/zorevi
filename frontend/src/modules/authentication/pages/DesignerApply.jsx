@@ -5,6 +5,8 @@ import {
   Image as ImageIcon, Info, Link2, MapPin, ShieldCheck, Sparkles, UploadCloud, UserRound, X,
 } from 'lucide-react';
 import { useApp } from '../../../context/AppContext';
+import { useAuth } from '../../../context/AuthContext';
+import apiClient from '../../../services/apiClient';
 import { findDesignerApplication, saveDesignerApplication } from '../../../services/designerApplicationsStorage';
 import '../Auth.css';
 import './DesignerApply.css';
@@ -75,16 +77,33 @@ export default function DesignerApply() {
   const [submitError, setSubmitError] = useState('');
   const [confirmationLoading, setConfirmationLoading] = useState(false);
   const [submittedApplication, setSubmittedApplication] = useState(null);
+  const [accountPassword, setAccountPassword] = useState('');
+  const [confirmAccountPassword, setConfirmAccountPassword] = useState('');
+  const [emailVerificationCode, setEmailVerificationCode] = useState('');
+  const [accountTermsAccepted, setAccountTermsAccepted] = useState(false);
+  const [verificationSent, setVerificationSent] = useState(false);
+  const [accountExists, setAccountExists] = useState(false);
+  const [accountBusy, setAccountBusy] = useState(false);
+  const [accountError, setAccountError] = useState('');
+  const [accountNotice, setAccountNotice] = useState('');
   const submissionLock = useRef(false);
   const fileInputRef = useRef(null);
   const portfolioFilesRef = useRef([]);
   const { addToast } = useApp();
+  const { user, verifyEmail, resendEmailVerification, logout } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const applicationIdFromUrl = searchParams.get('applicationId');
+  const accountVerified = Boolean(user?.emailVerified && user.email?.trim().toLowerCase() === formData.email.trim().toLowerCase());
 
   portfolioFilesRef.current = formData.portfolioFiles;
   useEffect(() => () => portfolioFilesRef.current.forEach((item) => URL.revokeObjectURL(item.preview)), []);
+
+  useEffect(() => {
+    if (user?.emailVerified && user.email && !formData.email) {
+      setFormData((previous) => ({ ...previous, fullName: previous.fullName || user.name || '', email: user.email }));
+    }
+  }, [user, formData.email]);
 
   useEffect(() => {
     if (!applicationIdFromUrl) {
@@ -201,6 +220,11 @@ export default function DesignerApply() {
       addToast('Please complete the required fields before continuing.', 'warning');
       return;
     }
+    if (step > 1 && !accountVerified) {
+      setAccountError('Create your designer account and verify this email before continuing.');
+      addToast('Verify your email before continuing with the application.', 'warning');
+      return;
+    }
     setCurrentStep(step);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -225,10 +249,85 @@ export default function DesignerApply() {
     formData.certificates.length > 0,
   ].filter(Boolean).length;
   const progressPercent = Math.round(((requiredFieldsComplete + (formData.declaration ? 1 : 0)) / 11) * 100);
-  const canSubmit = requiredFieldsComplete === 10 && formData.declaration;
+  const canSubmit = requiredFieldsComplete === 10 && formData.declaration && accountVerified;
+
+  const createApplicantAccount = async () => {
+    setAccountError('');
+    setAccountNotice('');
+    setAccountExists(false);
+    if (!formData.fullName.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
+      setAccountError('Enter your full name and a valid email address first.');
+      return;
+    }
+    if (accountPassword.length < 8 || accountPassword.length > 72 || new TextEncoder().encode(accountPassword).length > 72
+      || !/[A-Z]/.test(accountPassword) || !/[a-z]/.test(accountPassword)
+      || !/[0-9]/.test(accountPassword) || !/[^A-Za-z0-9]/.test(accountPassword)) {
+      setAccountError('Use 8–72 characters with uppercase, lowercase, a number, and a special character.');
+      return;
+    }
+    if (confirmAccountPassword !== accountPassword) {
+      setAccountError('Passwords do not match.');
+      return;
+    }
+    if (!accountTermsAccepted) {
+      setAccountError('Accept the Terms & Conditions and Privacy Policy to create your account.');
+      return;
+    }
+    setAccountBusy(true);
+    try {
+      await apiClient.post('/auth/designer-applicants/register', {
+        fullName: formData.fullName.trim(), email: formData.email.trim(), password: accountPassword, termsAccepted: true,
+      });
+      setVerificationSent(true);
+      setAccountNotice(`We sent a verification code to ${formData.email.trim()}. Enter it below to continue.`);
+      setAccountPassword('');
+      setConfirmAccountPassword('');
+    } catch (error) {
+      setAccountError(error.message || 'Could not create your designer account.');
+      if (/already exists|already registered|email.*taken/i.test(error.message || '')) setAccountExists(true);
+    } finally {
+      setAccountBusy(false);
+    }
+  };
+
+  const verifyApplicantEmail = async () => {
+    setAccountBusy(true);
+    setAccountError('');
+    setAccountNotice('');
+    try {
+      await verifyEmail(formData.email.trim(), emailVerificationCode.trim());
+      setVerificationSent(false);
+      setAccountNotice('Email verified. You can continue with your designer application.');
+      setEmailVerificationCode('');
+      addToast('Email verified. Continue with your application.', 'success');
+    } catch (error) {
+      setAccountError(error.message || 'Could not verify this code.');
+    } finally {
+      setAccountBusy(false);
+    }
+  };
+
+  const resendApplicantCode = async () => {
+    setAccountBusy(true);
+    setAccountError('');
+    setAccountNotice('');
+    try {
+      const response = await resendEmailVerification(formData.email.trim());
+      setAccountNotice(response.data.message || 'If this account needs verification, a new code has been sent.');
+    } catch (error) {
+      setAccountError(error.message || 'Could not resend the verification code.');
+    } finally {
+      setAccountBusy(false);
+    }
+  };
 
   const handleSubmit = async () => {
     if (submissionLock.current) return;
+    if (!accountVerified) {
+      setAccountError('Verify your account email before submitting your application.');
+      setCurrentStep(1);
+      return;
+    }
     const nextErrors = { ...getStepErrors(1), ...getStepErrors(2) };
     if (!formData.declaration) nextErrors.declaration = 'Accept the declaration to submit.';
     if (Object.keys(nextErrors).length > 0) {
@@ -290,20 +389,7 @@ export default function DesignerApply() {
       formData.certificates.forEach((file) => formPayload.append('certificates', file));
       formData.portfolioFiles.forEach(({ file }) => formPayload.append('portfolioFiles', file));
 
-      const response = await fetch('/api/designer-applications', {
-        method: 'POST',
-        body: formPayload,
-      });
-      const responseText = await response.text();
-      let backendApplication = null;
-      try {
-        backendApplication = responseText ? JSON.parse(responseText) : null;
-      } catch {
-        backendApplication = null;
-      }
-      if (!response.ok) {
-        throw new Error(backendApplication?.message || responseText || 'The backend could not save your application. Please try again.');
-      }
+      const { data: backendApplication } = await apiClient.postForm('/designer-applications', formPayload);
       if (!backendApplication?.applicationId) {
         throw new Error('The backend saved no application ID. Please try again or contact support.');
       }
@@ -489,7 +575,7 @@ export default function DesignerApply() {
                 </div>
                 <div className="zorevi-apply-field">
                   <label htmlFor="designer-email">Email Address <span>*</span></label>
-                  <input id="designer-email" className="zorevi-input" type="email" autoComplete="email" value={formData.email} onChange={(event) => updateField('email', event.target.value)} placeholder="you@example.com" aria-invalid={Boolean(errors.email)} />
+                  <input id="designer-email" className="zorevi-input" type="email" autoComplete="email" value={formData.email} onChange={(event) => updateField('email', event.target.value)} placeholder="you@example.com" aria-invalid={Boolean(errors.email)} readOnly={verificationSent || accountVerified} />
                   {errors.email && <span className="zorevi-apply-error">{errors.email}</span>}
                 </div>
                 <div className="zorevi-apply-field">
@@ -504,6 +590,53 @@ export default function DesignerApply() {
                   <textarea id="designer-address" className="zorevi-textarea" rows="3" autoComplete="street-address" value={formData.address} onChange={(event) => updateField('address', event.target.value)} placeholder="House / street, locality, and postal code" aria-invalid={Boolean(errors.address)} />
                   {errors.address && <span className="zorevi-apply-error">{errors.address}</span>}
                 </div>
+              </div>
+
+              <div className="designer-subsection designer-applicant-account">
+                <div className="designer-subsection__heading"><ShieldCheck size={18} /><div><h3>Designer account &amp; email verification</h3><p>Create and verify your login before continuing. Use this same email on the application.</p></div></div>
+                {accountVerified ? (
+                  <p className="designer-account-verified" role="status"><CheckCircle2 size={17} /> Verified as {user.email}. Your application will link to this account when you submit.</p>
+                ) : user?.emailVerified && user.email?.trim().toLowerCase() !== formData.email.trim().toLowerCase() ? (
+                  <div className="designer-account-verification" role="alert">
+                    <p>You’re signed in as {user.email}. Sign out to create or use an account for {formData.email || 'your application email'}.</p>
+                    <button type="button" className="zorevi-btn zorevi-btn--outline" onClick={async () => { await logout(); setAccountError(''); }}>Sign out</button>
+                  </div>
+                ) : verificationSent ? (
+                  <div className="designer-account-verification">
+                    <p role="status">{accountNotice || `Enter the 6-digit code sent to ${formData.email}.`}</p>
+                    <div className="zorevi-apply-field">
+                      <label htmlFor="designer-email-code">Email verification code</label>
+                      <input id="designer-email-code" className="zorevi-input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={emailVerificationCode} onChange={(event) => setEmailVerificationCode(event.target.value.replace(/\D/g, '').slice(0, 6))} />
+                    </div>
+                    <div className="designer-account-actions">
+                      <button type="button" className="zorevi-btn zorevi-btn--primary" disabled={accountBusy || emailVerificationCode.length !== 6} onClick={verifyApplicantEmail}>{accountBusy ? 'Verifying…' : 'Verify email'}</button>
+                      <button type="button" className="zorevi-btn zorevi-btn--outline" disabled={accountBusy} onClick={resendApplicantCode}>Resend code</button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="designer-account-verification">
+                    <div className="designer-form-grid">
+                      <div className="zorevi-apply-field">
+                        <label htmlFor="designer-account-password">Create password</label>
+                        <input id="designer-account-password" className="zorevi-input" type="password" autoComplete="new-password" value={accountPassword} onChange={(event) => setAccountPassword(event.target.value)} placeholder="Uppercase, lowercase, number, and symbol" />
+                      </div>
+                      <div className="zorevi-apply-field">
+                        <label htmlFor="designer-account-password-confirm">Confirm password</label>
+                        <input id="designer-account-password-confirm" className="zorevi-input" type="password" autoComplete="new-password" value={confirmAccountPassword} onChange={(event) => setConfirmAccountPassword(event.target.value)} placeholder="Re-enter your password" />
+                      </div>
+                    </div>
+                    <label className="designer-account-terms">
+                      <input type="checkbox" checked={accountTermsAccepted} onChange={(event) => setAccountTermsAccepted(event.target.checked)} />
+                      <span>I agree to the <Link to="/terms">Terms &amp; Conditions</Link> and <Link to="/privacy">Privacy Policy</Link>.</span>
+                    </label>
+                    <div className="designer-account-actions">
+                      <button type="button" className="zorevi-btn zorevi-btn--primary" disabled={accountBusy} onClick={createApplicantAccount}>{accountBusy ? 'Sending code…' : 'Create account and send verification code'}</button>
+                      <Link to="/customer/login?continueToApply=1" className="zorevi-btn zorevi-btn--outline">Already have an account? Sign in</Link>
+                    </div>
+                    {accountExists && <p role="status">An account already uses this email. <Link to={`/customer/verify?email=${encodeURIComponent(formData.email.trim())}&continueToApply=1`}>Verify that email</Link> or <Link to="/customer/login?continueToApply=1">sign in</Link>.</p>}
+                  </div>
+                )}
+                {accountError && <p className="zorevi-apply-error" role="alert">{accountError}</p>}
               </div>
             </div>
           )}
@@ -618,7 +751,7 @@ export default function DesignerApply() {
             {currentStep < 3 ? <button type="button" className="zorevi-btn zorevi-btn--primary" onClick={() => goToStep(currentStep + 1)}>Save &amp; Continue <ArrowRight size={16} /></button> : <button type="button" className="zorevi-btn zorevi-btn--primary" disabled={!canSubmit || isSubmitting} onClick={handleSubmit}>{isSubmitting ? 'Submitting…' : 'Submit Application'} {!isSubmitting && <ArrowRight size={16} />}</button>}
           </div>
           {submitError && <p className="designer-submit-error" role="alert">{submitError}</p>}
-          {currentStep === 3 && !canSubmit && <p className="designer-submit-hint">Complete the required fields and accept the declaration to submit.</p>}
+          {currentStep === 3 && !canSubmit && <p className="designer-submit-hint">Complete the required fields, verify your email, and accept the declaration to submit.</p>}
         </section>
         <p className="designer-privacy-note"><ShieldCheck size={15} /> Government ID document details are kept out of your public application status view.</p>
       </main>

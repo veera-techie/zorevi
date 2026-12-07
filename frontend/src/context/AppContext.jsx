@@ -26,6 +26,28 @@ const STORAGE_KEYS = {
   LOCATION: 'zorevi_user_location',
 };
 
+const DATABASE_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+async function resolveBookingDesigner(designer, fallbackId, fallbackCode) {
+  const designerId = designer?.id || fallbackId;
+  const designerCode = designer?.designerCode || fallbackCode;
+  if (DATABASE_ID_PATTERN.test(designerId || '')) return { designerId, designerCode };
+  if (designerCode) return { designerCode };
+
+  const name = designer?.name?.trim().toLocaleLowerCase('en');
+  if (!name) throw new Error('Select a designer profile linked to an active account.');
+
+  const { data } = await apiClient.get('/catalog/designers');
+  if (!Array.isArray(data)) throw new Error('Could not resolve the selected designer profile.');
+  const matches = data.filter((profile) => profile.name?.trim().toLocaleLowerCase('en') === name);
+  if (matches.length !== 1) {
+    throw new Error(matches.length
+      ? 'More than one active designer has this name. Open a verified designer profile and try again.'
+      : 'This sample designer profile is not linked to an active designer account yet.');
+  }
+  return { designerId: matches[0].id, designerCode: matches[0].designerCode };
+}
+
 function resolveNotificationTimestamp(notif) {
   const direct = parseValidDate(notif?.timestamp) || parseValidDate(notif?.createdAt) || parseValidDate(notif?.date);
   if (direct) return direct.toISOString();
@@ -335,9 +357,10 @@ export function AppProvider({ children }) {
       if (isAuthenticated) {
         const designer = draft.designer || {};
         const selectedService = Array.isArray(draft.services) ? draft.services[0] : draft.service;
+        const resolvedDesigner = await resolveBookingDesigner(designer, draft.designerId, draft.designerCode);
         const response = await apiClient.post('/bookings', {
-          designerId: designer.id || draft.designerId,
-          designerCode: designer.designerCode || draft.designerCode,
+          designerId: resolvedDesigner.designerId,
+          designerCode: resolvedDesigner.designerCode,
           serviceId: draft.serviceId || (typeof selectedService === 'string' && /^[0-9a-f-]{36}$/i.test(selectedService) ? selectedService : null),
           serviceName: typeof selectedService === 'string' ? selectedService : selectedService?.name,
           date: draft.date,

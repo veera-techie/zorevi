@@ -29,8 +29,9 @@ export default function DesignerBookingRequests() {
   const [rejectReason, setRejectReason] = useState('Schedule fully booked during this time');
 
   // Bookings that are requests
-  const demoDesigner = findMockDesignerByEmail(user?.email);
-  const designerBookings = (bookings || []).filter((booking) => !demoDesigner || booking.designerId === demoDesigner.id);
+  const demoDesignerId = user?.id ? null : findMockDesignerByEmail(user?.email)?.id;
+  const designerBookings = (bookings || []).filter((booking) =>
+    user?.id ? booking.designerId === user.id : Boolean(demoDesignerId && booking.designerId === demoDesignerId));
   const pendingRequests = designerBookings.filter((b) => {
     const key = normalizeBookingStatusKey(b.status);
     return key === 'pending' || key === 'alternative';

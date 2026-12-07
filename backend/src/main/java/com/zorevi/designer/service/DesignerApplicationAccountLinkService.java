@@ -17,11 +17,25 @@ import org.springframework.web.server.ResponseStatusException;
 public class DesignerApplicationAccountLinkService {
     private final DesignerApplicationRepository applications;
     private final DesignerApplicationAccountLinkRepository links;
+    private final UserAccountService accounts;
 
     public DesignerApplicationAccountLinkService(DesignerApplicationRepository applications,
-                                                   DesignerApplicationAccountLinkRepository links) {
+                                                   DesignerApplicationAccountLinkRepository links,
+                                                   UserAccountService accounts) {
         this.applications = applications;
         this.links = links;
+        this.accounts = accounts;
+    }
+
+    @Transactional(transactionManager = "transactionManager")
+    public ApplicantRegistrationResponse register(String applicationId, String password, boolean termsAccepted) {
+        var application = applications.findById(applicationId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Application not found."));
+        if ("APPROVED".equalsIgnoreCase(application.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This application is already approved. Sign in to your designer account.");
+        }
+        UserEntity user = accounts.registerDesignerApplicant(application.getFullName(), application.getEmail(), password, termsAccepted);
+        return new ApplicantRegistrationResponse("Check your email for a verification code.", user.getEmail(), user.getAccountUsername());
     }
 
     @Transactional(transactionManager = "transactionManager")
@@ -43,5 +57,16 @@ public class DesignerApplicationAccountLinkService {
         return new LinkResponse(saved.getApplicationId(), saved.getUserId(), saved.getLinkedAt());
     }
 
+    @Transactional(transactionManager = "transactionManager", readOnly = true)
+    public ApplicationStatusResponse myApplication(UserEntity user) {
+        var link = links.findTopByUserIdOrderByLinkedAtDesc(user.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No designer application is linked to this account yet."));
+        var application = applications.findById(link.getApplicationId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "The linked application could not be found."));
+        return new ApplicationStatusResponse(application.getApplicationId(), application.getStatus());
+    }
+
     public record LinkResponse(String applicationId, UUID userId, Instant linkedAt) {}
+    public record ApplicationStatusResponse(String applicationId, String status) {}
+    public record ApplicantRegistrationResponse(String message, String email, String username) {}
 }

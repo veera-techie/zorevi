@@ -62,7 +62,7 @@ public class BookingService {
         if (!end.isAfter(start)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A session must end on the same day it starts.");
         availability.assertSlotAvailable(designer.getId(), request.date(), start, end, null);
         BigDecimal amount = service == null ? profile.getStartingPrice() : service.getPrice();
-        if (amount == null || amount.signum() < 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "The designer has no valid price for this service.");
+        if (amount == null || amount.signum() <= 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "The designer has not configured a paid service price.");
         BigDecimal advance = amount.multiply(new BigDecimal("0.30")).setScale(2, RoundingMode.HALF_UP);
         BigDecimal balance = amount.subtract(advance).setScale(2, RoundingMode.HALF_UP);
         String serviceName = service == null ? (StringUtils.hasText(request.serviceName()) ? request.serviceName().trim() : "Styling consultation") : service.getName();

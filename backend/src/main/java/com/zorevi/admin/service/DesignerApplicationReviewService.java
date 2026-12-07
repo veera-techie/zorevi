@@ -98,6 +98,7 @@ public class DesignerApplicationReviewService {
                         || !UserAccountService.normalizeEmail(applicant.getEmail()).equals(UserAccountService.normalizeEmail(application.getEmail()))) {
                     throw new ResponseStatusException(HttpStatus.CONFLICT, "The linked account email is not verified for this application.");
                 }
+                applicant.removeRole(UserRole.DESIGNER_APPLICANT, Instant.now());
                 applicant.addRole(UserRole.DESIGNER, Instant.now());
                 users.save(applicant);
                 designerProfiles.createFromApprovedApplication(applicant, application);

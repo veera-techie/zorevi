@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle, ArrowRight, BadgeCheck, Building2, CalendarDays, Check, Clock,
   FileCheck2, Image as ImageIcon, Mail, MapPin, PackageCheck, Phone, ShieldCheck, UserRound, Pencil, X,
@@ -46,7 +46,9 @@ export default function DesignerApplicationStatus() {
   const [editDraft, setEditDraft] = useState(null);
   const [editError, setEditError] = useState('');
   const [editMessage, setEditMessage] = useState('');
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const [applicationLinked, setApplicationLinked] = useState(false);
 
   const linkApplicationToAccount = async () => {
     setLinkingAccount(true);
@@ -54,7 +56,8 @@ export default function DesignerApplicationStatus() {
     setAccountLinkState('');
     try {
       const response = await apiClient.post(`/auth/designer-applications/${encodeURIComponent(application.applicationId)}/link`, {});
-      setAccountLinkState(response.data.message || 'Application linked to your account.');
+      setApplicationLinked(true);
+      setAccountLinkState(response.data.message || 'Your verified account is linked. The admin team can now approve your application.');
     } catch (linkError) {
       setAccountLinkError(linkError.message || 'Could not link this application.');
     } finally {
@@ -64,6 +67,9 @@ export default function DesignerApplicationStatus() {
 
   useEffect(() => {
     setApplicationId(applicationIdFromUrl);
+    setApplicationLinked(false);
+    setAccountLinkState('');
+    setAccountLinkError('');
     setShowSubmittedApplication(false);
     if (!applicationIdFromUrl) {
       setApplication(null);
@@ -95,6 +101,21 @@ export default function DesignerApplicationStatus() {
 
     return undefined;
   }, [applicationIdFromUrl]);
+
+  useEffect(() => {
+    if (!application?.applicationId || !user?.emailVerified
+      || user.email?.trim().toLowerCase() !== application.email?.trim().toLowerCase()) return undefined;
+    let active = true;
+    apiClient.get('/auth/designer-applications/mine')
+      .then(({ data }) => {
+        if (active && data.applicationId === application.applicationId) {
+          setApplicationLinked(true);
+          setAccountLinkState('Your verified account is linked. The admin team can now review your application.');
+        }
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [application?.applicationId, application?.email, user?.email, user?.emailVerified]);
 
   const handleLookup = (event) => {
     event.preventDefault();
@@ -339,12 +360,41 @@ export default function DesignerApplicationStatus() {
                 </span>
               </header>
 
-              {user?.emailVerified && (
+              {!isApproved && !changesRequested && !user && (
                 <div className="zorevi-status-account-link">
-                  <button type="button" className="zorevi-btn zorevi-btn--primary" onClick={linkApplicationToAccount} disabled={linkingAccount}>
+                  <Link className="zorevi-btn zorevi-btn--primary" to={`/designer/register?applicationId=${encodeURIComponent(application.applicationId)}`}>
+                    Create account and verify email
+                  </Link>
+                  <p>Create an account with {application.email}. After email verification, you’ll return here to link it before admin approval.</p>
+                  <p>Already have an account? <Link to={`/customer/login?applicationId=${encodeURIComponent(application.applicationId)}`}>Sign in to link it</Link></p>
+                </div>
+              )}
+
+              {!isApproved && !changesRequested && user && !user.emailVerified && (
+                <div className="zorevi-status-account-link">
+                  <Link className="zorevi-btn zorevi-btn--primary" to={`/customer/verify?email=${encodeURIComponent(user.email || application.email)}&applicationId=${encodeURIComponent(application.applicationId)}`}>
+                    Verify email to continue
+                  </Link>
+                  <p>Verify the account email before linking this application.</p>
+                </div>
+              )}
+
+              {!isApproved && !changesRequested && user?.emailVerified && user.email?.trim().toLowerCase() === application.email?.trim().toLowerCase() && (
+                <div className="zorevi-status-account-link">
+                  {!applicationLinked && <button type="button" className="zorevi-btn zorevi-btn--primary" onClick={linkApplicationToAccount} disabled={linkingAccount}>
                     {linkingAccount ? 'Linking account…' : 'Link application to my account'}
-                  </button>
+                  </button>}
                   <p role={accountLinkError ? 'alert' : 'status'}>{accountLinkError || accountLinkState || 'Use the verified account with the same email address used in this application.'}</p>
+                </div>
+              )}
+
+              {!isApproved && !changesRequested && user?.emailVerified && user.email?.trim().toLowerCase() !== application.email?.trim().toLowerCase() && (
+                <div className="zorevi-status-account-link">
+                  <p role="alert">You’re signed in as {user.email}. This application requires the verified email {application.email}.</p>
+                  <button type="button" className="zorevi-btn zorevi-btn--primary" onClick={async () => {
+                    await logout();
+                    navigate(`/customer/login?applicationId=${encodeURIComponent(application.applicationId)}`);
+                  }}>Sign out and use the application email</button>
                 </div>
               )}
 

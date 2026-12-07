@@ -15,8 +15,9 @@ export default function DesignerBookings() {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState('upcoming'); // 'upcoming', 'completed', 'cancelled'
 
-  const demoDesigner = findMockDesignerByEmail(user?.email);
-  const allBookings = (bookings || []).filter((booking) => !demoDesigner || booking.designerId === demoDesigner.id);
+  const demoDesignerId = user?.id ? null : findMockDesignerByEmail(user?.email)?.id;
+  const allBookings = (bookings || []).filter((booking) =>
+    user?.id ? booking.designerId === user.id : Boolean(demoDesignerId && booking.designerId === demoDesignerId));
 
   const filteredBookings = allBookings.filter((b) => {
     const key = normalizeBookingStatusKey(b.status);

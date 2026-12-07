@@ -15,6 +15,10 @@ import com.zorevi.user.service.UserAccountService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -73,6 +77,13 @@ public class AuthController {
                 user.getAccountUsername(), user.getCustomerCode());
     }
 
+    @PostMapping("/designer-applicants/register")
+    public RegistrationResponse registerDesignerApplicant(@Valid @RequestBody DesignerApplicantRegistrationRequest request) {
+        UserEntity user = accounts.registerDesignerApplicant(request.fullName(), request.email(), request.password(), request.termsAccepted());
+        return new RegistrationResponse("Check your email for a verification code.", user.getEmail(),
+                user.getAccountUsername(), user.getCustomerCode());
+    }
+
     @PostMapping("/login")
     public UserResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest servletRequest,
                               HttpServletResponse servletResponse) {
@@ -110,8 +121,10 @@ public class AuthController {
         Authentication authentication = UsernamePasswordAuthenticationToken.authenticated(user, null, user.getAuthorities());
         if (servletRequest.getSession(false) != null) servletRequest.changeSessionId();
         saveAuthentication(authentication, servletRequest, servletResponse);
-        servletRequest.getSession(true).setAttribute("ZOREVI_ACTIVE_ROLE", "customer");
-        return authenticationService.toResponse(user, "customer");
+        String activeRole = user.getRoles().contains(com.zorevi.user.entity.UserRole.DESIGNER_APPLICANT)
+                ? "designer_applicant" : "customer";
+        servletRequest.getSession(true).setAttribute("ZOREVI_ACTIVE_ROLE", activeRole);
+        return authenticationService.toResponse(user, activeRole);
     }
 
     @PostMapping("/password-reset/request")
@@ -135,4 +148,11 @@ public class AuthController {
 
     public record CsrfResponse(String headerName, String token) {}
     public record GoogleStatus(boolean enabled) {}
+    public record DesignerApplicantRegistrationRequest(
+            @NotBlank @Size(min = 2, max = 160) String fullName,
+            @NotBlank @Email @Size(max = 320) String email,
+            @NotBlank @Size(min = 8, max = 72)
+            @Pattern(regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).+$",
+                    message = "Password must be 8-72 characters and include uppercase, lowercase, a number, and a special character.") String password,
+            boolean termsAccepted) {}
 }

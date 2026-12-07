@@ -111,6 +111,37 @@ function buildQuickDateOptions() {
   });
 }
 
+function slotMinutes(slot) {
+  const value = (slot || '').trim();
+  const twelveHour = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(value);
+  if (twelveHour) {
+    let hours = Number(twelveHour[1]) % 12;
+    if (twelveHour[3].toUpperCase() === 'PM') hours += 12;
+    return hours * 60 + Number(twelveHour[2]);
+  }
+  const twentyFourHour = /^(\d{1,2}):(\d{2})$/.exec(value);
+  if (twentyFourHour && Number(twentyFourHour[1]) < 24 && Number(twentyFourHour[2]) < 60) {
+    return Number(twentyFourHour[1]) * 60 + Number(twentyFourHour[2]);
+  }
+  return null;
+}
+
+function isSlotStillBookable(slot, date) {
+  if (date !== getLocalIsoDate(0)) return true;
+  const minutes = slotMinutes(slot);
+  const now = new Date();
+  return minutes !== null && minutes > now.getHours() * 60 + now.getMinutes();
+}
+
+function getInitialBookingTime(date) {
+  return Object.values(TIME_SLOTS).flat().find((slot) => isSlotStillBookable(slot, date)) || '11:00 AM';
+}
+
+function getInitialBookingDate() {
+  const today = getLocalIsoDate(0);
+  return Object.values(TIME_SLOTS).flat().some((slot) => isSlotStillBookable(slot, today)) ? today : getLocalIsoDate(1);
+}
+
 export default function BookingModal({
   isOpen,
   onClose,
@@ -144,8 +175,8 @@ export default function BookingModal({
 
   // Section 4: Date, Venue & Times
   const quickDateOptions = useMemo(() => buildQuickDateOptions(), []);
-  const [bookingDate, setBookingDate] = useState(() => getLocalIsoDate(0));
-  const [bookingTime, setBookingTime] = useState('11:00 AM');
+  const [bookingDate, setBookingDate] = useState(getInitialBookingDate);
+  const [bookingTime, setBookingTime] = useState(() => getInitialBookingTime(getInitialBookingDate()));
   const [isCustomTime, setIsCustomTime] = useState(false);
   const [customTimeInput, setCustomTimeInput] = useState('');
   const [meetingType, setMeetingType] = useState('Mall Styling Session');
@@ -308,6 +339,9 @@ export default function BookingModal({
       errors.time = isCustomTime
         ? 'Please enter your preferred custom time slot.'
         : 'Please select a preferred time slot.';
+    }
+    if (!isSlotStillBookable(finalTime, bookingDate)) {
+      errors.time = 'That time has passed. Choose a later time or another date.';
     }
     return errors;
   };
@@ -645,7 +679,9 @@ export default function BookingModal({
                       className={`zorevi-pill-btn ${bookingDate === d.date ? 'is-active' : ''}`}
                       onClick={() => {
                         setBookingDate(d.date);
+                        if (!isSlotStillBookable(bookingTime, d.date)) setBookingTime(getInitialBookingTime(d.date));
                         if (formErrors.date) setFormErrors((prev) => ({ ...prev, date: undefined }));
+                        if (formErrors.time) setFormErrors((prev) => ({ ...prev, time: undefined }));
                       }}
                     >
                       {d.label}
@@ -659,8 +695,11 @@ export default function BookingModal({
                     value={bookingDate}
                     onChange={(e) => {
                       setBookingDate(e.target.value);
+                      if (!isSlotStillBookable(bookingTime, e.target.value)) setBookingTime(getInitialBookingTime(e.target.value));
                       if (formErrors.date) setFormErrors((prev) => ({ ...prev, date: undefined }));
+                      if (formErrors.time) setFormErrors((prev) => ({ ...prev, time: undefined }));
                     }}
+                    min={getLocalIsoDate(0)}
                     style={{ maxWidth: '170px', padding: '6px 10px', fontSize: '0.85rem' }}
                     title="Choose specific date"
                   />
@@ -693,7 +732,7 @@ export default function BookingModal({
                     style={{ width: '100%', padding: '8px 12px', fontSize: '0.85rem' }}
                   >
                     <option value="">Select a morning time</option>
-                    {TIME_SLOTS.morning.map((slot) => <option key={slot} value={slot}>{slot}</option>)}
+                    {TIME_SLOTS.morning.filter((slot) => isSlotStillBookable(slot, bookingDate)).map((slot) => <option key={slot} value={slot}>{slot}</option>)}
                   </select>
                 </div>
 
@@ -714,7 +753,7 @@ export default function BookingModal({
                     style={{ width: '100%', padding: '8px 12px', fontSize: '0.85rem' }}
                   >
                     <option value="">Select an afternoon time</option>
-                    {TIME_SLOTS.afternoon.map((slot) => <option key={slot} value={slot}>{slot}</option>)}
+                    {TIME_SLOTS.afternoon.filter((slot) => isSlotStillBookable(slot, bookingDate)).map((slot) => <option key={slot} value={slot}>{slot}</option>)}
                   </select>
                 </div>
 
@@ -735,7 +774,7 @@ export default function BookingModal({
                     style={{ width: '100%', padding: '8px 12px', fontSize: '0.85rem' }}
                   >
                     <option value="">Select an evening time</option>
-                    {TIME_SLOTS.evening.map((slot) => <option key={slot} value={slot}>{slot}</option>)}
+                    {TIME_SLOTS.evening.filter((slot) => isSlotStillBookable(slot, bookingDate)).map((slot) => <option key={slot} value={slot}>{slot}</option>)}
                   </select>
                 </div>
                 </div>

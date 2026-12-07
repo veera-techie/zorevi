@@ -70,6 +70,20 @@ public class UserAccountService implements UserDetailsService {
         return user;
     }
 
+    @Transactional(transactionManager = "transactionManager")
+    public UserEntity registerDesignerApplicant(String fullName, String emailValue, String password, boolean termsAccepted) {
+        if (!termsAccepted) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Accept the terms to create an account.");
+        validatePassword(password);
+        String email = normalizeEmail(emailValue);
+        if (users.existsByEmail(email)) throw new ResponseStatusException(HttpStatus.CONFLICT, "An account with this email already exists.");
+        String username = uniqueUsername(email, null, UserRole.DESIGNER_APPLICANT);
+        Instant now = Instant.now();
+        UserEntity user = users.saveAndFlush(new UserEntity(fullName.trim(), email, username,
+                passwordEncoder.encode(password), now, UserRole.DESIGNER_APPLICANT));
+        sendChallenge(user, Purpose.EMAIL_VERIFICATION);
+        return user;
+    }
+
     @Transactional(transactionManager = "transactionManager", noRollbackFor = ResponseStatusException.class)
     public UserEntity verifyEmail(String email, String code) {
         UserEntity user = findUser(email);

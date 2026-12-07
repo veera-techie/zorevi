@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Mail, Sparkles, ArrowRight } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { useApp } from '../../../context/AppContext';
+import apiClient from '../../../services/apiClient';
 import {
   AuthField,
   AuthPasswordField,
@@ -38,13 +39,30 @@ export default function DesignerLogin() {
     if (Object.keys(nextErrors).length) return;
 
     try {
-      const res = await login('designer', email.trim(), password);
-      if (res.success) {
+      let res = { success: false, error: 'Invalid designer credentials.' };
+      let activeRole = '';
+      for (const role of ['designer', 'designer_applicant', 'customer']) {
+        res = await login(role, email.trim(), password);
+        if (res.success) {
+          activeRole = role;
+          break;
+        }
+      }
+      if (res.success && activeRole === 'designer') {
         addToast('Welcome back to your Designer Studio!', 'success');
         navigate('/designer');
+      } else if (res.success) {
+        try {
+          const { data } = await apiClient.get('/auth/designer-applications/mine');
+          addToast('Your application is awaiting admin review.', 'success');
+          navigate(`/designer/application-status?applicationId=${encodeURIComponent(data.applicationId)}`);
+        } catch {
+          addToast('Your designer account is ready. Continue your application.', 'success');
+          navigate('/designer/apply');
+        }
       } else {
         setSubmitError(res.error || 'Invalid designer credentials.');
-        addToast('Invalid designer credentials', 'error');
+        addToast(res.error || 'Invalid designer credentials', 'error');
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Sign-in could not be completed.';

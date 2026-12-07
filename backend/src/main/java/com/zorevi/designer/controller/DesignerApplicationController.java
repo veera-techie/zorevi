@@ -34,9 +34,11 @@ public class DesignerApplicationController {
 			@RequestPart("application") DesignerApplicationRequest request,
 			@RequestPart(value = "governmentId", required = false) MultipartFile governmentId,
 			@RequestPart(value = "certificates", required = false) List<MultipartFile> certificates,
-			@RequestPart(value = "portfolioFiles", required = false) List<MultipartFile> portfolioFiles) {
+			@RequestPart(value = "portfolioFiles", required = false) List<MultipartFile> portfolioFiles,
+			Authentication authentication) {
+		UserEntity user = authentication != null && authentication.getPrincipal() instanceof UserEntity account ? account : null;
 		return ResponseEntity.status(HttpStatus.CREATED)
-				.body(service.submit(request, governmentId, certificates, portfolioFiles));
+				.body(service.submit(request, governmentId, certificates, portfolioFiles, user));
 	}
 
 	@PutMapping(value = "/{applicationId}", consumes = MediaType.APPLICATION_JSON_VALUE)

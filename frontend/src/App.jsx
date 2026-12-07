@@ -13,6 +13,7 @@ import CustomerRegister from './modules/authentication/pages/CustomerRegister';
 import CustomerVerify from './modules/authentication/pages/CustomerVerify';
 import CustomerForgotPassword from './modules/authentication/pages/CustomerForgotPassword';
 import DesignerLogin from './modules/authentication/pages/DesignerLogin';
+import DesignerRegister from './modules/authentication/pages/DesignerRegister';
 import DesignerApply from './modules/authentication/pages/DesignerApply';
 import DesignerApplicationStatus from './modules/authentication/pages/DesignerApplicationStatus';
 import DesignerForgotPassword from './modules/authentication/pages/DesignerForgotPassword';
@@ -114,6 +115,7 @@ function App() {
       <Route path="/customer/verify" element={<CustomerVerify />} />
       <Route path="/customer/forgot-password" element={<CustomerForgotPassword />} />
       <Route path="/designer/login" element={<DesignerLogin />} />
+      <Route path="/designer/register" element={<DesignerRegister />} />
       <Route path="/designer/apply" element={<DesignerApply />} />
       <Route path="/designer/application-status" element={<DesignerApplicationStatus />} />
       <Route path="/designer/forgot-password" element={<DesignerForgotPassword />} />
@@ -166,7 +168,6 @@ function App() {
         <Route path="reviews" element={<DesignerReviews />} />
         <Route path="notifications" element={<NotificationCenter role="designer" />} />
         <Route path="settings" element={<DesignerSettings />} />
-        <Route path="application-status" element={<DesignerApplicationStatus />} />
       </Route>
 
       {/* ========================================================

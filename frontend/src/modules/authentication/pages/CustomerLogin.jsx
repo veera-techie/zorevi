@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Mail } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { useApp } from '../../../context/AppContext';
+import apiClient from '../../../services/apiClient';
 import { getSafeReturnTo } from '../../../utils/authNavigation';
 import {
   AuthField,
@@ -25,6 +26,11 @@ export default function CustomerLogin() {
   const location = useLocation();
   const navigate = useNavigate();
   const returnTo = getSafeReturnTo(location.search);
+  const applicationId = new URLSearchParams(location.search).get('applicationId') || '';
+  const continueToApply = new URLSearchParams(location.search).get('continueToApply') === '1';
+  const continuePath = applicationId
+    ? `/designer/application-status?applicationId=${encodeURIComponent(applicationId)}`
+    : continueToApply ? '/designer/apply' : returnTo || '/customer';
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -41,13 +47,27 @@ export default function CustomerLogin() {
     if (Object.keys(nextErrors).length) return;
 
     try {
-      const result = await login('customer', identifier.trim(), password);
+      let result = { success: false, error: 'Invalid email or password.' };
+      const rolesToTry = applicationId || continueToApply ? ['designer_applicant', 'customer', 'designer'] : ['customer'];
+      for (const role of rolesToTry) {
+        result = await login(role, identifier.trim(), password);
+        if (result.success) break;
+      }
       if (!result.success) {
         setSubmitError(result.error || 'Sign-in could not be completed.');
         return;
       }
       addToast('Welcome back to Zorevi! Successfully signed in.', 'success');
-      navigate(returnTo || '/customer');
+      if (continueToApply && !applicationId) {
+        try {
+          const { data } = await apiClient.get('/auth/designer-applications/mine');
+          navigate(`/designer/application-status?applicationId=${encodeURIComponent(data.applicationId)}`);
+          return;
+        } catch {
+          // A verified account without a submitted application should continue the application form.
+        }
+      }
+      navigate(continuePath);
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : 'Sign-in could not be completed.');
     }
@@ -58,7 +78,7 @@ export default function CustomerLogin() {
       const result = await loginWithGoogle('customer');
       if (result.success && !result.redirecting) {
         addToast('Welcome back to Zorevi! Signed in with Google.', 'success');
-        navigate(returnTo || '/customer');
+        navigate(continuePath);
       } else if (!result.success) {
         setSubmitError(result.error || 'Google sign-in is not configured yet.');
       }
@@ -70,8 +90,11 @@ export default function CustomerLogin() {
   return (
     <AuthShell image="/images/family-shopping-fashion.jpg">
       <header className="zorevi-auth-form-header">
-        <h2 className="zorevi-auth-form-title">Welcome Back!</h2>
-        <p className="zorevi-auth-form-sub">Sign in to continue your Zorevi experience.</p>
+        <h2 className="zorevi-auth-form-title">{applicationId ? 'Sign in to link your application' : continueToApply ? 'Sign in to continue your designer application' : 'Welcome Back!'}</h2>
+        <p className="zorevi-auth-form-sub">{applicationId
+          ? 'Use the verified email address from your designer application.'
+          : continueToApply ? 'Use the verified email account you want linked to your application.'
+          : 'Sign in to continue your Zorevi experience.'}</p>
       </header>
 
       <form onSubmit={handleSubmit} noValidate>
@@ -119,6 +142,9 @@ export default function CustomerLogin() {
         </div>
 
         {submitError && <p className="zorevi-auth-error" role="alert">{submitError}</p>}
+        {continueToApply && /verify your email/i.test(submitError) && (
+          <p className="zorevi-auth-note"> <Link to={`/customer/verify?email=${encodeURIComponent(identifier.trim())}&continueToApply=1`} className="zorevi-auth-link">Verify your email and continue</Link></p>
+        )}
 
         <AuthSubmit loading={isLoading}>Sign In</AuthSubmit>
       </form>
@@ -129,9 +155,9 @@ export default function CustomerLogin() {
       <GoogleDemoButton action="sign in" onClick={handleGoogleLogin} />
 
       <p className="zorevi-auth-footer-prompt">
-        New to Zorevi?{' '}
-        <Link to="/customer/register" className="zorevi-auth-link">
-          Create a customer account
+        {continueToApply && !applicationId ? 'New designer applicant? ' : 'New to Zorevi? '}
+        <Link to={applicationId ? `/designer/register?applicationId=${encodeURIComponent(applicationId)}` : continueToApply ? '/designer/apply' : '/customer/register'} className="zorevi-auth-link">
+          {applicationId ? 'Create an account for your designer application' : continueToApply ? 'Start your application' : 'Create a customer account'}
         </Link>
       </p>
 
