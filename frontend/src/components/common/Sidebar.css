@@ -1,0 +1,228 @@
+.zorevi-sidebar {
+  width: var(--sidebar-width, 260px);
+  min-width: var(--sidebar-width, 260px);
+  background: #ffffff;
+  border-right: 1px solid var(--color-border-light, #f3f4f6);
+  height: calc(100vh - var(--header-height, 64px));
+  position: sticky;
+  top: var(--header-height, 64px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 16px 12px;
+  overflow-y: auto;
+  box-shadow: 1px 0 2px rgba(0, 0, 0, 0.02);
+  z-index: 100;
+  transition: transform 0.25s ease;
+}
+
+.zorevi-sidebar__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.zorevi-sidebar__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  color: #4b5563;
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-decoration: none;
+  background: transparent;
+  border: none;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  position: relative;
+}
+
+.zorevi-sidebar__item:hover {
+  background: #f5f0ff;
+  color: var(--color-primary, #7c3aed);
+}
+
+.zorevi-sidebar__item.active {
+  background: var(--color-primary-gradient, linear-gradient(135deg, #7c3aed 0%, #a855f7 100%));
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(124, 58, 237, 0.25);
+}
+
+.zorevi-sidebar__item.active svg {
+  color: #ffffff;
+}
+
+.zorevi-sidebar__badge {
+  margin-left: auto;
+  background: #f59e0b;
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  line-height: 1;
+}
+
+.zorevi-sidebar__badge--danger {
+  background: #ef4444;
+}
+
+.zorevi-sidebar__divider {
+  height: 1px;
+  background: #f3f4f6;
+  margin: 10px 0;
+}
+
+/* Sidebar Promo Card */
+.zorevi-sidebar__promo {
+  margin-top: 16px;
+  padding: 14px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #faf5ff 0%, #f3e8ff 100%);
+  border: 1px solid #e9d5ff;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.zorevi-sidebar__promo-icon {
+  width: 32px;
+  height: 32px;
+  background: #7c3aed;
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 8px;
+}
+
+.zorevi-sidebar__promo-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #1e1b4b;
+  margin-bottom: 8px;
+}
+
+.zorevi-sidebar__promo-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 14px;
+  background: var(--color-primary-gradient, linear-gradient(135deg, #7c3aed 0%, #a855f7 100%));
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border-radius: 9999px;
+  text-decoration: none;
+  transition: opacity 0.15s ease;
+}
+
+.zorevi-sidebar__promo-btn:hover {
+  opacity: 0.92;
+  color: #ffffff;
+}
+
+/* Mobile Sidebar Drawer */
+@media (max-width: 1023px) {
+  .zorevi-sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    height: 100vh;
+    z-index: 500;
+    transform: translateX(-100%);
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
+  }
+
+  .zorevi-sidebar.open {
+    transform: translateX(0);
+  }
+
+  .zorevi-sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.4);
+    backdrop-filter: blur(2px);
+    z-index: 490;
+  }
+}
+
+/* Designer sidebar styling matched to the Downloads fashion dashboard */
+.zorevi-designer-sidebar {
+  width: 260px;
+  min-width: 260px;
+  padding: 0;
+  background: #fdfcff;
+  border-right-color: #eae4f5;
+}
+
+.zorevi-designer-sidebar__top {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0 14px;
+}
+
+.zorevi-designer-sidebar__brand-row {
+  display: none;
+}
+
+.zorevi-designer-sidebar__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #282039;
+  text-decoration: none;
+}
+
+.zorevi-designer-sidebar__brand-icon {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #6b35d9, #986ce0);
+  box-shadow: 0 4px 12px #7043c532;
+  padding: 7px;
+}
+
+.zorevi-designer-sidebar__brand-icon img { width: 100%; height: 100%; object-fit: contain; filter: brightness(0) invert(1); }
+.zorevi-designer-sidebar__brand strong { display: block; font-size: 18px; line-height: 1.05; letter-spacing: -.04em; }
+.zorevi-designer-sidebar__brand small { display: block; margin-top: 4px; font-size: 9px; letter-spacing: .03em; color: #827b8b; }
+.zorevi-designer-sidebar__close { display: none; border: 0; background: transparent; color: #777080; padding: 6px; cursor: pointer; }
+.zorevi-designer-sidebar__nav { display: flex; flex-direction: column; gap: 3px; overflow-y: auto; }
+.zorevi-designer-sidebar .zorevi-sidebar__item { min-height: 39px; gap: 11px; padding: 9px 11px; border-radius: 10px; color: #5f5968; font-size: 12px; }
+.zorevi-designer-sidebar .zorevi-sidebar__item svg { flex: none; color: #827b8b; }
+.zorevi-designer-sidebar .zorevi-sidebar__item:hover { background: #f3effa; color: #282039; }
+.zorevi-designer-sidebar .zorevi-sidebar__item.active { color: #fff; background: #6b35d9; box-shadow: 0 5px 13px #6b35d932; }
+.zorevi-designer-sidebar .zorevi-sidebar__item.active svg { color: #fff; }
+.zorevi-designer-sidebar .zorevi-sidebar__badge { background: #eee8f8; color: #7043c5; font-size: 9px; padding: 4px 7px; }
+.zorevi-designer-sidebar .active .zorevi-sidebar__badge { background: #ffffff35; color: #fff; }
+.zorevi-designer-sidebar__utility { border-top: 1px solid #eee9f5; padding-top: 8px; margin-top: 8px; }
+.zorevi-designer-sidebar__logout-wrap { border-top: 1px solid #f0ebf6; padding-top: 8px; margin-top: 8px; }
+.zorevi-designer-sidebar .zorevi-designer-sidebar__logout { color: #c04754; }
+.zorevi-designer-sidebar .zorevi-designer-sidebar__logout svg { color: #c04754; }
+.zorevi-designer-sidebar__bottom { padding: 12px 14px 14px; }
+.zorevi-designer-sidebar .zorevi-sidebar__promo { margin: 0; padding: 13px 12px 8px; border-radius: 15px; border-color: #e4d9f5; background: linear-gradient(160deg, #f7f2fc, #ece3f8); }
+.zorevi-designer-sidebar__promo-icon { width: 30px; height: 30px; display: grid; place-items: center; margin: 0 auto 7px; border-radius: 10px; color: #7043c5; background: #fff; box-shadow: 0 2px 7px #36234b10; }
+.zorevi-designer-sidebar__promo h3 { margin: 0; color: #30283c; font-size: 11px; line-height: 1.3; }
+.zorevi-designer-sidebar__promo p { margin: 4px 0 9px; color: #817a89; font-size: 9px; line-height: 1.4; }
+.zorevi-designer-sidebar .zorevi-sidebar__promo-btn { width: 100%; min-height: 29px; border-radius: 9px; background: #6b35d9; font-size: 10px; }
+.zorevi-designer-sidebar__promo img { display: block; width: auto; height: 43px; max-width: 100%; object-fit: contain; margin: 8px auto 0; }
+
+@media (max-width: 1023px) {
+  .zorevi-designer-sidebar { padding: 0; }
+  .zorevi-designer-sidebar__brand-row { min-height: 42px; display: flex; justify-content: flex-end; align-items: center; margin-bottom: 6px; }
+  .zorevi-designer-sidebar__close { display: inline-flex; }
+  .zorevi-designer-sidebar__top { flex: 1; overflow-y: auto; }
+  .zorevi-designer-sidebar__bottom { flex: none; }
+}
+
