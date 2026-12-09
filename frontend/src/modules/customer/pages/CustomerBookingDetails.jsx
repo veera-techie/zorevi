@@ -13,6 +13,7 @@ import {
   formatDate,
   formatDateTime,
   formatTime,
+  formatCurrency,
   getBookingStatusMeta,
   normalizeBookingStatusKey,
 } from '../../../utils';
@@ -31,6 +32,7 @@ export default function CustomerBookingDetails({ isDesigner = false }) {
   const [newDate, setNewDate] = useState(booking?.date || '');
   const [newTime, setNewTime] = useState('02:00 PM');
   const [isAdvancePayModalOpen, setIsAdvancePayModalOpen] = useState(false);
+  const [isCancelConfirmOpen, setIsCancelConfirmOpen] = useState(false);
 
   const backPath = isDesigner ? '/designer/bookings' : '/customer/bookings';
 
@@ -54,6 +56,8 @@ export default function CustomerBookingDetails({ isDesigner = false }) {
   const designerFee = Number(booking.designerFee || booking.amount || 999);
   const advanceFee = Math.round(designerFee * 0.3);
   const remainingFee = designerFee - advanceFee;
+  const balanceDue = Math.max(0, Number(booking.remainingAmount || remainingFee) - Number(booking.paidBalanceAmount || 0));
+  const isBalanceDue = !isDesigner && statusKey === 'completed' && balanceDue > 0;
   const sessionTime = formatTime(booking.time || booking.startTime, '11:00 AM');
   const venueName = booking.meetingLocation || booking.mall?.name || booking.location?.mallName || 'Lakeside Fashion Mall';
   const venueAddress = booking.mall?.locality || booking.location?.address || booking.designerLocation || 'Hyderabad';
@@ -66,6 +70,7 @@ export default function CustomerBookingDetails({ isDesigner = false }) {
   const outfitReqs = booking.preferences?.outfitRequirements || booking.requirements || booking.notes || 'Curated styling recommendations matching modern aesthetics.';
   const specialNotes = booking.preferences?.specialInstructions || booking.specialInstructions || '';
   const isActionable = !['completed', 'cancelled', 'rejected'].includes(statusKey);
+  const refundableAmount = Number(booking.paidAdvanceAmount || 0) + Number(booking.paidBalanceAmount || 0);
 
   const handleOpenReschedule = () => {
     setNewDate(booking.date || new Date().toISOString().slice(0, 10));
@@ -84,6 +89,12 @@ export default function CustomerBookingDetails({ isDesigner = false }) {
 
   const handleDownloadInvoice = () => {
     addToast(`Generating PDF invoice for Booking #${booking.id}`, 'info');
+  };
+
+  const handleCancelBooking = async () => {
+    const result = await cancelBooking(booking.id, 'Customer requested cancellation from booking details');
+    if (result === null) return;
+    setIsCancelConfirmOpen(false);
   };
 
   return (
@@ -175,6 +186,25 @@ export default function CustomerBookingDetails({ isDesigner = false }) {
         </div>
       )}
 
+      {isBalanceDue && (
+        <div style={{ background: 'linear-gradient(135deg, #FFF7ED 0%, #FFEDD5 100%)', border: '1.5px solid #FDBA74', borderRadius: '20px', padding: '20px 24px', marginBottom: '24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
+          <div>
+            <strong style={{ fontSize: '1.05rem', color: '#9A3412', display: 'block', marginBottom: 4 }}>
+              Session complete — remaining balance due
+            </strong>
+            <p style={{ margin: 0, fontSize: '0.85rem', color: '#C2410C' }}>
+              Pay the remaining ₹{balanceDue.toFixed(2)} to complete your booking payment and unlock reviews.
+            </p>
+          </div>
+          <Link
+            to={`/customer/checkout?bookingReference=${encodeURIComponent(booking.id)}&stage=BALANCE`}
+            className="zorevi-btn zorevi-btn--primary"
+          >
+            <CreditCard size={16} /> Pay Remaining Balance
+          </Link>
+        </div>
+      )}
+
       {/* Alternative slot / Decline / Cancel notice */}
       {statusKey === 'alternative' && booking.proposedDate && (
         <div style={{ background: '#EFF6FF', border: '1.5px solid #93C5FD', borderRadius: '18px', padding: '16px 20px', marginBottom: '24px', color: '#1E40AF', fontSize: '0.88rem' }}>
@@ -231,7 +261,7 @@ export default function CustomerBookingDetails({ isDesigner = false }) {
             </div>
             <div style={{ fontSize: '0.75rem', color: '#4B5563', lineHeight: 1.45 }}>
               <div>30% Advance: <strong>₹{advanceFee}</strong> ({booking.paymentStatus === 'Advance Paid (30%)' || booking.paymentStatus === 'Fully Paid' ? 'Paid' : 'Due after approval'})</div>
-              <div>Remaining 70%: <strong>₹{remainingFee}</strong> (Payable at session)</div>
+              <div>Remaining 70%: <strong>₹{remainingFee}</strong> ({statusKey === 'completed' ? `₹${balanceDue.toFixed(2)} due` : 'Due after session completion'})</div>
             </div>
           </div>
 
@@ -393,7 +423,7 @@ export default function CustomerBookingDetails({ isDesigner = false }) {
               type="button"
               className="zorevi-btn zorevi-btn--ghost"
               style={{ color: '#EF4444' }}
-              onClick={() => cancelBooking(booking.id, 'Customer requested cancellation from details')}
+              onClick={() => setIsCancelConfirmOpen(true)}
             >
               Cancel Booking
             </button>
@@ -419,6 +449,23 @@ export default function CustomerBookingDetails({ isDesigner = false }) {
           initialStep={9}
         />
       )}
+
+      <Modal
+        isOpen={isCancelConfirmOpen}
+        onClose={() => setIsCancelConfirmOpen(false)}
+        title="Cancel this booking?"
+        maxWidth="480px"
+      >
+        <p style={{ color: '#4B5563', fontSize: '0.9rem', lineHeight: 1.55, marginBottom: 20 }}>
+          {refundableAmount > 0
+            ? `A refund request for ${formatCurrency(refundableAmount)} will be sent for admin review. The refund is not complete until an administrator approves and records the external payment.`
+            : 'This booking will be cancelled and its reserved session slot released.'}
+        </p>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+          <button type="button" className="zorevi-btn zorevi-btn--ghost" onClick={() => setIsCancelConfirmOpen(false)}>Keep booking</button>
+          <button type="button" className="zorevi-btn zorevi-btn--primary" style={{ background: '#DC2626' }} onClick={handleCancelBooking}>Confirm cancellation</button>
+        </div>
+      </Modal>
 
       {/* Reschedule Modal */}
       {isRescheduleOpen && (

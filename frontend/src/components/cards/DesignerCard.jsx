@@ -45,6 +45,13 @@ export default function DesignerCard({
     }),
     ...savedProfileSocialAccounts,
   };
+  const locationParts = [designer.locality, designer.location || designer.city]
+    .filter((value, index, values) => value && values.indexOf(value) === index);
+  const distance = designer.distance || (designer.isLive ? '' : '2.4 km');
+  const locationLabel = [locationParts.join(', '), distance].filter(Boolean).join(' • ') || 'Location not specified';
+  const startingPriceLabel = designer.startingPrice
+    ? `₹${designer.startingPrice.toLocaleString('en-IN')}`
+    : designer.isLive ? 'Price on request' : '₹499';
 
   const handleScrollTop = () => {
     window.scrollTo(0, 0);
@@ -73,7 +80,7 @@ export default function DesignerCard({
         <div className="zorevi-designer-card__img-wrap">
           <Link to={profileUrl} onClick={handleScrollTop} tabIndex={-1}>
             <ImageWithFallback
-              src={designer.avatar}
+              src={designer.avatar || designer.image}
               alt={designer.name}
               className="zorevi-designer-card__img"
               fallbackType="designer"
@@ -99,7 +106,7 @@ export default function DesignerCard({
 
             <div className="zorevi-designer-card__dash-row">
               <Briefcase size={14} className="dash-icon" />
-              <span>{designer.experience}</span>
+              <span>{designer.experience || 'Experience not specified'}</span>
             </div>
 
             <div className="zorevi-designer-card__dash-row">
@@ -111,7 +118,7 @@ export default function DesignerCard({
 
             <div className="zorevi-designer-card__dash-row">
               <MapPin size={14} className="dash-icon" />
-              <span>{designer.locality ? `${designer.locality} • ` : ''}{designer.distance || '2.4 km'}</span>
+              <span>{locationLabel}</span>
             </div>
           </div>
 
@@ -121,7 +128,7 @@ export default function DesignerCard({
           </div>
 
           <div className="zorevi-designer-card__dash-price">
-            Starting at <strong>₹{designer.startingPrice ? designer.startingPrice.toLocaleString('en-IN') : '499'}</strong>
+            Starting at <strong>{startingPriceLabel}</strong>
           </div>
 
           <Link to={profileUrl} onClick={handleScrollTop} className="zorevi-btn zorevi-btn--dash-view">
@@ -142,7 +149,7 @@ export default function DesignerCard({
       <div className="zorevi-designer-card__img-wrap">
         <Link to={profileUrl} onClick={handleScrollTop}>
           <ImageWithFallback
-            src={designer.avatar}
+            src={designer.avatar || designer.image}
             alt={designer.name}
             className="zorevi-designer-card__img"
             fallbackType="designer"
@@ -195,8 +202,7 @@ export default function DesignerCard({
           <div className="zorevi-designer-card__location-row">
             <MapPin size={13} color="#7C3AED" />
             <span>
-              {designer.locality ? `${designer.locality}, ` : ''}
-              {designer.location} • {designer.distance || '2.4 km'}
+              {locationLabel}
             </span>
           </div>
           <div className="zorevi-designer-card__location-row">
@@ -223,8 +229,10 @@ export default function DesignerCard({
 
         <div className="zorevi-designer-card__footer">
           <div className="zorevi-designer-card__price-box">
-            <span className="zorevi-designer-card__price">₹{designer.startingPrice || 499}</span>
-            <span className="zorevi-designer-card__price-sub">/ 2 hrs</span>
+            <span className="zorevi-designer-card__price">{startingPriceLabel}</span>
+            {!(designer.isLive && !designer.startingPrice) && (
+              <span className="zorevi-designer-card__price-sub">/ 2 hrs</span>
+            )}
           </div>
 
           <div className="zorevi-designer-card__actions">

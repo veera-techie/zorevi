@@ -4,6 +4,7 @@ package com.zorevi.payment.controller;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -11,9 +12,7 @@ import org.springframework.web.bind.annotation.*;
 import com.zorevi.payment.entity.Customer;
 import com.zorevi.payment.entity.Payment;
 import com.zorevi.payment.repository.CustomerRepository;
-import com.zorevi.payment.repository.EmailOtpRepository;
 import com.zorevi.payment.repository.PaymentRepository;
-import com.zorevi.payment.repository.SmsOtpRepository;
 import com.zorevi.payment.service.PaymentReceiptService;
 import com.zorevi.payment.service.PaymentService;
 
@@ -24,23 +23,20 @@ public class PaymentController {
     private final PaymentService paymentService;
     private final PaymentRepository paymentRepository;
     private final CustomerRepository customerRepository;
-    private final EmailOtpRepository emailOtpRepository;
-    private final SmsOtpRepository smsOtpRepository;
     private final PaymentReceiptService paymentReceiptService;
+
+    @Value("${payment.demo.enabled:false}")
+    private boolean demoEnabled;
 
     public PaymentController(
             PaymentService paymentService,
             PaymentRepository paymentRepository,
             CustomerRepository customerRepository,
-            EmailOtpRepository emailOtpRepository,
-            SmsOtpRepository smsOtpRepository,
             PaymentReceiptService paymentReceiptService) {
 
         this.paymentService = paymentService;
         this.paymentRepository = paymentRepository;
         this.customerRepository = customerRepository;
-        this.emailOtpRepository = emailOtpRepository;
-        this.smsOtpRepository = smsOtpRepository;
         this.paymentReceiptService = paymentReceiptService;
     }
 
@@ -50,6 +46,11 @@ public class PaymentController {
             @RequestBody Map<String, String> request) {
 
         try {
+            if (!demoEnabled) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(Map.of("message", "Demo payments are disabled."));
+            }
+
             String customerIdText = request.get("customerId");
 
             if (customerIdText == null || customerIdText.isBlank()) {
@@ -68,28 +69,6 @@ public class PaymentController {
                 return ResponseEntity.status(HttpStatus.NOT_FOUND)
                         .body(Map.of(
                                 "message", "Customer not found."
-                        ));
-            }
-
-            var emailOtp = emailOtpRepository
-                    .findTopByCustomerIdOrderByIdDesc(customerId)
-                    .orElse(null);
-
-            if (emailOtp == null || !emailOtp.isVerified()) {
-                return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                        .body(Map.of(
-                                "message", "Please verify your email OTP first."
-                        ));
-            }
-
-            var smsOtp = smsOtpRepository
-                    .findTopByCustomerIdOrderByIdDesc(customerId)
-                    .orElse(null);
-
-            if (smsOtp == null || !smsOtp.isVerified()) {
-                return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                        .body(Map.of(
-                                "message", "Please verify your SMS OTP first."
                         ));
             }
 

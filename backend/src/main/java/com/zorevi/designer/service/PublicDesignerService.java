@@ -44,31 +44,37 @@ public class PublicDesignerService {
                 .filter(profile -> !StringUtils.hasText(city) || profile.getCity().equalsIgnoreCase(city.trim()))
                 .filter(profile -> users.findById(profile.getUserId())
                         .map(user -> user.getRoles().contains(UserRole.DESIGNER)).orElse(false))
-                .map(profile -> new PublicDesignerResponse(profile.getUserId(), designerCode(profile.getUserId()),
-                        profile.getDisplayName(), profile.getTitle(), profile.getCity(), profile.getExperience(),
-                        profile.getBio(), read(profile.getSpecializationsJson(), LIST_TYPE), profile.getStartingPrice(),
-                        profile.getProfileImagePath(), read(profile.getSocialAccountsJson(), MAP_TYPE)))
+                .map(profile -> designerResponse(profile, publicReviews(profile.getUserId())))
                 .toList();
     }
 
     @Transactional(readOnly = true, transactionManager = "transactionManager")
     public PublicDesignerDetailResponse get(UUID userId) {
-        PublicDesignerResponse designer = profiles.findById(userId).filter(DesignerProfileEntity::isActive)
-                .filter(profile -> users.findById(profile.getUserId()).map(user -> user.getRoles().contains(UserRole.DESIGNER)).orElse(false))
-                .map(profile -> new PublicDesignerResponse(profile.getUserId(), designerCode(profile.getUserId()),
-                        profile.getDisplayName(), profile.getTitle(), profile.getCity(), profile.getExperience(),
-                        profile.getBio(), read(profile.getSpecializationsJson(), LIST_TYPE), profile.getStartingPrice(),
-                        profile.getProfileImagePath(), read(profile.getSocialAccountsJson(), MAP_TYPE)))
+        DesignerProfileEntity profile = profiles.findById(userId).filter(DesignerProfileEntity::isActive)
+                .filter(candidate -> users.findById(candidate.getUserId()).map(user -> user.getRoles().contains(UserRole.DESIGNER)).orElse(false))
                 .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
                         org.springframework.http.HttpStatus.NOT_FOUND, "Designer profile not found."));
+        List<PublicReviewResponse> publicReviews = publicReviews(userId);
+        PublicDesignerResponse designer = designerResponse(profile, publicReviews);
         List<PublicServiceResponse> publicServices = services.findAllByDesignerIdAndActiveTrueOrderByCreatedAtDesc(userId)
                 .stream().map(this::serviceResponse).toList();
-        List<PublicReviewResponse> publicReviews = reviews.findAllByDesignerIdAndModerationStatusOrderByCreatedAtDesc(userId, "PUBLISHED")
+        return new PublicDesignerDetailResponse(designer, publicServices, publicReviews, designer.averageRating());
+    }
+
+    private PublicDesignerResponse designerResponse(DesignerProfileEntity profile, List<PublicReviewResponse> publicReviews) {
+        double averageRating = publicReviews.stream().mapToInt(PublicReviewResponse::rating).average().orElse(0);
+        return new PublicDesignerResponse(profile.getUserId(), designerCode(profile.getUserId()),
+                profile.getDisplayName(), profile.getTitle(), profile.getCity(), profile.getExperience(),
+                profile.getBio(), read(profile.getSpecializationsJson(), LIST_TYPE), profile.getStartingPrice(),
+                profile.getProfileImagePath(), read(profile.getSocialAccountsJson(), MAP_TYPE),
+                averageRating, publicReviews.size());
+    }
+
+    private List<PublicReviewResponse> publicReviews(UUID designerId) {
+        return reviews.findAllByDesignerIdAndModerationStatusOrderByCreatedAtDesc(designerId, "PUBLISHED")
                 .stream().map(review -> new PublicReviewResponse(review.getId(),
                         users.findById(review.getCustomerId()).map(user -> user.getFullName()).orElse("Customer"),
                         review.getRating(), review.getComment(), review.getDesignerResponse(), review.getCreatedAt())).toList();
-        double averageRating = publicReviews.stream().mapToInt(PublicReviewResponse::rating).average().orElse(0);
-        return new PublicDesignerDetailResponse(designer, publicServices, publicReviews, averageRating);
     }
 
     private String designerCode(UUID userId) {

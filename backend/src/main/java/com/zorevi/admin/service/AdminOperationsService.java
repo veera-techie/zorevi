@@ -7,6 +7,8 @@ import com.zorevi.admin.repository.BookingRefundRepository;
 import com.zorevi.admin.repository.DesignerPayoutRepository;
 import com.zorevi.booking.entity.BookingEntity;
 import com.zorevi.booking.repository.BookingRepository;
+import com.zorevi.dashboard.entity.UserNotificationEntity;
+import com.zorevi.dashboard.repository.UserNotificationRepository;
 import com.zorevi.payment.repository.BookingPaymentAttemptRepository;
 import com.zorevi.user.entity.UserEntity;
 import com.zorevi.user.entity.UserRole;
@@ -30,10 +32,13 @@ public class AdminOperationsService {
     private final BookingRefundRepository refunds;
     private final DesignerPayoutRepository payouts;
     private final AdminActionAuditService audit;
+    private final UserNotificationRepository notifications;
 
     public AdminOperationsService(BookingRepository bookings, BookingPaymentAttemptRepository paymentAttempts,
-            UserRepository users, BookingRefundRepository refunds, DesignerPayoutRepository payouts, AdminActionAuditService audit) {
-        this.bookings=bookings; this.paymentAttempts=paymentAttempts; this.users=users; this.refunds=refunds; this.payouts=payouts; this.audit=audit;
+            UserRepository users, BookingRefundRepository refunds, DesignerPayoutRepository payouts,
+            AdminActionAuditService audit, UserNotificationRepository notifications) {
+        this.bookings=bookings; this.paymentAttempts=paymentAttempts; this.users=users; this.refunds=refunds;
+        this.payouts=payouts; this.audit=audit; this.notifications=notifications;
     }
 
     @Transactional(transactionManager="transactionManager")
@@ -60,6 +65,9 @@ public class AdminOperationsService {
         BigDecimal available=paid.subtract(reserved);
         if (request.amount().signum()<=0 || request.amount().compareTo(available)>0) conflict("Refund amount exceeds the remaining verified amount available for this booking.");
         BookingRefundEntity saved=refunds.save(new BookingRefundEntity(booking.getId(),booking.getBookingReference(),booking.getCustomerId(),booking.getDesignerId(),request.amount(),request.reason().trim(),admin.getId()));
+        notifications.save(new UserNotificationEntity(booking.getCustomerId(),"PAYMENT","Refund request submitted",
+                "A refund request for ₹" + saved.getAmount().toPlainString() + " for booking " + booking.getBookingReference() + " is awaiting admin review.",
+                "/customer/bookings/" + booking.getBookingReference(),booking.getBookingReference()));
         audit.record(admin,"REFUND_REQUESTED","REFUND",saved.getId().toString(),Map.of("bookingReference",booking.getBookingReference(),"amount",saved.getAmount(),"reason",saved.getReason()));
         return refundItem(saved);
     }
@@ -70,7 +78,25 @@ public class AdminOperationsService {
             case "REJECT" -> {if(!List.of("REQUESTED","APPROVED").contains(r.getStatus()))conflict("This refund can no longer be rejected.");r.decide(admin.getId(),false);}
             case "MARK_PAID" -> {if(!"APPROVED".equals(r.getStatus()))conflict("Only approved refunds can be marked paid.");String ref=requiredReference(request.providerReference());r.markPaid(admin.getId(),ref);}
             default -> bad("Refund action must be APPROVE, REJECT, or MARK_PAID.");}
-        refunds.save(r);audit.record(admin,"REFUND_"+action,"REFUND",id.toString(),Map.of("bookingReference",r.getBookingReference(),"amount",r.getAmount(),"providerReference",safe(request.providerReference())));return refundItem(r);
+        BookingRefundEntity saved=refunds.save(r);
+        String customerMessage = switch (action) {
+            case "APPROVE" -> "Your refund request for booking " + r.getBookingReference() + " was approved and is being processed.";
+            case "REJECT" -> "Your refund request for booking " + r.getBookingReference() + " was not approved. Contact support if you need help.";
+            default -> "Your refund of ₹" + r.getAmount().toPlainString() + " for booking " + r.getBookingReference()
+                    + " was recorded as paid. Transaction reference: " + r.getProviderReference() + ".";
+        };
+        if ("MARK_PAID".equals(action)) {
+            BookingEntity booking=bookings.findByBookingReferenceForUpdate(r.getBookingReference()).orElseThrow(this::notFound);
+            BigDecimal paidRefunds=refunds.findAllByBookingId(booking.getId()).stream()
+                    .filter(refund->"PAID".equals(refund.getStatus())).map(BookingRefundEntity::getAmount)
+                    .reduce(BigDecimal.ZERO,BigDecimal::add);
+            BigDecimal verifiedPayments=booking.getPaidAdvanceAmount().add(booking.getPaidBalanceAmount());
+            booking.markRefundCompleted(paidRefunds.compareTo(verifiedPayments)>=0);
+            bookings.save(booking);
+        }
+        notifications.save(new UserNotificationEntity(r.getCustomerId(),"PAYMENT","Refund " + r.getStatus().toLowerCase(Locale.ROOT),
+                customerMessage,"/customer/bookings/" + r.getBookingReference(),r.getBookingReference()));
+        audit.record(admin,"REFUND_"+action,"REFUND",id.toString(),Map.of("bookingReference",r.getBookingReference(),"amount",r.getAmount(),"providerReference",safe(request.providerReference())));return refundItem(saved);
     }
 
     @Transactional(readOnly=true,transactionManager="transactionManager")

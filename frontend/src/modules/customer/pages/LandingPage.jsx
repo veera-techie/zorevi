@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, MapPin, Search, Sparkles } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, MapPin, Search, Sparkles, Star } from 'lucide-react';
 import BookingModal from '../../../components/cards/BookingModal';
 import PublicDesignerCard from '../../../components/cards/PublicDesignerCard';
 import PublicMallCard from '../../../components/cards/PublicMallCard';
 import { useApp } from '../../../context/AppContext';
+import usePublicDesigners from '../../../hooks/usePublicDesigners';
+import { mergeWithDemoDesigners } from '../../../services/publicDesignersService';
+import apiClient from '../../../services/apiClient';
 import { discoveryCategories, designerStyleFilters, publicDesigners, publicMalls } from '../../../services/publicDiscoveryData';
 import './LandingPage.css';
 
@@ -74,7 +77,8 @@ const loadSavedDesignerSocialAccounts = () => {
 };
 
 export default function LandingPage() {
-  const { selectedCity, userLocation } = useApp();
+  const { selectedCity, userLocation, addToast } = useApp();
+  const { designers: liveDesigners, loading: loadingDesigners, error: designerLoadError } = usePublicDesigners(selectedCity);
   const homeRef = useRef(null);
   const cursorRef = useRef(null);
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -83,6 +87,17 @@ export default function LandingPage() {
   const [savedDesignerSocialAccounts] = useState(loadSavedDesignerSocialAccounts);
   const [bookingDesigner, setBookingDesigner] = useState(null);
   const [bookingOpen, setBookingOpen] = useState(false);
+  const [websiteReviews, setWebsiteReviews] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    apiClient.get('/public/website-reviews').then(({ data }) => {
+      if (active && Array.isArray(data)) setWebsiteReviews(data);
+    }).catch((error) => {
+      if (active) addToast(error.message || 'Could not load customer reviews.', 'error');
+    });
+    return () => { active = false; };
+  }, [addToast]);
 
   // Shopping experience 2-second auto-slider state
   const [currentExpSlide, setCurrentExpSlide] = useState(0);
@@ -126,7 +141,7 @@ export default function LandingPage() {
   const filteredDesigners = useMemo(() => {
     const category = discoveryCategories.find((item) => item.id === selectedCategory) || discoveryCategories[0];
     const query = searchQuery.trim().toLowerCase();
-    return publicDesigners
+    return mergeWithDemoDesigners(liveDesigners, publicDesigners)
       .filter((designer) => designer.location.toLowerCase() === selectedCity.toLowerCase())
       .filter((designer) => !query || [
         designer.name,
@@ -144,7 +159,7 @@ export default function LandingPage() {
         if (sortBy === 'experience') return b.yearsExperience - a.yearsExperience;
         return 0;
       });
-  }, [searchQuery, selectedCategory, selectedCity, sortBy]);
+  }, [liveDesigners, searchQuery, selectedCategory, selectedCity, sortBy]);
 
   const handleBook = (designer) => {
     setBookingDesigner(designer);
@@ -312,14 +327,17 @@ export default function LandingPage() {
               <span className="sr-only">Sort designers</span>
               <select value={sortBy} onChange={(event) => setSortBy(event.target.value)}>
                 <option value="recommended">Recommended</option>
-                <option value="rating">Highest rated (demo)</option>
+                <option value="rating">Highest rated</option>
                 <option value="price-low">Price: low to high</option>
                 <option value="price-high">Price: high to low</option>
                 <option value="experience">Most experience</option>
               </select>
             </label>
-            <span className="public-home__count" aria-live="polite">{filteredDesigners.length} sample profiles</span>
+            <span className="public-home__count" aria-live="polite">{filteredDesigners.length} designers</span>
           </div>
+
+          {loadingDesigners && <p role="status">Refreshing designer profiles…</p>}
+          {designerLoadError && <p role="alert">Live designer profiles could not be refreshed. Showing available profiles instead.</p>}
 
           {filteredDesigners.length ? (
             <div className="public-designer-grid">
@@ -332,7 +350,7 @@ export default function LandingPage() {
             </div>
           ) : (
             <div className="discovery-empty">
-              <h3>No sample designers for this search</h3>
+              <h3>No designers for this search</h3>
               <p>Try another style or select a different city.</p>
               <button type="button" className="zorevi-btn zorevi-btn--outline" onClick={() => { setSearchQuery(''); setSelectedCategory('all'); }}>
                 Clear filters
@@ -378,6 +396,31 @@ export default function LandingPage() {
               <p>Fashion hubs directory currently has official-source entries for Hyderabad.</p>
               <Link to="/explore/fashion-hubs" className="zorevi-btn zorevi-btn--outline">Browse fashion hubs</Link>
             </div>
+          )}
+        </section>
+
+        <section className="public-discovery-section" aria-labelledby="public-reviews-title">
+          <div className="public-section-heading">
+            <div>
+              <p className="discovery-eyebrow">From the community</p>
+              <h2 id="public-reviews-title">Loved by people who found their style</h2>
+            </div>
+          </div>
+          {websiteReviews.length ? (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16 }}>
+              {websiteReviews.slice(0, 6).map((review) => (
+                <article key={review.id} style={{ background: '#FFFFFF', border: '1px solid #EDE9FE', borderRadius: 20, padding: 22, boxShadow: '0 8px 24px rgba(76, 29, 149, 0.06)' }}>
+                  <div aria-label={`${review.rating} out of 5 stars`} style={{ display: 'flex', gap: 3, marginBottom: 12 }}>
+                    {[1, 2, 3, 4, 5].map((star) => <Star key={star} size={16} fill={star <= review.rating ? '#F59E0B' : 'none'} color={star <= review.rating ? '#F59E0B' : '#D1D5DB'} />)}
+                  </div>
+                  <p style={{ color: '#374151', lineHeight: 1.6, margin: '0 0 16px' }}>&ldquo;{review.comment}&rdquo;</p>
+                  <strong style={{ color: '#1E1B4B' }}>{review.customerName || 'Zorevi customer'}</strong>
+                  <span style={{ display: 'block', color: '#6B7280', fontSize: '0.76rem', marginTop: 3 }}>Verified completed booking</span>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <p className="public-section-subtitle">Customer stories will appear here after they are reviewed by our team.</p>
           )}
         </section>
 

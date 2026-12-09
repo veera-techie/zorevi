@@ -3,11 +3,6 @@
 
 const API = {
     customers: "/api/customers",
-    emailSend: "/api/email-otp/send",
-    emailVerify: "/api/email-otp/verify",
-    smsSend: "/api/sms-otp/send",
-    smsVerify: "/api/sms-otp/verify",
-    access: "/api/payment-access",
     payments: "/api/payments",
     demo: "/api/demo/payments",
     receipts: "/api/receipts"
@@ -40,13 +35,11 @@ const bookingCheckout = (() => {
 const $ = id => document.getElementById(id);
 
 let currentCustomer = null;
-let emailVerified = false;
-let smsVerified = false;
-let paymentAllowed = false;
 let selectedMethod = "";
 let activePaymentId = null;
 let activePaymentMethod = "";
 let paymentHistory = [];
+let lastCheckoutReceipt = null;
 let bankAuthorizationConfirmed = false;
 let activeWizardStep = 1;
 
@@ -171,7 +164,7 @@ function setButtonBusy(button, busy, busyText = "Please wait...") {
 
 
 function showWizardStep(step) {
-    activeWizardStep = Math.max(1, Math.min(4, step));
+    activeWizardStep = Math.max(1, Math.min(3, step));
 
     document.querySelectorAll("[data-wizard-step]").forEach(section => {
         section.classList.toggle(
@@ -187,7 +180,7 @@ function showWizardStep(step) {
         indicator.classList.toggle("complete", number < activeWizardStep);
     });
 
-    const isReceiptStep = activeWizardStep === 4;
+    const isReceiptStep = activeWizardStep === 3;
 
     $("wizardBackButton").classList.toggle(
         "hidden",
@@ -196,17 +189,15 @@ function showWizardStep(step) {
 
     $("wizardNextButton").classList.toggle(
         "hidden",
-        activeWizardStep === 3 || isReceiptStep
+        activeWizardStep !== 1 || isReceiptStep
     );
 
     $("wizardFooterMessage").textContent =
         activeWizardStep === 1
             ? "Step 1: register the customer to continue."
             : activeWizardStep === 2
-                ? "Step 2: verify email and SMS OTPs."
-                : activeWizardStep === 3
-                    ? "Step 3: complete your demo checkout."
-                    : "Step 4: your payment receipt is ready.";
+                ? "Step 2: complete your demo checkout."
+                : "Step 3: your payment receipt is ready.";
 
     document.querySelector(".wizard-footer").classList.toggle(
         "hidden",
@@ -267,51 +258,12 @@ $("wizardNextButton").addEventListener("click", async () => {
         }
 
         showWizardStep(2);
-        return;
-    }
-
-    if (activeWizardStep === 2) {
-        await refreshPaymentAccess();
-
-        if (!emailVerified || !smsVerified || !paymentAllowed) {
-            $("verificationStatus").textContent =
-                "Verify both email and SMS OTPs and confirm payment access.";
-            $("verificationStatus").className =
-                "notice notice-error";
-            return;
-        }
-
-        showWizardStep(3);
     }
 });
 
 /* --------------------------------------------------
    Customer registration
 -------------------------------------------------- */
-
-function resetVerification() {
-    emailVerified = false;
-    smsVerified = false;
-    paymentAllowed = false;
-
-    $("emailOtp").value = "";
-    $("smsOtp").value = "";
-
-    $("sendEmailOtpButton").disabled = !currentCustomer;
-    $("verifyEmailOtpButton").disabled = true;
-    $("sendSmsOtpButton").disabled = !currentCustomer;
-    $("verifySmsOtpButton").disabled = true;
-
-    showMessage("emailOtpMessage", "");
-    showMessage("smsOtpMessage", "");
-
-    $("verificationStatus").textContent = currentCustomer
-        ? "Verify both email and mobile OTP to enable checkout."
-        : "Register a customer before starting verification.";
-
-    $("verificationStatus").className = "notice";
-    updateCreateButton();
-}
 
 function renderCustomer(customer) {
     if (!customer || customer.id == null) {
@@ -343,7 +295,7 @@ function renderCustomer(customer) {
 
     $("checkoutAmount").textContent = money(customer.paymentAmount);
 
-    resetVerification();
+    updateCreateButton();
 }
 
 $("customerForm").addEventListener("submit", async event => {
@@ -401,202 +353,6 @@ $("customerForm").addEventListener("submit", async event => {
         setButtonBusy(button, false);
     }
 });
-
-/* --------------------------------------------------
-   Email and SMS OTP
--------------------------------------------------- */
-
-
-async function sendOtp(kind) {
-    if (!currentCustomer?.id) {
-        showMessage(
-            `${kind}OtpMessage`,
-            "Register a customer first.",
-            "error"
-        );
-        return;
-    }
-
-    const button = kind === "email"
-        ? $("sendEmailOtpButton")
-        : $("sendSmsOtpButton");
-
-    setButtonBusy(button, true, "Sending...");
-
-    try {
-        const result = await apiRequest(
-            `${API[kind + "Send"]}/${encodeURIComponent(currentCustomer.id)}`,
-            { method: "POST" }
-        );
-
-        console.log(`${kind.toUpperCase()} OTP API response:`, result);
-
-        let message = result.message ||
-            `${kind.toUpperCase()} OTP request completed.`;
-
-        // Display an OTP only if the backend explicitly returns
-        // a demo OTP for development/testing.
-        if (kind === "email" && result.demoOtp != null) {
-            message += ` Demo OTP: ${result.demoOtp}`;
-        }
-
-        showMessage(
-            `${kind}OtpMessage`,
-            message,
-            "success"
-        );
-
-        $(`${kind}Otp`).value = "";
-
-        $(
-            kind === "email"
-                ? "verifyEmailOtpButton"
-                : "verifySmsOtpButton"
-        ).disabled = false;
-
-    } catch (error) {
-        console.error(`${kind.toUpperCase()} OTP error:`, error);
-
-        showMessage(
-            `${kind}OtpMessage`,
-            error.message,
-            "error"
-        );
-    } finally {
-        setButtonBusy(button, false);
-    }
-}
-
-
-$("sendEmailOtpButton").addEventListener(
-    "click",
-    () => sendOtp("email")
-);
-
-$("sendSmsOtpButton").addEventListener(
-    "click",
-    () => sendOtp("sms")
-);
-
-async function verifyOtp(kind) {
-    if (!currentCustomer?.id) {
-        showMessage(
-            `${kind}OtpMessage`,
-            "Register a customer first.",
-            "error"
-        );
-        return;
-    }
-
-    const otp = $(`${kind}Otp`).value.trim();
-
-    if (!otp) {
-        showMessage(
-            `${kind}OtpMessage`,
-            "Enter the OTP first.",
-            "error"
-        );
-        return;
-    }
-
-    const button = kind === "email"
-        ? $("verifyEmailOtpButton")
-        : $("verifySmsOtpButton");
-
-    setButtonBusy(button, true, "Verifying...");
-
-    try {
-        const result = await apiRequest(
-            `${API[kind + "Verify"]}/${encodeURIComponent(currentCustomer.id)}`,
-            {
-                method: "POST",
-                body: JSON.stringify({ otp })
-            }
-        );
-
-        const verified =
-            result.verified === true ||
-            result.success === true ||
-            result.valid === true ||
-            /verif|success/i.test(result.message || "");
-
-        if (!verified) {
-            throw new Error(
-                result.message ||
-                "The backend did not confirm OTP verification."
-            );
-        }
-
-        if (kind === "email") {
-            emailVerified = true;
-        } else {
-            smsVerified = true;
-        }
-
-        showMessage(
-            `${kind}OtpMessage`,
-            result.message || `${kind.toUpperCase()} OTP verified.`,
-            "success"
-        );
-
-        await refreshPaymentAccess();
-    } catch (error) {
-        if (kind === "email") {
-            emailVerified = false;
-        } else {
-            smsVerified = false;
-        }
-
-        showMessage(`${kind}OtpMessage`, error.message, "error");
-        await refreshPaymentAccess();
-    } finally {
-        setButtonBusy(button, false);
-    }
-}
-
-$("verifyEmailOtpButton").addEventListener(
-    "click",
-    () => verifyOtp("email")
-);
-
-$("verifySmsOtpButton").addEventListener(
-    "click",
-    () => verifyOtp("sms")
-);
-
-async function refreshPaymentAccess() {
-    paymentAllowed = false;
-
-    if (!currentCustomer?.id) {
-        updateCreateButton();
-        return;
-    }
-
-    try {
-        const result = await apiRequest(
-            `${API.access}/${encodeURIComponent(currentCustomer.id)}`
-        );
-
-        paymentAllowed = result.paymentAllowed === true;
-
-        $("verificationStatus").textContent = paymentAllowed
-            ? "Payment access enabled. Both verifications are complete."
-            : result.message ||
-                "Both email and SMS verification are required.";
-
-        $("verificationStatus").className = paymentAllowed
-            ? "notice notice-success"
-            : "notice";
-
-    } catch (error) {
-        $("verificationStatus").textContent =
-            `Unable to check payment access: ${error.message}`;
-
-        $("verificationStatus").className = "notice notice-error";
-    }
-
-    updateCreateButton();
-}
 
 /* --------------------------------------------------
    Payment method fields
@@ -923,9 +679,6 @@ function validateMethodForm() {
 function updateCreateButton() {
     $("createPaymentButton").disabled = !(
         currentCustomer?.id &&
-        paymentAllowed &&
-        emailVerified &&
-        smsVerified &&
         selectedMethod
     );
 }
@@ -939,17 +692,6 @@ $("methodForm").addEventListener("submit", async event => {
 
     if (!currentCustomer?.id) {
         showMessage("paymentMessage", "Register a customer first.", "error");
-        return;
-    }
-
-    await refreshPaymentAccess();
-
-    if (!paymentAllowed || !emailVerified || !smsVerified) {
-        showMessage(
-            "paymentMessage",
-            "Verify both email and SMS OTP before creating a payment.",
-            "error"
-        );
         return;
     }
 
@@ -1007,7 +749,7 @@ $("methodForm").addEventListener("submit", async event => {
 		        renderReceipt(result.receipt);
 		        $("checkoutReceiptContent").innerHTML =
 		            $("receiptContent").innerHTML;
-		        showWizardStep(4);
+		        showWizardStep(3);
 		    } else {
 		        await viewReceipt(activePaymentId, true, true);
 		    }
@@ -1100,18 +842,7 @@ async function simulatePayment(outcome) {
         );
 
         const payment = result.payment || result;
-
-        if (bookingCheckout && window.opener) {
-            window.opener.postMessage({
-                type: "payflow-payment-result",
-                bookingReference: bookingCheckout.bookingReference,
-                paymentAttemptId: bookingCheckout.paymentAttemptId,
-                paymentStatus: statusOf(payment),
-                paymentId: paymentIdOf(payment) ?? activePaymentId,
-                paymentMethod: payment.paymentMethod || activePaymentMethod,
-                receipt: result.receipt || null
-            }, bookingCheckout.returnOrigin);
-        }
+        const successful = statusOf(payment) === "SUCCESS";
 
         showPaymentResult({
             ...payment,
@@ -1120,19 +851,41 @@ async function simulatePayment(outcome) {
 
         $("simulationControls").classList.add("hidden");
 
-        if (statusOf(payment) === "SUCCESS") {
+        let receipt = result.receipt || null;
+        if (successful) {
+            if (!receipt) {
+                try {
+                    receipt = await apiRequest(
+                        `${API.receipts}/payment/${encodeURIComponent(activePaymentId)}`
+                    );
+                } catch (error) {
+                    showMessage(
+                        "resultMessage",
+                        `Payment succeeded, but the receipt could not be loaded: ${error.message}`,
+                        "error"
+                    );
+                    buttons.forEach(button => button.disabled = false);
+                    return;
+                }
+            }
+
+            if (bookingCheckout) lastCheckoutReceipt = receipt;
+            renderReceipt(receipt);
+            if (bookingCheckout) {
+                $("checkoutReceiptContent").innerHTML =
+                    $("receiptContent").innerHTML;
+                openPaymentWizard();
+                showWizardStep(3);
+            }
+
             showMessage(
                 "resultMessage",
-                "Payment successful! Generating your receipt...",
+                `Payment successful! Receipt ${receipt.receiptNumber} generated.`,
                 "success"
             );
 
-            // Automatically fetch and display the receipt.
-            await viewReceipt(activePaymentId, true);
-
             await loadPayments();
 
-            // Scroll to the receipt so the user sees it immediately.
             if (!$("receiptPanel").classList.contains("hidden")) {
                 $("receiptPanel").scrollIntoView({
                     behavior: "smooth",
@@ -1149,6 +902,18 @@ async function simulatePayment(outcome) {
             );
 
             await loadPayments();
+        }
+
+        if (bookingCheckout && window.opener) {
+            window.opener.postMessage({
+                type: "payflow-payment-result",
+                bookingReference: bookingCheckout.bookingReference,
+                paymentAttemptId: bookingCheckout.paymentAttemptId,
+                paymentStatus: statusOf(payment),
+                paymentId: paymentIdOf(payment) ?? activePaymentId,
+                paymentMethod: payment.paymentMethod || activePaymentMethod,
+                receipt
+            }, bookingCheckout.returnOrigin);
         }
 
     } catch (error) {
@@ -1337,9 +1102,9 @@ async function viewReceipt(
             $("checkoutReceiptContent").innerHTML =
                 $("receiptContent").innerHTML;
 
-            // Automatically switch to Step 4.
+            // Automatically switch to the receipt step.
             openPaymentWizard();
-            showWizardStep(4);
+            showWizardStep(3);
         }
 
         showMessage(
@@ -1431,12 +1196,30 @@ $("refreshPaymentsButton").addEventListener("click", loadPayments);
 $("closeReceiptButton").addEventListener("click", hideReceipt);
 $("printReceiptButton").addEventListener("click", () => window.print());
 
-// Step 4: Receipt buttons inside the checkout popup
+// Receipt buttons inside the checkout popup
 $("checkoutPrintReceiptButton").addEventListener("click", () => {
     window.print();
 });
 
 $("checkoutCloseReceiptButton").addEventListener("click", () => {
+    if (bookingCheckout) {
+        if (window.opener && !window.opener.closed) {
+            window.opener.postMessage({
+                type: "payflow-return-to-bookings",
+                bookingReference: bookingCheckout.bookingReference,
+                paymentAttemptId: bookingCheckout.paymentAttemptId,
+                receipt: lastCheckoutReceipt
+            }, bookingCheckout.returnOrigin);
+            window.close();
+            return;
+        }
+
+        window.location.assign(
+            `${bookingCheckout.returnOrigin}/customer/bookings`
+        );
+        return;
+    }
+
     closePaymentWizard();
     showWizardStep(1);
 });
@@ -1448,6 +1231,7 @@ $("checkoutCloseReceiptButton").addEventListener("click", () => {
 function configureBookingCheckout() {
     if (!bookingCheckout) return;
 
+    $("checkoutCloseReceiptButton").textContent = "My Bookings";
     $("paymentAmount").value = bookingCheckout.amount;
     $("paymentAmount").readOnly = true;
     $("openPaymentModal").textContent = `Pay ${bookingCheckout.title} Advance`;
@@ -1455,7 +1239,7 @@ function configureBookingCheckout() {
         "Advance Payment Details";
     document.querySelector("#customer-information .section-title p:last-child").textContent =
         `Booking #${bookingCheckout.bookingReference} · ${bookingCheckout.title} advance`;
-    $("registerButton").textContent = `Continue to verification · ${bookingCheckout.title}`;
+    $("registerButton").textContent = `Continue to payment · ${bookingCheckout.title}`;
     $("createPaymentButton").textContent = `Pay ${bookingCheckout.title} Advance`;
     document.querySelectorAll('input[name="paymentMethod"][value="CASH"], input[name="paymentMethod"][value="CHEQUE_DD"]')
         .forEach(input => input.closest(".method-card")?.classList.add("hidden"));
@@ -1484,7 +1268,6 @@ function configureBookingCheckout() {
     }
 }
 
-resetVerification();
 showWizardStep(1);
 loadPayments();
 configureBookingCheckout();

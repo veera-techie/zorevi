@@ -9,7 +9,35 @@ import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import apiClient from '../../services/apiClient';
 import ImageWithFallback from '../../components/common/ImageWithFallback';
+import { getGooglePlaceUrl } from '../../services/googlePlacesService';
+import { REAL_FASHION_HUBS } from '../../services/fashionHubsService';
 import './BookingChat.css';
+
+function getBookingGoogleMapsUrl(booking) {
+  const hubKey = booking.hubKey || '';
+  const hub = REAL_FASHION_HUBS.find((item) =>
+    item.id === hubKey || item.googlePlaceId === hubKey
+  );
+  const googlePlaceId = hub?.googlePlaceId
+    || (/^ChI[A-Za-z0-9_-]+$/.test(hubKey) ? hubKey : null);
+  const latitude = booking.location?.lat ?? booking.latitude ?? hub?.lat;
+  const longitude = booking.location?.lng ?? booking.longitude ?? hub?.lng;
+  const venueName = booking.meetingLocation || booking.location?.mallName || hub?.name || '';
+  const address = booking.meetingAddress || booking.location?.address || hub?.address || '';
+
+  if (!googlePlaceId && latitude != null && longitude != null
+    && Number.isFinite(Number(latitude)) && Number.isFinite(Number(longitude))) {
+    const params = new URLSearchParams({ api: '1', query: `${latitude},${longitude}` });
+    return `https://www.google.com/maps/search/?${params.toString()}`;
+  }
+
+  return getGooglePlaceUrl({
+    googlePlaceId,
+    name: venueName,
+    address,
+    locality: hub?.locality || booking.location?.locality,
+  });
+}
 
 export default function BookingChat({ isDesigner = false, role: requestedRole }) {
   const { bookingId } = useParams();
@@ -32,7 +60,14 @@ export default function BookingChat({ isDesigner = false, role: requestedRole })
   const [inputText, setInputText] = useState('');
   const [hasArrived, setHasArrived] = useState(false);
   const [isSupportModalOpen, setIsSupportModalOpen] = useState(false);
-  const messagesEndRef = useRef(null);
+  const messageStreamRef = useRef(null);
+  const shouldScrollToBottomRef = useRef(false);
+
+  useEffect(() => {
+    shouldScrollToBottomRef.current = false;
+    window.scrollTo(0, 0);
+    if (messageStreamRef.current) messageStreamRef.current.scrollTop = 0;
+  }, [bookingId]);
 
   useEffect(() => {
     let active = true;
@@ -67,7 +102,10 @@ export default function BookingChat({ isDesigner = false, role: requestedRole })
   }, [isSessionClosed]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (!shouldScrollToBottomRef.current) return;
+    const stream = messageStreamRef.current;
+    if (stream) stream.scrollTop = stream.scrollHeight;
+    shouldScrollToBottomRef.current = false;
   }, [messages]);
 
   if (!currentBooking) return <div className="zorevi-chat-container"><div role="status" className="zorevi-chat-main">{chatError || 'Select a booking to open its conversation.'}</div></div>;
@@ -77,6 +115,7 @@ export default function BookingChat({ isDesigner = false, role: requestedRole })
     const reference = bookingId || currentBooking.bookingReference || currentBooking.id;
     try {
       const { data } = await apiClient.post(`/bookings/${encodeURIComponent(reference)}/chat/messages`, { message: message.trim() });
+      shouldScrollToBottomRef.current = true;
       setMessages((prev) => [...prev, { id: data.id, senderId: data.senderId, text: data.message, timestamp: data.createdAt, type: 'text' }]);
       setChatError('');
       return true;
@@ -91,19 +130,28 @@ export default function BookingChat({ isDesigner = false, role: requestedRole })
 
   const handleShareMeetingPoint = () => {
     if (isSessionClosed) return;
-    const locMsg = {
-      id: `msg-loc-${Date.now()}`,
-      senderId: user?.id || 'user',
-      senderName: user?.name || 'User',
-      type: 'location',
-      location: {
-        name: currentBooking.location?.mallName || 'Lakeside Fashion Mall',
-        detail: `Meeting Point: ${currentBooking.location?.meetingPoint || 'Ground Floor – Main Atrium'}`,
-        address: currentBooking.location?.address || 'Hyderabad',
-      },
-      timestamp: new Date().toISOString(),
-    };
-    const message = `Meeting point: ${currentBooking.location?.mallName || currentBooking.meetingLocation || 'See booking details'}${currentBooking.location?.meetingPoint ? `, ${currentBooking.location.meetingPoint}` : ''}${currentBooking.location?.address ? `, ${currentBooking.location.address}` : ''}`;
+    const hub = REAL_FASHION_HUBS.find((item) =>
+      item.id === currentBooking.hubKey || item.googlePlaceId === currentBooking.hubKey
+    );
+    const venueName = currentBooking.meetingLocation
+      || currentBooking.location?.mallName
+      || hub?.name;
+    const address = currentBooking.meetingAddress
+      || currentBooking.location?.address
+      || hub?.address;
+    const meetingPoint = currentBooking.meetingPoint
+      || currentBooking.location?.meetingPoint;
+    if (!venueName && !address && !hub) {
+      addToast('This booking does not have a meeting location to share.', 'error');
+      return;
+    }
+
+    const message = [
+      `Meeting location: ${venueName || address}`,
+      address && `Address: ${address}`,
+      meetingPoint && `Meeting point: ${meetingPoint}`,
+      `Google Maps: ${getBookingGoogleMapsUrl(currentBooking)}`,
+    ].filter(Boolean).join('\n');
     void sendMessageText(message);
   };
 
@@ -277,10 +325,15 @@ export default function BookingChat({ isDesigner = false, role: requestedRole })
         )}
 
         {/* Messages Stream */}
-        <div className="zorevi-chat-stream">
+        <div className="zorevi-chat-stream" ref={messageStreamRef}>
           {chatError && <p role="alert" className="zorevi-chat-system-msg"><AlertCircle size={14} />{chatError}</p>}
           {messages.map((msg) => {
             const isMe = msg.senderId === user?.id;
+            const messageText = String(msg.text || '');
+            const mapsLinkMatch = messageText.match(/(?:^|\n)Google Maps: (https:\/\/www\.google\.com\/maps\/\S+)/);
+            const visibleMessageText = mapsLinkMatch
+              ? messageText.slice(0, mapsLinkMatch.index).trim()
+              : messageText;
 
             if (msg.type === 'system') {
               return (
@@ -334,7 +387,17 @@ export default function BookingChat({ isDesigner = false, role: requestedRole })
                 className={`zorevi-chat-msg-row ${isMe ? 'zorevi-chat-msg-row--me' : 'zorevi-chat-msg-row--partner'}`}
               >
                 <div className="zorevi-chat-bubble">
-                  <p>{msg.text}</p>
+                  <p style={{ whiteSpace: 'pre-line' }}>{visibleMessageText}</p>
+                  {mapsLinkMatch && (
+                    <a
+                      className="zorevi-chat-map-link"
+                      href={mapsLinkMatch[1]}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Open exact location in Google Maps
+                    </a>
+                  )}
                   <span className="zorevi-chat-time">
                     {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </span>
@@ -342,7 +405,6 @@ export default function BookingChat({ isDesigner = false, role: requestedRole })
               </div>
             );
           })}
-          <div ref={messagesEndRef} />
         </div>
 
         {/* Closed chat notice or active composer */}

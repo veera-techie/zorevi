@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Calendar, Clock, MapPin, MessageSquare, CheckCircle2, User,
@@ -11,9 +11,17 @@ import ImageWithFallback from '../../../components/common/ImageWithFallback';
 import { normalizeBookingStatusKey } from '../../../utils';
 
 export default function DesignerBookings() {
-  const { bookings, completeBooking, addToast } = useApp();
+  const { bookings, refreshBookings, completeBooking, addToast } = useApp();
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState('upcoming'); // 'upcoming', 'completed', 'cancelled'
+
+  useEffect(() => {
+    let active = true;
+    refreshBookings().catch((error) => {
+      if (active) addToast(error.message || 'Could not refresh your bookings.', 'error');
+    });
+    return () => { active = false; };
+  }, [refreshBookings, addToast]);
 
   const demoDesignerId = user?.id ? null : findMockDesignerByEmail(user?.email)?.id;
   const allBookings = (bookings || []).filter((booking) =>
@@ -140,7 +148,7 @@ export default function DesignerBookings() {
                         border: '1px solid #DDD6FE',
                       }}
                     >
-                      {b.paymentStatus || '30% Advance Paid'}
+                      {b.paymentStatus || 'Unpaid'}
                     </span>
                   </div>
                 </div>
@@ -190,7 +198,7 @@ export default function DesignerBookings() {
 
                 {/* Actions row */}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '10px', paddingTop: '10px', borderTop: '1px solid #F3F4F6' }}>
-                  <Link to={`/customer/bookings/${b.id}/messages`} className="zorevi-btn zorevi-btn--outline zorevi-btn--sm">
+                  <Link to={`/designer/bookings/${b.id}/messages`} className="zorevi-btn zorevi-btn--outline zorevi-btn--sm">
                     <MessageSquare size={14} /> Message Client
                   </Link>
 

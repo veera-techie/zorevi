@@ -35,6 +35,7 @@ public class DesignerApplicationSecurityConfiguration {
 						.requestMatchers("/api/demo/booking-payments/**").authenticated()
 						.requestMatchers("/api/payment-webhooks/**").permitAll()
 						.requestMatchers("/api/availability/**").permitAll()
+						.requestMatchers("/api/public/website-reviews").permitAll()
 						.requestMatchers("/api/admin/catalog/**").hasRole("ADMIN")
 						.requestMatchers("/api/admin/dashboard/**").hasRole("ADMIN")
 						.requestMatchers("/api/designer/catalog/**").hasRole("DESIGNER")
@@ -60,6 +61,7 @@ public class DesignerApplicationSecurityConfiguration {
 		source.registerCorsConfiguration("/api/designer/profile/**", configuration);
 		source.registerCorsConfiguration("/api/designer/catalog/**", configuration);
 		source.registerCorsConfiguration("/api/catalog/**", configuration);
+		source.registerCorsConfiguration("/api/public/website-reviews", configuration);
 		source.registerCorsConfiguration("/api/admin/catalog/**", configuration);
 		source.registerCorsConfiguration("/api/dashboard/**", configuration);
 		source.registerCorsConfiguration("/api/customer/wishlist/**", configuration);

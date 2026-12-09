@@ -46,7 +46,19 @@ const AdminSupportReviews = ({ initialTab }) => {
     apiClient.get('/admin/dashboard/support-tickets').then(({ data }) => {
       if (active && Array.isArray(data)) setTickets(data.map((ticket) => ({ ...ticket, status: ticket.status === 'IN_PROGRESS' ? 'In Progress' : ticket.status.charAt(0) + ticket.status.slice(1).toLowerCase(), priority: ticket.priority === 'NORMAL' ? 'Medium' : ticket.priority })));
     }).catch((error) => { if (active) addToast(error.message || 'Could not load support tickets.', 'error'); });
-    apiClient.get('/admin/dashboard/reviews').then(({ data }) => { if (active && Array.isArray(data)) setReviews(data); })
+    Promise.all([
+      apiClient.get('/admin/dashboard/reviews'),
+      apiClient.get('/admin/dashboard/website-reviews'),
+    ]).then(([designerResponse, websiteResponse]) => {
+      if (!active) return;
+      const designerReviews = Array.isArray(designerResponse.data)
+        ? designerResponse.data.map((review) => ({ ...review, reviewType: 'DESIGNER' }))
+        : [];
+      const websiteReviews = Array.isArray(websiteResponse.data)
+        ? websiteResponse.data.map((review) => ({ ...review, designerName: 'Zorevi Website', reviewType: 'WEBSITE' }))
+        : [];
+      setReviews([...designerReviews, ...websiteReviews].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)));
+    })
       .catch((error) => { if (active) addToast(error.message || 'Could not load review moderation queue.', 'error'); });
     apiClient.get('/admin/dashboard/audit-logs?page=0&size=50').then(({ data }) => {
       if (active && Array.isArray(data?.items)) setAuditLogs(data.items);
@@ -65,8 +77,10 @@ const AdminSupportReviews = ({ initialTab }) => {
 
   const handleModerateReview = async (reviewId, action) => {
     try {
-      const { data } = await apiClient.patch(`/admin/dashboard/reviews/${encodeURIComponent(reviewId)}`, { status: action === 'approved' ? 'PUBLISHED' : 'HIDDEN' });
-      setReviews((prev) => prev.map((r) => r.id === reviewId ? data : r));
+      const review = reviews.find((item) => item.id === reviewId);
+      const path = review?.reviewType === 'WEBSITE' ? 'website-reviews' : 'reviews';
+      const { data } = await apiClient.patch(`/admin/dashboard/${path}/${encodeURIComponent(reviewId)}`, { status: action === 'approved' ? 'PUBLISHED' : 'HIDDEN' });
+      setReviews((prev) => prev.map((r) => r.id === reviewId ? { ...r, ...data } : r));
       addToast(`Review ${reviewId} ${action === 'approved' ? 'published' : 'hidden'}`, 'info');
     } catch (error) { addToast(error.message || 'Could not moderate this review.', 'error'); }
   };
@@ -273,7 +287,7 @@ const AdminSupportReviews = ({ initialTab }) => {
                 <tr>
                   <th>Review ID</th>
                   <th>Customer</th>
-                  <th>Designer</th>
+                  <th>Review Target</th>
                   <th>Rating</th>
                   <th>Review Feedback</th>
                   <th>Status</th>
@@ -285,7 +299,7 @@ const AdminSupportReviews = ({ initialTab }) => {
                   <tr key={rev.id}>
                     <td style={{ fontWeight: 700, fontFamily: 'monospace' }}>{rev.id}</td>
                     <td>{rev.customerName || 'Customer'}</td>
-                    <td style={{ fontWeight: 600 }}>{rev.designerName || 'Designer'}</td>
+                    <td style={{ fontWeight: 600 }}>{rev.reviewType === 'WEBSITE' ? 'Zorevi Website' : rev.designerName || 'Designer'}</td>
                     <td>
                       <span style={{ color: '#f59e0b', fontWeight: 700 }}>
                         {'★'.repeat(rev.rating)} ({rev.rating})

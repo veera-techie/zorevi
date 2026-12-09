@@ -1,36 +1,62 @@
-import { useState, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useMemo, useEffect } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import {
-  Calendar, Clock, MapPin, MessageSquare, CheckCircle2, CreditCard, ArrowRight
+  Calendar, Clock, MapPin, MessageSquare, CheckCircle2, CreditCard, ArrowRight, Star
 } from 'lucide-react';
 import { useApp } from '../../../context/AppContext';
 import { useAuth } from '../../../context/AuthContext';
 import ImageWithFallback from '../../../components/common/ImageWithFallback';
 import Modal from '../../../components/common/Modal';
 import BookingModal from '../../../components/cards/BookingModal';
+import PostPaymentReviewModal from '../../../components/common/PostPaymentReviewModal';
 import {
   formatDate,
   formatDateTime,
   formatTime,
+  formatCurrency,
   getBookingStatusMeta,
   isCustomerBooking,
   normalizeBookingStatusKey,
 } from '../../../utils';
 
 export default function CustomerBookings() {
-  const { bookings, cancelBooking, acceptBookingProposal, addToast } = useApp();
+  const { bookings, refreshBookings, cancelBooking, acceptBookingProposal, addToast } = useApp();
   const { user } = useAuth();
+  const location = useLocation();
+  const paymentReceipt = location.state?.paymentReceipt;
+  const paymentBookingReference = location.state?.paymentBookingReference;
+  const paymentStage = location.state?.paymentStage;
   const [activeTab, setActiveTab] = useState('all'); // all, pending, accepted, confirmed, completed, rejected, cancelled
   const [selectedBookingForCancel, setSelectedBookingForCancel] = useState(null);
   const [cancelReason, setCancelReason] = useState('Change of plans / Schedule conflict');
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
   const [bookingForAdvancePay, setBookingForAdvancePay] = useState(null);
   const [isAdvancePayModalOpen, setIsAdvancePayModalOpen] = useState(false);
+  const [reviewPromptBooking, setReviewPromptBooking] = useState(null);
+  const [promptedReviewReference, setPromptedReviewReference] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    refreshBookings().catch((error) => {
+      if (active) addToast(error.message || 'Could not refresh your bookings.', 'error');
+    });
+    return () => { active = false; };
+  }, [refreshBookings, addToast]);
 
   const customerBookings = useMemo(
     () => (bookings || []).filter((b) => isCustomerBooking(b, user)),
     [bookings, user]
   );
+
+  useEffect(() => {
+    if (!paymentReceipt || paymentStage !== 'BALANCE' || !paymentBookingReference
+      || promptedReviewReference === paymentBookingReference) return;
+    const paidBooking = customerBookings.find((booking) => booking.id === paymentBookingReference);
+    if (paidBooking && normalizeBookingStatusKey(paidBooking.status) === 'completed') {
+      setReviewPromptBooking(paidBooking);
+      setPromptedReviewReference(paymentBookingReference);
+    }
+  }, [customerBookings, paymentBookingReference, paymentReceipt, paymentStage, promptedReviewReference]);
 
   const tabCounts = useMemo(() => ({
     all: customerBookings.length,
@@ -62,9 +88,10 @@ export default function CustomerBookings() {
     setIsCancelModalOpen(true);
   };
 
-  const handleConfirmCancel = () => {
+  const handleConfirmCancel = async () => {
     if (!selectedBookingForCancel) return;
-    cancelBooking(selectedBookingForCancel.id, cancelReason);
+    const result = await cancelBooking(selectedBookingForCancel.id, cancelReason);
+    if (result === null) return;
     setIsCancelModalOpen(false);
     setSelectedBookingForCancel(null);
   };
@@ -75,19 +102,28 @@ export default function CustomerBookings() {
   };
 
   const getPaymentBadge = (status) => {
-    switch (status) {
-      case 'Advance Paid (30%)':
+    const normalizedStatus = String(status || 'Unpaid').trim().toLowerCase().replace(/_/g, ' ');
+    switch (normalizedStatus) {
+      case 'advance paid (30%)':
+      case 'advance paid':
         return { label: '30% Advance Paid', bg: '#D1FAE5', color: '#065F46' };
-      case 'Fully Paid':
-      case 'Successful':
+      case 'fully paid':
+      case 'paid':
+      case 'successful':
         return { label: 'Fully Paid (100%)', bg: '#D1FAE5', color: '#065F46' };
-      case 'Refund Initiated':
-        return { label: 'Refund Initiated', bg: '#EEF2FF', color: '#4338CA' };
-      case 'Cancelled':
+      case 'refund initiated':
+      case 'refund due':
+        return { label: 'Refund Under Review', bg: '#EEF2FF', color: '#4338CA' };
+      case 'refunded':
+        return { label: 'Refunded', bg: '#D1FAE5', color: '#065F46' };
+      case 'partially refunded':
+        return { label: 'Partially Refunded', bg: '#EEF2FF', color: '#4338CA' };
+      case 'cancelled':
         return { label: 'Cancelled', bg: '#F3F4F6', color: '#6B7280' };
-      case 'Awaiting 30% Advance':
-      case 'Awaiting Advance (30%)':
-      case 'Unpaid':
+      case 'awaiting 30% advance':
+      case 'awaiting advance (30%)':
+      case 'unpaid':
+      case 'pending':
         return { label: 'Advance Pending (30%)', bg: '#FEF3C7', color: '#92400E' };
       default:
         return { label: status || 'Unpaid', bg: '#F3F4F6', color: '#6B7280' };
@@ -105,6 +141,25 @@ export default function CustomerBookings() {
           Track booking requests, designer approvals, advance payments, and scheduled styling sessions.
         </p>
       </div>
+
+      {paymentReceipt && (
+        <section
+          role="status"
+          style={{
+            marginBottom: '20px',
+            padding: '16px 20px',
+            border: '1px solid #A7F3D0',
+            borderRadius: '16px',
+            background: '#ECFDF5',
+            color: '#065F46',
+          }}
+        >
+          <strong>{paymentStage === 'BALANCE' ? 'Final balance paid — receipt generated.' : 'Payment successful — receipt generated.'}</strong>
+          <p style={{ margin: '6px 0 0' }}>
+            Booking #{paymentBookingReference} · Receipt {paymentReceipt.receiptNumber} · {formatCurrency(paymentReceipt.amount)}
+          </p>
+        </section>
+      )}
 
       {/* Tabs Row */}
       <div style={{ display: 'flex', gap: '8px', marginBottom: '24px', overflowX: 'auto', paddingBottom: '4px' }}>
@@ -164,9 +219,12 @@ export default function CustomerBookings() {
             const statusKey = normalizeBookingStatusKey(b.status);
             const statusBadge = getBookingStatusMeta(b.status);
             const payBadge = getPaymentBadge(b.paymentStatus);
+            const hasAdvancePayment = Number(b.paidAdvanceAmount || 0) > 0
+              || ['advance paid (30%)', 'fully paid', 'successful'].includes(String(b.paymentStatus || '').toLowerCase());
             const designerFee = Number(b.designerFee || b.amount || 999);
             const advanceFee = Math.round(designerFee * 0.3);
             const remainingFee = designerFee - advanceFee;
+            const balanceDue = Math.max(0, Number(b.remainingAmount || remainingFee) - Number(b.paidBalanceAmount || 0));
             const sessionTime = formatTime(b.time || b.startTime, '11:00 AM');
             const submittedAtText = formatDateTime(b.createdAt || b.submittedAt, '—');
             const venueText = b.meetingLocation || b.mall?.name || b.location?.mallName || 'Lakeside Fashion Mall';
@@ -321,13 +379,14 @@ export default function CustomerBookings() {
                   {[
                     { step: '1. Request Submitted', done: true },
                     { step: '2. Designer Approved', done: statusKey === 'accepted' || statusKey === 'confirmed' || statusKey === 'completed' },
-                    { step: '3. 30% Advance Paid', done: b.paymentStatus === 'Advance Paid (30%)' || b.paymentStatus === 'Fully Paid' || statusKey === 'confirmed' || statusKey === 'completed' },
+                    { step: '3. 30% Advance Paid', done: hasAdvancePayment },
                     { step: '4. Styling Session', done: statusKey === 'completed' },
+                    { step: '5. Balance Paid', done: ['paid', 'fully paid', 'successful'].includes(String(b.paymentStatus || '').toLowerCase()) },
                   ].map((st, idx) => (
                     <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.74rem', color: st.done ? '#059669' : '#9CA3AF', fontWeight: st.done ? '700' : '500', whiteSpace: 'nowrap' }}>
                       {st.done ? <CheckCircle2 size={14} color="#059669" /> : <div style={{ width: 11, height: 11, borderRadius: '50%', background: '#E5E7EB' }} />}
                       <span>{st.step}</span>
-                      {idx < 3 && <span style={{ color: '#D1D5DB', marginLeft: 4 }}>→</span>}
+                      {idx < 4 && <span style={{ color: '#D1D5DB', marginLeft: 4 }}>→</span>}
                     </div>
                   ))}
                 </div>
@@ -344,7 +403,7 @@ export default function CustomerBookings() {
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     {/* If accepted / awaiting payment -> PROMINENT PAY ADVANCE BUTTON */}
-                    {statusKey === 'accepted' && b.paymentStatus !== 'Advance Paid (30%)' && b.paymentStatus !== 'Fully Paid' && (
+                    {statusKey === 'accepted' && !hasAdvancePayment && (
                       <button
                         type="button"
                         className="zorevi-btn zorevi-btn--primary zorevi-btn--sm"
@@ -386,6 +445,20 @@ export default function CustomerBookings() {
                           Cancel Booking
                         </button>
                       </>
+                    )}
+
+                    {statusKey === 'completed' && balanceDue > 0 && (
+                      <Link
+                        to={`/customer/checkout?bookingReference=${encodeURIComponent(b.id)}&stage=BALANCE`}
+                        className="zorevi-btn zorevi-btn--primary zorevi-btn--sm"
+                      >
+                        <CreditCard size={14} /> Pay balance ({formatCurrency(balanceDue)})
+                      </Link>
+                    )}
+                    {statusKey === 'completed' && balanceDue === 0 && (
+                      <Link to={`/customer/reviews?bookingReference=${encodeURIComponent(b.id)}`} className="zorevi-btn zorevi-btn--outline zorevi-btn--sm">
+                        <Star size={14} /> Leave reviews
+                      </Link>
                     )}
                   </div>
                 </div>
@@ -430,9 +503,16 @@ export default function CustomerBookings() {
         <div style={{ padding: '8px 4px 16px' }}>
           <p style={{ fontSize: '0.9rem', color: '#4B5563', margin: '0 0 16px 0' }}>
             Are you sure you want to cancel booking #{selectedBookingForCancel?.id}?
-            {selectedBookingForCancel?.paymentStatus === 'Advance Paid (30%)' && (
-              <strong style={{ display: 'block', color: '#059669', marginTop: 6 }}>
-                Your 30% advance payment will be 100% refunded to your source account.
+            {(Number(selectedBookingForCancel?.paidAdvanceAmount || 0) + Number(selectedBookingForCancel?.paidBalanceAmount || 0) > 0
+              || ['advance paid (30%)', 'fully paid', 'paid'].includes(String(selectedBookingForCancel?.paymentStatus || '').toLowerCase())) && (
+              <strong style={{ display: 'block', color: '#9A3412', marginTop: 6 }}>
+                A refund request for {formatCurrency(
+                  Number(selectedBookingForCancel?.paidAdvanceAmount || 0)
+                  + Number(selectedBookingForCancel?.paidBalanceAmount || 0)
+                  || (String(selectedBookingForCancel?.paymentStatus || '').toLowerCase().includes('advance')
+                    ? Number(selectedBookingForCancel?.advanceAmount || 0)
+                    : Number(selectedBookingForCancel?.designerFee || selectedBookingForCancel?.amount || 0))
+                )} will be sent for admin review. The money is not returned until the refund is approved and recorded as paid.
               </strong>
             )}
           </p>
@@ -468,6 +548,13 @@ export default function CustomerBookings() {
           </div>
         </div>
       </Modal>
+      {reviewPromptBooking && (
+        <PostPaymentReviewModal
+          booking={reviewPromptBooking}
+          isOpen
+          onClose={() => setReviewPromptBooking(null)}
+        />
+      )}
     </div>
   );
 }

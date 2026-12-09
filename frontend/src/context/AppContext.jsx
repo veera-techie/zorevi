@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
 import {
   mockCustomerNotifications,
   mockDesignerNotifications,
@@ -138,17 +138,31 @@ export function AppProvider({ children }) {
   );
   const [adminNotifications, setAdminNotifications] = useState(mockAdminNotifications);
   const [selectedCity, setSelectedCity] = useState('Hyderabad');
+  const bookingRefreshRequestRef = useRef(0);
+
+  const refreshBookings = useCallback(async () => {
+    const requestId = ++bookingRefreshRequestRef.current;
+    const { data } = await apiClient.get('/bookings');
+    if (requestId === bookingRefreshRequestRef.current && Array.isArray(data)) setBookings(data);
+    return data;
+  }, []);
 
   useEffect(() => {
     let active = true;
     if (!isAuthenticated) return undefined;
-    apiClient.get('/bookings').then(({ data }) => {
-      if (active && Array.isArray(data)) setBookings(data);
-    }).catch((error) => {
-      if (active) addToast(error.message || 'Could not load bookings.', 'error');
-    });
-    return () => { active = false; };
-  }, [isAuthenticated, user?.id, addToast]);
+    const loadBookings = () => {
+      refreshBookings().catch((error) => {
+        if (active) addToast(error.message || 'Could not load bookings.', 'error');
+      });
+    };
+    loadBookings();
+    window.addEventListener('focus', loadBookings);
+    return () => {
+      active = false;
+      bookingRefreshRequestRef.current += 1;
+      window.removeEventListener('focus', loadBookings);
+    };
+  }, [isAuthenticated, user?.id, addToast, refreshBookings]);
 
   useEffect(() => {
     let active = true;
@@ -682,6 +696,15 @@ export function AppProvider({ children }) {
       }
       const nowIso = new Date().toISOString();
       const target = bookings.find((b) => b.id === bookingId);
+      const paidAdvance = Number(target?.paidAdvanceAmount || 0);
+      const paidBalance = Number(target?.paidBalanceAmount || 0);
+      const paymentStatus = String(target?.paymentStatus || '').toLowerCase();
+      const hasVerifiedPayment = paidAdvance + paidBalance > 0
+        || ['advance paid (30%)', 'fully paid', 'paid', 'successful'].includes(paymentStatus);
+      const refundAmount = paidAdvance + paidBalance
+        || (paymentStatus.includes('advance')
+          ? Number(target?.advanceAmount || 0)
+          : hasVerifiedPayment ? Number(target?.designerFee || target?.amount || 0) : 0);
       setBookings((prev) =>
         prev.map((b) => {
           if (b.id !== bookingId) return b;
@@ -690,7 +713,7 @@ export function AppProvider({ children }) {
             status: 'Cancelled',
             cancelReason: reason,
             updatedAt: nowIso,
-            paymentStatus: b.paymentStatus === 'Advance Paid (30%)' ? 'Refund Initiated' : 'Cancelled',
+            paymentStatus: refundAmount > 0 ? 'Refund Due' : 'Cancelled',
           };
         })
       );
@@ -707,6 +730,19 @@ export function AppProvider({ children }) {
         link: `/customer/bookings/${bookingId}`,
       };
       setCustomerNotifications((prev) => [custNotif, ...prev]);
+      if (refundAmount > 0) {
+        setCustomerNotifications((prev) => [{
+          id: `notif-refund-${Date.now()}`,
+          type: 'payment',
+          role: 'customer',
+          title: 'Refund Request Submitted',
+          message: `A refund request for ₹${refundAmount.toFixed(2)} for booking #${bookingId} is awaiting admin review.`,
+          timestamp: nowIso,
+          read: false,
+          bookingId,
+          link: `/customer/bookings/${bookingId}`,
+        }, ...prev]);
+      }
 
       addToast(`Booking #${bookingId} cancelled.`, 'info');
     },
@@ -724,14 +760,19 @@ export function AppProvider({ children }) {
       }
       const nowIso = new Date().toISOString();
       const target = bookings.find((b) => b.id === bookingId);
+      const completionFee = Number(target?.designerFee || target?.amount || 999);
+      const completionBalance = Number(target?.remainingAmount || completionFee - Math.round(completionFee * 0.3));
+      const fullyPaid = ['paid', 'fully paid', 'successful'].includes(String(target?.paymentStatus || '').toLowerCase());
+      const balanceDue = fullyPaid ? 0 : Math.max(0, completionBalance - Number(target?.paidBalanceAmount || 0));
       setBookings((prev) =>
         prev.map((b) => {
           if (b.id !== bookingId) return b;
+          const paidBalanceAmount = Number(b.paidBalanceAmount || 0);
           return {
             ...b,
             status: 'Completed',
-            paymentStatus: 'Fully Paid',
-            totalPaid: b.designerFee || b.amount || 999,
+            paymentStatus: b.paymentStatus || 'Unpaid',
+            totalPaid: b.totalPaid || Number(b.paidAdvanceAmount || 0) + paidBalanceAmount,
             updatedAt: nowIso,
             timeline: (b.timeline || []).map((item) => ({ ...item, completed: true, active: false })),
           };
@@ -742,12 +783,16 @@ export function AppProvider({ children }) {
         id: `notif-cust-${Date.now()}`,
         type: 'booking',
         role: 'customer',
-        title: 'Session Completed',
-        message: `Your styling session #${bookingId} with ${target?.designerName || 'your designer'} is marked as completed.`,
+        title: balanceDue > 0 ? 'Session Completed — Balance Due' : 'Session Completed',
+        message: balanceDue > 0
+          ? `Your styling session #${bookingId} with ${target?.designerName || 'your designer'} is complete. Pay the remaining ₹${balanceDue.toFixed(2)} balance to finish your booking payment.`
+          : `Your styling session #${bookingId} with ${target?.designerName || 'your designer'} is marked as completed.`,
         timestamp: nowIso,
         read: false,
         bookingId,
-        link: `/customer/bookings/${bookingId}`,
+        link: balanceDue > 0
+          ? `/customer/checkout?bookingReference=${encodeURIComponent(bookingId)}&stage=BALANCE`
+          : `/customer/bookings/${bookingId}`,
       };
       setCustomerNotifications((prev) => [custNotif, ...prev]);
 
@@ -804,6 +849,7 @@ export function AppProvider({ children }) {
         toggleWishlist,
         isInWishlist,
         bookings,
+        refreshBookings,
         bookingConfirmation,
         clearBookingConfirmation,
         createBookingRequest,

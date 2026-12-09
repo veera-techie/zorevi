@@ -31,6 +31,7 @@ public class DashboardService {
  private final DashboardPreferenceRepository preferences;
  private final WishlistItemRepository wishlist;
  private final BookingReviewRepository reviews;
+ private final WebsiteReviewRepository websiteReviews;
  private final UserNotificationRepository notifications;
  private final BookingRepository bookings;
  private final UserRepository users;
@@ -41,7 +42,12 @@ public class DashboardService {
  private final ObjectMapper json;
  private final AdminActionAuditService audit;
  public DashboardService(DashboardPreferenceRepository preferences,WishlistItemRepository wishlist,BookingReviewRepository reviews,
-   UserNotificationRepository notifications,BookingRepository bookings,UserRepository users,DesignerApplicationRepository applications,BookingService bookingService,BookingPaymentAttemptRepository paymentAttempts,SupportTicketRepository tickets,ObjectMapper json,AdminActionAuditService audit){this.preferences=preferences;this.wishlist=wishlist;this.reviews=reviews;this.notifications=notifications;this.bookings=bookings;this.users=users;this.applications=applications;this.bookingService=bookingService;this.paymentAttempts=paymentAttempts;this.tickets=tickets;this.json=json;this.audit=audit;}
+   WebsiteReviewRepository websiteReviews,UserNotificationRepository notifications,BookingRepository bookings,UserRepository users,
+   DesignerApplicationRepository applications,BookingService bookingService,BookingPaymentAttemptRepository paymentAttempts,
+   SupportTicketRepository tickets,ObjectMapper json,AdminActionAuditService audit){this.preferences=preferences;this.wishlist=wishlist;
+  this.reviews=reviews;this.websiteReviews=websiteReviews;this.notifications=notifications;this.bookings=bookings;this.users=users;
+  this.applications=applications;this.bookingService=bookingService;this.paymentAttempts=paymentAttempts;this.tickets=tickets;
+  this.json=json;this.audit=audit;}
 
  @Transactional(readOnly=true,transactionManager="transactionManager")
  public PreferencesResponse getPreferences(UserEntity user){requireSignedIn(user);return preferences.findById(user.getId()).map(p->new PreferencesResponse(readMap(p.getPreferencesJson()),p.getUpdatedAt())).orElse(new PreferencesResponse(Map.of(),null));}
@@ -64,13 +70,23 @@ public class DashboardService {
  @Transactional(readOnly=true,transactionManager="transactionManager")
  public List<ReviewResponse> designerReviews(UserEntity user){requireRole(user,UserRole.DESIGNER);return reviews.findAllByDesignerIdAndModerationStatusOrderByCreatedAtDesc(user.getId(),"PUBLISHED").stream().map(this::reviewResponse).toList();}
  @Transactional(transactionManager="transactionManager")
- public ReviewResponse addReview(UserEntity user,ReviewRequest request){requireRole(user,UserRole.CUSTOMER);if(request.rating()<1||request.rating()>5)bad("Rating must be between 1 and 5.");String comment=clean(request.comment());if(comment==null||comment.length()>4000)bad("Review text must contain 1 to 4000 characters.");BookingEntity booking=bookings.findByBookingReferenceAndCustomerId(request.bookingReference(),user.getId()).orElseThrow(this::notFound);if(!"COMPLETED".equals(booking.getStatus()))throw new ResponseStatusException(HttpStatus.CONFLICT,"Only completed bookings can be reviewed.");if(reviews.findByBookingId(booking.getId()).isPresent())throw new ResponseStatusException(HttpStatus.CONFLICT,"This booking already has a review.");return reviewResponse(reviews.save(new BookingReviewEntity(booking.getId(),user.getId(),booking.getDesignerId(),request.rating(),comment)));}
+ public ReviewResponse addReview(UserEntity user,ReviewRequest request){requireRole(user,UserRole.CUSTOMER);if(request.rating()<1||request.rating()>5)bad("Rating must be between 1 and 5.");String comment=clean(request.comment());if(comment==null||comment.length()>4000)bad("Review text must contain 1 to 4000 characters.");BookingEntity booking=bookings.findByBookingReferenceAndCustomerId(request.bookingReference(),user.getId()).orElseThrow(this::notFound);requirePaidCompletedBooking(booking);if(reviews.findByBookingId(booking.getId()).isPresent())throw new ResponseStatusException(HttpStatus.CONFLICT,"This booking already has a designer review.");return reviewResponse(reviews.save(new BookingReviewEntity(booking.getId(),user.getId(),booking.getDesignerId(),request.rating(),comment)));}
+ @Transactional(readOnly=true,transactionManager="transactionManager")
+ public List<WebsiteReviewResponse> customerWebsiteReviews(UserEntity user){requireRole(user,UserRole.CUSTOMER);return websiteReviews.findAllByCustomerIdOrderByCreatedAtDesc(user.getId()).stream().map(this::websiteReviewResponse).toList();}
+ @Transactional(readOnly=true,transactionManager="transactionManager")
+ public List<WebsiteReviewResponse> publicWebsiteReviews(){return websiteReviews.findAllByModerationStatusOrderByCreatedAtDesc("PUBLISHED").stream().map(this::websiteReviewResponse).toList();}
+ @Transactional(transactionManager="transactionManager")
+ public WebsiteReviewResponse addWebsiteReview(UserEntity user,WebsiteReviewRequest request){requireRole(user,UserRole.CUSTOMER);if(request.rating()<1||request.rating()>5)bad("Rating must be between 1 and 5.");String comment=clean(request.comment());if(comment==null||comment.length()>4000)bad("Review text must contain 1 to 4000 characters.");BookingEntity booking=bookings.findByBookingReferenceAndCustomerId(request.bookingReference(),user.getId()).orElseThrow(this::notFound);requirePaidCompletedBooking(booking);if(websiteReviews.findByBookingId(booking.getId()).isPresent())throw new ResponseStatusException(HttpStatus.CONFLICT,"This booking already has a website review.");return websiteReviewResponse(websiteReviews.save(new WebsiteReviewEntity(booking.getId(),user.getId(),request.rating(),comment)));}
  @Transactional(transactionManager="transactionManager")
  public ReviewResponse respondToReview(UserEntity user,UUID reviewId,String response){requireRole(user,UserRole.DESIGNER);String text=clean(response);if(text==null||text.length()>2000)bad("Response must contain 1 to 2000 characters.");BookingReviewEntity review=reviews.findByIdAndDesignerId(reviewId,user.getId()).orElseThrow(this::notFound);review.respond(text);return reviewResponse(reviews.save(review));}
  @Transactional(readOnly=true,transactionManager="transactionManager")
  public List<ReviewResponse> adminReviews(UserEntity user){requireRole(user,UserRole.ADMIN);return reviews.findAllByOrderByCreatedAtDesc().stream().map(this::reviewResponse).toList();}
  @Transactional(transactionManager="transactionManager")
  public ReviewResponse moderateReview(UserEntity user,UUID id,String status){requireRole(user,UserRole.ADMIN);String value=clean(status);if(value==null)bad("Review status is required.");String normalized=value.toUpperCase(Locale.ROOT);if(!List.of("PUBLISHED","HIDDEN").contains(normalized))bad("Review status must be PUBLISHED or HIDDEN.");BookingReviewEntity review=reviews.findById(id).orElseThrow(this::notFound);review.moderate(normalized);BookingReviewEntity saved=reviews.save(review);audit.record(user,"REVIEW_MODERATED","REVIEW",id.toString(),Map.of("status",normalized));return reviewResponse(saved);}
+ @Transactional(readOnly=true,transactionManager="transactionManager")
+ public List<WebsiteReviewResponse> adminWebsiteReviews(UserEntity user){requireRole(user,UserRole.ADMIN);return websiteReviews.findAllByOrderByCreatedAtDesc().stream().map(this::websiteReviewResponse).toList();}
+ @Transactional(transactionManager="transactionManager")
+ public WebsiteReviewResponse moderateWebsiteReview(UserEntity user,UUID id,String status){requireRole(user,UserRole.ADMIN);String value=clean(status);if(value==null)bad("Review status is required.");String normalized=value.toUpperCase(Locale.ROOT);if(!List.of("PUBLISHED","HIDDEN").contains(normalized))bad("Review status must be PUBLISHED or HIDDEN.");WebsiteReviewEntity review=websiteReviews.findById(id).orElseThrow(this::notFound);review.moderate(normalized);WebsiteReviewEntity saved=websiteReviews.save(review);audit.record(user,"WEBSITE_REVIEW_MODERATED","WEBSITE_REVIEW",id.toString(),Map.of("status",normalized));return websiteReviewResponse(saved);}
 
  @Transactional(readOnly=true,transactionManager="transactionManager")
  public List<NotificationResponse> listNotifications(UserEntity user){requireSignedIn(user);return notifications.findTop100ByUserIdOrderByCreatedAtDesc(user.getId()).stream().map(this::notificationResponse).toList();}
@@ -80,7 +96,7 @@ public class DashboardService {
  public void markAllNotificationsRead(UserEntity user){requireSignedIn(user);notifications.findAllByUserIdAndReadAtIsNull(user.getId()).forEach(UserNotificationEntity::markRead);}
 
  @Transactional(readOnly=true,transactionManager="transactionManager")
- public AdminOverview adminOverview(UserEntity user){requireRole(user,UserRole.ADMIN);long customerCount=users.countByRolesContaining(UserRole.CUSTOMER);long designerCount=users.countByRolesContaining(UserRole.DESIGNER);long bookingCount=bookings.count();long pending=bookings.countByStatus("PENDING_APPROVAL");long reviewCount=reviews.count();long hidden=reviews.countByModerationStatus("HIDDEN");long unread=notifications.countByReadAtIsNull();long pendingApps=applications.countByStatusIgnoreCase("PENDING_REVIEW");return new AdminOverview(customerCount,designerCount,pendingApps,bookingCount,pending,reviewCount,hidden,unread,bookings.sumVerifiedPaidAmounts());}
+ public AdminOverview adminOverview(UserEntity user){requireRole(user,UserRole.ADMIN);long customerCount=users.countByRolesContaining(UserRole.CUSTOMER);long designerCount=users.countByRolesContaining(UserRole.DESIGNER);long bookingCount=bookings.count();long pending=bookings.countByStatus("PENDING_APPROVAL");long reviewCount=reviews.count()+websiteReviews.count();long hidden=reviews.countByModerationStatus("HIDDEN")+websiteReviews.countByModerationStatus("HIDDEN");long unread=notifications.countByReadAtIsNull();long pendingApps=applications.countByStatusIgnoreCase("PENDING_REVIEW");return new AdminOverview(customerCount,designerCount,pendingApps,bookingCount,pending,reviewCount,hidden,unread,bookings.sumVerifiedPaidAmounts());}
 
  @Transactional(readOnly=true,transactionManager="transactionManager")
  public List<BookingResponse> adminRecentBookings(UserEntity user){requireRole(user,UserRole.ADMIN);return bookings.findAll(org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC,"createdAt")).stream().limit(5).map(bookingService::response).toList();}
@@ -116,6 +132,8 @@ public class DashboardService {
 
  private WishlistResponse wishlistResponse(WishlistItemEntity i){return new WishlistResponse(i.getId(),i.getItemType(),i.getItemId(),readMap(i.getSnapshotJson()),i.getCreatedAt());}
  private ReviewResponse reviewResponse(BookingReviewEntity r){BookingEntity b=bookings.findById(r.getBookingId()).orElse(null);String customer=b==null?"Customer":b.getCustomerName(),designer=b==null?"Designer":b.getDesignerName();return new ReviewResponse(r.getId(),b==null?null:b.getBookingReference(),customer,designer,r.getRating(),r.getComment(),r.getDesignerResponse(),r.getModerationStatus(),r.getCreatedAt());}
+ private WebsiteReviewResponse websiteReviewResponse(WebsiteReviewEntity review){BookingEntity b=bookings.findById(review.getBookingId()).orElse(null);return new WebsiteReviewResponse(review.getId(),b==null?null:b.getBookingReference(),b==null?"Customer":b.getCustomerName(),review.getRating(),review.getComment(),review.getModerationStatus(),review.getCreatedAt());}
+ private void requirePaidCompletedBooking(BookingEntity booking){if(!"COMPLETED".equals(booking.getStatus()))throw new ResponseStatusException(HttpStatus.CONFLICT,"Only completed bookings can be reviewed.");if(!"PAID".equals(booking.getPaymentStatus()))throw new ResponseStatusException(HttpStatus.CONFLICT,"Pay the full booking balance before leaving a review.");}
  private NotificationResponse notificationResponse(UserNotificationEntity n){return new NotificationResponse(n.getId(),n.getType(),n.getTitle(),n.getMessage(),n.getLink(),n.getBookingReference(),n.getReadAt()!=null,n.getCreatedAt());}
  private SupportTicketResponse ticketResponse(SupportTicketEntity t){UserEntity owner=users.findById(t.getUserId()).orElse(null);String role=owner==null?"USER":owner.getRoles().stream().filter(r->r==UserRole.CUSTOMER||r==UserRole.DESIGNER).map(Enum::name).findFirst().orElse("USER");return new SupportTicketResponse(t.getId(),t.getSubject(),t.getCategory(),t.getDescription(),t.getBookingReference(),owner==null?"User":owner.getFullName(),role,t.getPriority(),t.getStatus(),t.getAdminNote(),t.getCreatedAt(),t.getUpdatedAt());}
  private Map<String,Object> readMap(String body){try{return json.readValue(body,new TypeReference<Map<String,Object>>(){});}catch(Exception e){return Map.of();}}

@@ -9,7 +9,7 @@ export default function CustomerCheckout() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { addToast, payAdvancePayment } = useApp();
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const bookingReference = searchParams.get('bookingReference') || '';
   const requestedStage = String(searchParams.get('stage') || 'ADVANCE').toUpperCase();
   const paymentStage = requestedStage === 'BALANCE' ? 'BALANCE' : 'ADVANCE';
@@ -19,6 +19,10 @@ export default function CustomerCheckout() {
   const [error, setError] = useState('');
   const popupRef = useRef(null);
   const attemptIdRef = useRef(null);
+  const paymentConfirmedRef = useRef(false);
+  const balanceDue = booking
+    ? Math.max(0, Number(booking.remainingAmount || booking.balanceAmount || 0) - Number(booking.paidBalanceAmount || 0))
+    : 0;
 
   useEffect(() => {
     let active = true;
@@ -56,15 +60,33 @@ export default function CustomerCheckout() {
       }
       const outcome = rawStatus === 'FAILED' ? 'FAILED' : 'SUCCESS';
       try {
+        if (outcome === 'SUCCESS' && !event.data.receipt?.receiptNumber) {
+          setError('The payment succeeded, but its receipt was not generated.');
+          return;
+        }
         const data = await payAdvancePayment(bookingReference, attemptIdRef.current, outcome);
         if (!data) { setError('The payment result could not be verified by the server.'); return; }
-        if (data.payment?.status === 'SUCCEEDED') navigate(`/customer/payment/success?bookingReference=${encodeURIComponent(bookingReference)}`);
+        if (data.payment?.status === 'SUCCEEDED') {
+          paymentConfirmedRef.current = true;
+          addToast(`Payment confirmed. Receipt ${event.data.receipt.receiptNumber}.`, 'success');
+          navigate('/customer/bookings', {
+            replace: true,
+            state: {
+              paymentBookingReference: bookingReference,
+              paymentReceipt: event.data.receipt,
+              paymentStage,
+            },
+          });
+        }
         else if (outcome === 'FAILED') navigate('/customer/payment/failed');
         else setError('The payment provider result was not verified by the server.');
       } catch (requestError) { setError(requestError.message || 'The payment result could not be verified.'); }
     };
     window.addEventListener('message', onMessage);
-    return () => { window.removeEventListener('message', onMessage); if (popupRef.current && !popupRef.current.closed) popupRef.current.close(); };
+    return () => {
+      window.removeEventListener('message', onMessage);
+      if (!paymentConfirmedRef.current && popupRef.current && !popupRef.current.closed) popupRef.current.close();
+    };
   }, [booking, bookingReference, navigate, user, payAdvancePayment]);
 
   const startPayment = async () => {
@@ -73,6 +95,11 @@ export default function CustomerCheckout() {
     const popup = window.open('about:blank', '_blank');
     if (!popup) { setError('Allow pop-ups to open the secure payment page.'); setProcessing(false); return; }
     try {
+      const sessionUser = await refreshUser();
+      const roles = sessionUser?.roles || (sessionUser?.role ? [sessionUser.role] : []);
+      if (!roles.includes('customer')) {
+        throw new Error('Your current sign-in is not a customer account. Sign in with a customer account to make booking payments.');
+      }
       const { data: attempt } = await apiClient.post(`/bookings/${encodeURIComponent(bookingReference)}/payments`, { stage: paymentStage, paymentMethod: 'PAYFLOW' });
       popupRef.current = popup;
       attemptIdRef.current = attempt.id;
@@ -94,7 +121,7 @@ export default function CustomerCheckout() {
     {booking && <>
       <p>Booking <strong>{booking.bookingReference || bookingReference}</strong></p>
       <p>Status: {booking.status}</p>
-      <p>{paymentStage === 'BALANCE' ? 'Balance due' : 'Advance due'}: <strong>₹{paymentStage === 'BALANCE' ? booking.remainingAmount : booking.advanceAmount}</strong></p>
+      <p>{paymentStage === 'BALANCE' ? 'Balance due' : 'Advance due'}: <strong>₹{paymentStage === 'BALANCE' ? balanceDue : booking.advanceAmount}</strong></p>
       <button className="zorevi-btn zorevi-btn--primary" onClick={startPayment} disabled={processing || loading}>
         {processing ? 'Starting payment…' : 'Continue to secure payment'} <CreditCard size={16} /> <ArrowRight size={16} />
       </button>

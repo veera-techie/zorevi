@@ -29,6 +29,9 @@ public class DashboardController {
  @DeleteMapping("/customer/wishlist/{type}/{itemId}") public void removeWishlist(Authentication a,@PathVariable String type,@PathVariable String itemId){dashboard.removeWishlist(user(a),type,itemId);}
  @GetMapping("/customer/reviews") public List<ReviewResponse> customerReviews(Authentication a){return dashboard.customerReviews(user(a));}
  @PostMapping("/customer/reviews") public ReviewResponse addReview(Authentication a,@Valid @RequestBody ReviewRequest body){return dashboard.addReview(user(a),body);}
+ @GetMapping("/customer/website-reviews") public List<WebsiteReviewResponse> customerWebsiteReviews(Authentication a){return dashboard.customerWebsiteReviews(user(a));}
+ @PostMapping("/customer/website-reviews") public WebsiteReviewResponse addWebsiteReview(Authentication a,@Valid @RequestBody WebsiteReviewRequest body){return dashboard.addWebsiteReview(user(a),body);}
+ @GetMapping("/public/website-reviews") public List<WebsiteReviewResponse> publicWebsiteReviews(){return dashboard.publicWebsiteReviews();}
  @GetMapping("/customer/support-tickets") public List<SupportTicketResponse> customerTickets(Authentication a){return dashboard.customerTickets(user(a));}
  @PostMapping("/customer/support-tickets") public SupportTicketResponse createTicket(Authentication a,@Valid @RequestBody SupportTicketRequest body){return dashboard.createTicket(user(a),body);}
  @GetMapping("/designer/reviews") public List<ReviewResponse> designerReviews(Authentication a){return dashboard.designerReviews(user(a));}
@@ -39,6 +42,8 @@ public class DashboardController {
  @GetMapping("/admin/dashboard/operations") public AdminOperationPage adminOperations(Authentication a,@RequestParam String type,@RequestParam(required=false) String search,@RequestParam(required=false) String status,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="25") int size){return dashboard.adminOperations(user(a),type,search,status,page,size);}
  @GetMapping("/admin/dashboard/reviews") public List<ReviewResponse> adminReviews(Authentication a){return dashboard.adminReviews(user(a));}
  @PatchMapping("/admin/dashboard/reviews/{id}") public ReviewResponse moderate(Authentication a,@PathVariable UUID id,@RequestBody Map<String,String> body){return dashboard.moderateReview(user(a),id,body.get("status"));}
+ @GetMapping("/admin/dashboard/website-reviews") public List<WebsiteReviewResponse> adminWebsiteReviews(Authentication a){return dashboard.adminWebsiteReviews(user(a));}
+ @PatchMapping("/admin/dashboard/website-reviews/{id}") public WebsiteReviewResponse moderateWebsiteReview(Authentication a,@PathVariable UUID id,@RequestBody Map<String,String> body){return dashboard.moderateWebsiteReview(user(a),id,body.get("status"));}
  @GetMapping("/admin/dashboard/support-tickets") public List<SupportTicketResponse> adminTickets(Authentication a){return dashboard.adminTickets(user(a));}
  @PatchMapping("/admin/dashboard/support-tickets/{id}") public SupportTicketResponse updateTicket(Authentication a,@PathVariable UUID id,@RequestBody Map<String,String> body){return dashboard.updateTicket(user(a),id,body.get("status"),body.get("adminNote"));}
 

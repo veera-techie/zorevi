@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { Search, Filter, SlidersHorizontal, MapPin, X, ArrowUpDown, Sparkles } from 'lucide-react';
 import DesignerCard from '../../../components/cards/DesignerCard';
 import BookingModal from '../../../components/cards/BookingModal';
 import { mockMalls } from '../../../services/mockData';
-import apiClient from '../../../services/apiClient';
+import usePublicDesigners from '../../../hooks/usePublicDesigners';
 import { SPECIALIZATIONS, OCCASIONS } from '../../../constants';
 import { useApp } from '../../../context/AppContext';
 import './PublicDesigners.css';
@@ -23,39 +23,7 @@ export default function PublicDesigners({ role = 'public', isCustomerView = fals
   const [searchParams] = useSearchParams();
   const initialSearch = searchParams.get('search') || '';
   const { selectedCity } = useApp();
-  const [designers, setDesigners] = useState([]);
-  const [loadingDesigners, setLoadingDesigners] = useState(true);
-  const [designerLoadError, setDesignerLoadError] = useState('');
-
-  useEffect(() => {
-    let active = true;
-    setLoadingDesigners(true);
-    apiClient.get(`/catalog/designers?city=${encodeURIComponent(selectedCity)}`).then(({ data }) => {
-      if (!active || !Array.isArray(data)) return;
-      setDesigners(data.map((designer) => ({
-        id: designer.id,
-        designerCode: designer.designerCode,
-        name: designer.name,
-        title: designer.title,
-        city: designer.city,
-        location: designer.city,
-        locality: designer.city,
-        experience: designer.experience,
-        bio: designer.bio || '',
-        specializations: designer.specializations || [],
-        startingPrice: Number(designer.startingPrice || 0),
-        avatar: designer.profileImagePath || '',
-        socialAccounts: designer.socialAccounts || {},
-        rating: 0,
-        reviewCount: 0,
-        isVerified: true,
-      })));
-      setDesignerLoadError('');
-    }).catch((error) => {
-      if (active) setDesignerLoadError(error.message || 'Could not load designers.');
-    }).finally(() => { if (active) setLoadingDesigners(false); });
-    return () => { active = false; };
-  }, [selectedCity]);
+  const { designers, loading: loadingDesigners, error: designerLoadError } = usePublicDesigners(selectedCity);
 
   const [selectedCategoryTab, setSelectedCategoryTab] = useState('all');
   const [searchQuery, setSearchQuery] = useState(initialSearch);
@@ -119,9 +87,10 @@ export default function PublicDesigners({ role = 'public', isCustomerView = fals
         (des.locality || '').toLowerCase().includes(selectedLocation.toLowerCase());
 
       // Budget Tier
-      const startingPrice = des.startingPrice || 499;
+      const startingPrice = des.startingPrice || 0;
       let matchBudget = true;
-      if (budgetTier === 'under500') matchBudget = startingPrice <= 500;
+      if (budgetTier !== 'all' && !startingPrice) matchBudget = false;
+      else if (budgetTier === 'under500') matchBudget = startingPrice <= 500;
       else if (budgetTier === 'under1000') matchBudget = startingPrice <= 1000;
       else if (budgetTier === 'under2000') matchBudget = startingPrice <= 2000;
       else if (budgetTier === 'luxury') matchBudget = startingPrice > 1500;
@@ -130,8 +99,8 @@ export default function PublicDesigners({ role = 'public', isCustomerView = fals
     })
     .sort((a, b) => {
       if (sortBy === 'top-rated') return b.rating - a.rating;
-      if (sortBy === 'price-low') return (a.startingPrice || 499) - (b.startingPrice || 499);
-      if (sortBy === 'price-high') return (b.startingPrice || 499) - (a.startingPrice || 499);
+      if (sortBy === 'price-low') return (a.startingPrice || Infinity) - (b.startingPrice || Infinity);
+      if (sortBy === 'price-high') return (b.startingPrice || -Infinity) - (a.startingPrice || -Infinity);
       if (sortBy === 'experience') return parseInt(b.experience) - parseInt(a.experience);
       return 0;
     });
@@ -267,11 +236,11 @@ export default function PublicDesigners({ role = 'public', isCustomerView = fals
       </div>
 
       {/* Designers Grid */}
-      {filteredDesigners.length > 0 ? (
+      {loadingDesigners && <p role="status">Loading designers…</p>}
+      {designerLoadError && <p role="alert">{designerLoadError}</p>}
+      {!loadingDesigners && filteredDesigners.length > 0 ? (
         <div className="zorevi-designers-grid" style={{ marginTop: '24px' }}>
-          {loadingDesigners && <p role="status">Loading designers…</p>}
-          {designerLoadError && <p role="alert">{designerLoadError}</p>}
-          {!loadingDesigners && !designerLoadError && filteredDesigners.map((designer) => (
+          {filteredDesigners.map((designer) => (
             <DesignerCard
               key={designer.id}
               designer={designer}
@@ -281,7 +250,7 @@ export default function PublicDesigners({ role = 'public', isCustomerView = fals
             />
           ))}
         </div>
-      ) : (
+      ) : !loadingDesigners && !designerLoadError && (
         <div className="zorevi-empty-state">
           <h3>No designers match your active filters</h3>
           <p>Try adjusting your category, city, or search filters.</p>

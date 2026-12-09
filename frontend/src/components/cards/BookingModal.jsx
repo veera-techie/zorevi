@@ -151,7 +151,7 @@ export default function BookingModal({
   preselectedHub = null,
 }) {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const { addToast, createBookingRequest, payAdvancePayment } = useApp();
 
   // Mode: 'form' | 'payment'
@@ -195,6 +195,8 @@ export default function BookingModal({
   const [paymentAttemptId, setPaymentAttemptId] = useState(null);
   const [paymentError, setPaymentError] = useState('');
   const paymentWindowRef = useRef(null);
+  const returnToBookingsRef = useRef(false);
+  const paymentConfirmedRef = useRef(false);
 
   // Sync initial designer or bookingToPay changes
   useEffect(() => {
@@ -218,8 +220,10 @@ export default function BookingModal({
     setPaymentAttemptId(null);
     setPaymentError('');
     setPaymentDone(false);
+    returnToBookingsRef.current = false;
+    paymentConfirmedRef.current = false;
     paymentWindowRef.current = null;
-  }, [initialDesigner, preselectedHub, bookingToPay, initialStep, isOpen, user]);
+  }, [initialDesigner, preselectedHub, bookingToPay, initialStep, isOpen, user?.id]);
 
   // Available services for current occasion
   const availableServices = useMemo(() => {
@@ -274,6 +278,22 @@ export default function BookingModal({
       if (String(message.bookingReference || '') !== String(activeBooking.id || '')) return;
       if (paymentAttemptId && message.paymentAttemptId !== paymentAttemptId) return;
 
+      if (message.type === 'payflow-return-to-bookings') {
+        returnToBookingsRef.current = true;
+        if (paymentConfirmedRef.current) {
+          paymentWindowRef.current = null;
+          onClose();
+          navigate('/customer/bookings', {
+            replace: true,
+            state: {
+              paymentBookingReference: activeBooking.id,
+              paymentReceipt: message.receipt || paymentReceipt,
+            },
+          });
+        }
+        return;
+      }
+
       if (message.type === 'payflow-ready') {
         const phoneDigits = String(user?.phone || activeBooking.customerPhone || '').replace(/\D/g, '');
         const mobileNumber = phoneDigits.slice(-10);
@@ -290,12 +310,25 @@ export default function BookingModal({
 
       if (message.type === 'payflow-payment-result' && message.paymentStatus === 'SUCCESS') {
         if (!paymentAttemptId) { setPaymentError('No server payment attempt is attached to this checkout.'); return; }
+        if (!message.receipt?.receiptNumber) { setPaymentError('The payment succeeded, but its receipt was not generated.'); return; }
         const result = await payAdvancePayment(activeBooking.id, paymentAttemptId, 'SUCCESS');
         if (!result || result.payment?.status !== 'SUCCEEDED') { setPaymentError('The server could not verify the demo payment result.'); return; }
-        setPaymentReceipt(null);
+        paymentConfirmedRef.current = true;
+        setPaymentReceipt(message.receipt);
         setPaymentDone(true);
         setPaymentError('');
-        addToast(`₹${activeAdvance} demo advance recorded in PayFlow.`, 'success');
+        addToast(`₹${activeAdvance} payment confirmed. Receipt ${message.receipt.receiptNumber}.`, 'success');
+        if (returnToBookingsRef.current) {
+          paymentWindowRef.current = null;
+          onClose();
+          navigate('/customer/bookings', {
+            replace: true,
+            state: {
+              paymentBookingReference: activeBooking.id,
+              paymentReceipt: message.receipt,
+            },
+          });
+        }
       } else if (message.type === 'payflow-payment-result' && message.paymentStatus === 'FAILED') {
         if (paymentAttemptId) await payAdvancePayment(activeBooking.id, paymentAttemptId, 'FAILED');
         setPaymentError('The PayFlow demo payment failed. Your booking is still awaiting payment.');
@@ -304,7 +337,7 @@ export default function BookingModal({
 
     window.addEventListener('message', handlePaymentMessage);
     return () => window.removeEventListener('message', handlePaymentMessage);
-  }, [activeBooking, activeAdvance, addToast, payAdvancePayment, paymentPortalOrigin, user, viewMode, paymentAttemptId]);
+  }, [activeBooking, activeAdvance, addToast, navigate, onClose, payAdvancePayment, paymentPortalOrigin, user, viewMode, paymentAttemptId, paymentReceipt]);
 
   // Validate required booking fields
   const validateBookingForm = () => {
@@ -425,7 +458,13 @@ export default function BookingModal({
     }
     paymentWindowRef.current = paymentWindow;
     try {
+      const sessionUser = await refreshUser();
+      const roles = sessionUser?.roles || (sessionUser?.role ? [sessionUser.role] : []);
+      if (!roles.includes('customer')) {
+        throw new Error('Your current sign-in is not a customer account. Sign in with a customer account to make booking payments.');
+      }
       const { data: attempt } = await apiClient.post(`/bookings/${encodeURIComponent(activeBooking.id)}/payments`, { stage: 'ADVANCE' });
+      paymentWindowRef.current = paymentWindow;
       setPaymentAttemptId(attempt.id);
       const checkoutUrl = new URL('/', paymentPortalUrl);
       checkoutUrl.searchParams.set('flow', 'booking');
@@ -997,8 +1036,18 @@ export default function BookingModal({
                 type="button"
                 className="zorevi-btn zorevi-btn--primary"
                 onClick={() => {
+                  if (paymentWindowRef.current && !paymentWindowRef.current.closed) {
+                    paymentWindowRef.current.close();
+                  }
+                  paymentWindowRef.current = null;
                   handleClose();
-                  navigate('/customer/bookings');
+                  navigate('/customer/bookings', {
+                    replace: true,
+                    state: {
+                      paymentBookingReference: activeBooking.id,
+                      paymentReceipt,
+                    },
+                  });
                 }}
               >
                 <span>View in My Bookings</span>

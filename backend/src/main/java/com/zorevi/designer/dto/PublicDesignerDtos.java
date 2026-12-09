@@ -11,7 +11,8 @@ public final class PublicDesignerDtos {
 
     public record PublicDesignerResponse(UUID id, String designerCode, String name, String title,
             String city, String experience, String bio, List<String> specializations,
-            BigDecimal startingPrice, String profileImagePath, Map<String, String> socialAccounts) {}
+            BigDecimal startingPrice, String profileImagePath, Map<String, String> socialAccounts,
+            double averageRating, long reviewCount) {}
     public record PublicServiceResponse(UUID id, String name, String categoryName, String description,
             BigDecimal price, int durationMinutes) {}
     public record PublicReviewResponse(UUID id, String customerName, int rating, String comment,

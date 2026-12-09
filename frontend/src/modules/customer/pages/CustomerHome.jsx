@@ -28,6 +28,8 @@ import { useApp } from '../../../context/AppContext';
 import { useAuth } from '../../../context/AuthContext';
 import { CATEGORIES, PRICE_BASE, PRICE_DURATION_HOURS } from '../../../constants';
 import { mockDesigners } from '../../../services/mockData';
+import usePublicDesigners from '../../../hooks/usePublicDesigners';
+import { mergeWithDemoDesigners } from '../../../services/publicDesignersService';
 import apiClient from '../../../services/apiClient';
 import { isCustomerBooking, normalizeBookingStatusKey } from '../../../utils';
 import './CustomerHome.css';
@@ -113,9 +115,13 @@ export default function CustomerHome() {
   const [isPayModalOpen, setIsPayModalOpen] = useState(false);
   const [displayFashionHubs, setDisplayFashionHubs] = useState([]);
   const timerRef = useRef(null);
+  const { designers: liveDesigners, loading: loadingDesigners, error: designerLoadError } = usePublicDesigners(selectedCity);
 
-  const cityDesigners = mockDesigners.filter((designer) => designer.location === selectedCity);
-  const displayDesigners = cityDesigners.length > 0 ? cityDesigners : mockDesigners;
+  const cityDemoDesigners = mockDesigners.filter((designer) => designer.location === selectedCity);
+  const displayDesigners = mergeWithDemoDesigners(
+    liveDesigners,
+    cityDemoDesigners.length > 0 ? cityDemoDesigners : mockDesigners,
+  );
   const filteredDesigners = displayDesigners
     .filter((designer) => matchesCategory(designer, selectedCategory))
     .slice(0, 4);
@@ -141,7 +147,7 @@ export default function CustomerHome() {
   const isLatestAccepted = latestActiveBooking && normalizeBookingStatusKey(latestActiveBooking.status) === 'accepted';
 
   // Saved designers
-  const savedDesigners = mockDesigners.filter((d) =>
+  const savedDesigners = displayDesigners.filter((d) =>
     wishlist?.some((w) => w.type === 'designer' && w.itemId === d.id)
   );
 
@@ -347,6 +353,9 @@ export default function CustomerHome() {
             <ArrowRight size={17} />
           </Link>
         </div>
+
+        {loadingDesigners && <p role="status">Refreshing designer profiles…</p>}
+        {designerLoadError && <p role="alert">Live designer profiles could not be refreshed. Showing available profiles instead.</p>}
 
         {filteredDesigners.length > 0 ? (
           <div className="customer-home-designers__grid">

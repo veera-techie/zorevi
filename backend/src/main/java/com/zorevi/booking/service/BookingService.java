@@ -5,6 +5,8 @@ import com.zorevi.booking.entity.BookingEntity;
 import com.zorevi.booking.entity.BookingHistoryEntity;
 import com.zorevi.booking.repository.BookingHistoryRepository;
 import com.zorevi.booking.repository.BookingRepository;
+import com.zorevi.admin.entity.BookingRefundEntity;
+import com.zorevi.admin.repository.BookingRefundRepository;
 import com.zorevi.dashboard.entity.UserNotificationEntity;
 import com.zorevi.dashboard.repository.UserNotificationRepository;
 import com.zorevi.designer.entity.DesignerProfileEntity;
@@ -38,12 +40,15 @@ public class BookingService {
     private final DesignerServiceRepository services;
     private final DesignerAvailabilityService availability;
     private final UserNotificationRepository notifications;
+    private final BookingRefundRepository refunds;
 
     public BookingService(BookingRepository bookings, BookingHistoryRepository history, UserRepository users,
             DesignerProfileRepository profiles, DesignerServiceRepository services,
-            DesignerAvailabilityService availability, UserNotificationRepository notifications) {
+            DesignerAvailabilityService availability, UserNotificationRepository notifications,
+            BookingRefundRepository refunds) {
         this.bookings = bookings; this.history = history; this.users = users;
-        this.profiles = profiles; this.services = services; this.availability = availability; this.notifications = notifications;
+        this.profiles = profiles; this.services = services; this.availability = availability;
+        this.notifications = notifications; this.refunds = refunds;
     }
 
     @Transactional(transactionManager = "transactionManager")
@@ -139,13 +144,36 @@ public class BookingService {
     public BookingResponse cancel(UserEntity actor, String ref, CancelRequest request) {
         BookingEntity b = participantBookingForUpdate(actor, ref);
         if (!List.of("PENDING_APPROVAL", "ALTERNATIVE_PROPOSED", "AWAITING_PAYMENT", "CONFIRMED").contains(b.getStatus())) conflict("This booking can no longer be cancelled.");
-        change(b, actor, "CANCELLED", "CANCELLED", clean(request.reason()), null, false); return response(b);
+        String reason = clean(request.reason());
+        change(b, actor, "CANCELLED", "CANCELLED", reason, null, false);
+        BigDecimal paidAmount = b.getPaidAdvanceAmount().add(b.getPaidBalanceAmount());
+        if (paidAmount.signum() > 0) {
+            b.markRefundDue();
+            bookings.save(b);
+            String refundReason = reason == null ? "Booking cancellation" : reason;
+            refunds.save(new BookingRefundEntity(b.getId(), b.getBookingReference(), b.getCustomerId(),
+                    b.getDesignerId(), paidAmount, refundReason, null));
+            notifications.save(new UserNotificationEntity(b.getCustomerId(), "PAYMENT", "Refund request submitted",
+                    "A refund request for ₹" + paidAmount.toPlainString() + " for booking " + b.getBookingReference()
+                            + " is awaiting admin review. The refund is not complete until it is marked paid.",
+                    "/customer/bookings/" + b.getBookingReference(), b.getBookingReference()));
+        }
+        return response(b);
     }
 
     @Transactional(transactionManager = "transactionManager")
     public BookingResponse complete(UserEntity actor, String ref) {
         requireRole(actor, UserRole.DESIGNER); BookingEntity b = designerBookingForUpdate(actor, ref); requireStatus(b, "CONFIRMED");
-        change(b, actor, "COMPLETED", "COMPLETED", null, null, false); return response(b);
+        change(b, actor, "COMPLETED", "COMPLETED", null, null, false);
+        BigDecimal balanceDue = b.getBalanceAmount().subtract(b.getPaidBalanceAmount()).max(BigDecimal.ZERO);
+        if (balanceDue.signum() > 0) {
+            notifications.save(new UserNotificationEntity(b.getCustomerId(), "PAYMENT", "Session completed — balance due",
+                    "Your session is complete. Pay the remaining balance of ₹" + balanceDue.toPlainString()
+                            + " for booking " + b.getBookingReference() + ".",
+                    "/customer/checkout?bookingReference=" + b.getBookingReference() + "&stage=BALANCE",
+                    b.getBookingReference()));
+        }
+        return response(b);
     }
 
     private void change(BookingEntity b, UserEntity actor, String action, String next, String reason, String note, boolean reserved) {

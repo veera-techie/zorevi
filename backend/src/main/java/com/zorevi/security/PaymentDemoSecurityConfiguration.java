@@ -47,6 +47,7 @@ public class PaymentDemoSecurityConfiguration {
 						.requestMatchers("/api/demo/booking-payments/**").authenticated()
 						.requestMatchers("/api/payment-webhooks/**").permitAll()
 						.requestMatchers("/api/availability/**").permitAll()
+						.requestMatchers("/api/public/website-reviews").permitAll()
 						.requestMatchers("/api/admin/catalog/**").hasRole("ADMIN")
 						.requestMatchers("/api/designer/catalog/**").hasRole("DESIGNER")
                         .requestMatchers("/api/customer/profile/**").hasRole("CUSTOMER")

@@ -186,15 +186,11 @@
 		    </div>
 		    <div class="wizard-progress-line"></div>
 		    <div class="wizard-progress-step" data-progress-step="2">
-		        <span>2</span><small>Verification</small>
+		        <span>2</span><small>Checkout</small>
 		    </div>
 		    <div class="wizard-progress-line"></div>
 		    <div class="wizard-progress-step" data-progress-step="3">
-		        <span>3</span><small>Checkout</small>
-		    </div>
-		    <div class="wizard-progress-line"></div>
-		    <div class="wizard-progress-step" data-progress-step="4">
-		        <span>4</span><small>Receipt</small>
+		        <span>3</span><small>Receipt</small>
 		    </div>
 		</div>
 
@@ -252,77 +248,12 @@
             </div>
         </div>
 
-        <!-- STEP 2: Email and SMS verification -->
+        <!-- STEP 2: Checkout -->
         <div class="wizard-step" data-wizard-step="2">
-            <div id="verification-section">
-                <div class="section-title">
-                    <div>
-                        <p class="eyebrow">STEP 2 OF 3</p>
-                        <h2>Customer Verification</h2>
-                        <p>Verify both email and mobile number.</p>
-                    </div>
-                </div>
-
-                <div class="verification-grid">
-                    <article class="verification-card">
-                        <h3>Email verification</h3>
-                        <p>Send an email OTP to the registered address.</p>
-
-                        <button type="button" id="sendEmailOtpButton"
-                                class="btn btn-secondary">
-                            Send email OTP
-                        </button>
-
-                        <div class="otp-row">
-                            <input id="emailOtp" inputmode="numeric"
-                                   autocomplete="one-time-code"
-                                   placeholder="Enter email OTP">
-                            <button type="button" id="verifyEmailOtpButton"
-                                    class="btn btn-primary" disabled>
-                                Verify
-                            </button>
-                        </div>
-
-                        <p id="emailOtpMessage" class="message"
-                           role="status"></p>
-                    </article>
-
-                    <article class="verification-card">
-                        <h3>SMS verification</h3>
-                        <p>Send an SMS OTP to the registered mobile number.</p>
-
-                        <button type="button" id="sendSmsOtpButton"
-                                class="btn btn-secondary">
-                            Send SMS OTP
-                        </button>
-
-                        <div class="otp-row">
-                            <input id="smsOtp" inputmode="numeric"
-                                   autocomplete="one-time-code"
-                                   placeholder="Enter SMS OTP">
-                            <button type="button" id="verifySmsOtpButton"
-                                    class="btn btn-primary" disabled>
-                                Verify
-                            </button>
-                        </div>
-
-                        <p id="smsOtpMessage" class="message"
-                           role="status"></p>
-                    </article>
-                </div>
-
-                <div id="verificationStatus" class="notice" role="status">
-                    Register a customer before starting verification.
-                </div>
-            </div>
-        </div>
-
-        <!-- STEP 3: Checkout -->
-        <div class="wizard-step" data-wizard-step="3">
             <div id="checkout-section">
                 <div class="section-title">
                     <div>
-                        <p class="eyebrow">STEP 3 OF 3</p>
+                        <p class="eyebrow">STEP 2 OF 3</p>
                         <h2>Checkout &amp; Payment</h2>
                         <p>Choose a payment method to continue.</p>
                     </div>
@@ -450,11 +381,11 @@
             </div>
         </div>
 
-		<!-- STEP 4: Payment Receipt -->
-		<div class="wizard-step" data-wizard-step="4">
+		<!-- STEP 3: Payment Receipt -->
+		<div class="wizard-step" data-wizard-step="3">
 		    <div class="section-title">
 		        <div>
-		            <p class="eyebrow">STEP 4 OF 4</p>
+		            <p class="eyebrow">STEP 3 OF 3</p>
 		            <h2>Payment Receipt</h2>
 		            <p>Your demo payment was successful. Your receipt is ready.</p>
 		        </div>
@@ -486,7 +417,7 @@
 
             <button type="button" id="wizardNextButton"
                     class="btn btn-primary">
-                Continue to verification →
+                Continue to payment →
             </button>
         </div>
     </section>
