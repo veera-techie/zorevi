@@ -71,11 +71,11 @@ export function AuthProvider({ children }) {
   const confirmPasswordReset = useCallback((email, code, newPassword) =>
     apiClient.post('/auth/password-reset/confirm', { email, code, newPassword }), []);
 
-  const loginWithGoogle = useCallback(async (role = 'customer', options = {}) => {
+  const loginWithGoogle = useCallback(async (role = 'customer') => {
     try {
       const status = await apiClient.get('/auth/google/status');
       if (!status.data.enabled) return { success: false, error: 'Google sign-in is not configured yet. Use email and password.' };
-      const query = new URLSearchParams({ role, termsAccepted: String(options.termsAccepted === true) });
+      const query = new URLSearchParams({ role });
       window.location.assign(`${API_BASE_URL}/auth/oauth/google?${query.toString()}`);
       return { success: true, redirecting: true };
     } catch (error) {

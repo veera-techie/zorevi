@@ -36,7 +36,7 @@ public class GoogleIdentityService {
 
     @Transactional(transactionManager = "transactionManager")
     public UserEntity resolve(String subject, String emailValue, String nameValue, boolean emailVerified,
-                              String requestedRole, boolean termsAccepted) {
+                              String requestedRole) {
         if (subject == null || subject.isBlank() || !emailVerified) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Google must provide a verified email address.");
         }
@@ -48,27 +48,35 @@ public class GoogleIdentityService {
         Instant now = Instant.now();
         UserEntity user = identities.findByProviderAndProviderSubject("google", subject)
                 .flatMap(identity -> users.findById(identity.getUserId())).orElse(null);
+        boolean shouldLinkIdentity = false;
         if (user == null) {
             user = users.findByEmail(email).orElse(null);
-            if (user == null) {
-                if (role != UserRole.CUSTOMER || !termsAccepted) {
-                    throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                            "Create and verify an account, then link your application before using Google for this role.");
-                }
-                String name = nameValue == null || nameValue.isBlank() ? email : nameValue.trim();
-                String username = accounts.uniqueUsername(email, null, UserRole.CUSTOMER);
-                user = users.saveAndFlush(new UserEntity(name, email, username,
-                        passwordEncoder.encode(randomUnusablePassword()), now, UserRole.CUSTOMER));
-                user.verifyEmail(now);
-                customerProfiles.save(new CustomerProfileEntity(user.getId(), now));
-            } else if (!user.isEmailVerified()) {
+            if (user != null) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT,
-                        "Verify the existing account email before linking Google.");
+                        "This email is already registered. Sign in with your existing account.");
             }
+            if (role != UserRole.CUSTOMER) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                        "Create and verify an account, then link your application before using Google for this role.");
+            }
+            String name = nameValue == null || nameValue.isBlank() ? email : nameValue.trim();
+            String username = accounts.uniqueUsername(email, null, UserRole.CUSTOMER);
+            user = users.saveAndFlush(UserEntity.googleCustomer(name, email, username,
+                    passwordEncoder.encode(randomUnusablePassword()), now));
+            user.verifyEmail(now);
+            customerProfiles.save(new CustomerProfileEntity(user.getId(), now));
+            shouldLinkIdentity = true;
+        }
+        if (shouldLinkIdentity) {
             identities.save(new ExternalIdentityEntity(user.getId(), "google", subject, email, now));
         }
-        if (!user.isEnabled() || !user.isEmailVerified() || !user.getRoles().contains(role)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This account is not approved for that sign-in role.");
+        if (!user.isEnabled()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This account is currently disabled.");
+        }
+        if (!user.isEmailVerified()) user.verifyEmail(now);
+        if (!user.getRoles().contains(role)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "This Google account is not approved for the selected sign-in role.");
         }
         user.recordLogin(now);
         return accounts.saveGoogleLogin(user);
