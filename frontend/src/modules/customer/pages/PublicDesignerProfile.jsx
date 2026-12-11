@@ -1,5 +1,5 @@
 import { useState, useEffect, useLayoutEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Star, MapPin, CheckCircle2, Heart, Share2, Award, Sparkles,
   Calendar, Clock, ShieldCheck, ArrowRight, UserCheck, ChevronLeft
@@ -18,6 +18,8 @@ import './PublicDesignerProfile.css';
 export default function PublicDesignerProfile({ role = 'public' }) {
   const { designerId, id } = useParams();
   const currentId = id || designerId;
+  const location = useLocation();
+  const navigate = useNavigate();
   const { isCustomer } = useAuth();
   const { isInWishlist, toggleWishlist, addToast } = useApp();
   const [publicDetail, setPublicDetail] = useState(null);
@@ -76,6 +78,33 @@ export default function PublicDesignerProfile({ role = 'public' }) {
   const [activeTab, setActiveTab] = useState('overview'); // overview, portfolio, services, reviews, availability
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
   const [isAccessDialogOpen, setIsAccessDialogOpen] = useState(false);
+  const intent = new URLSearchParams(location.search).get('intent');
+
+  useEffect(() => {
+    if (!['booking', 'favorite'].includes(intent)) return;
+
+    if (!isCustomer) {
+      setIsAccessDialogOpen(true);
+      return;
+    }
+
+    if (intent === 'favorite') {
+      if (!isInWishlist('designer', designer.id)) {
+        toggleWishlist('designer', designer.id, {
+          name: designer.name,
+          title: designer.title,
+          city: designer.city || designer.location,
+          avatar: designer.avatar,
+        }).then((saved) => {
+          if (saved) addToast(`Saved ${designer.name} to wishlist`, 'info');
+        });
+      }
+    } else {
+      setIsBookingModalOpen(true);
+    }
+
+    navigate(location.pathname, { replace: true });
+  }, [addToast, designer, intent, isCustomer, isInWishlist, location.pathname, navigate, toggleWishlist]);
 
   useLayoutEffect(() => {
     const html = document.documentElement;
@@ -133,12 +162,25 @@ export default function PublicDesignerProfile({ role = 'public' }) {
     setIsBookingModalOpen(true);
   };
 
+  if (role === 'public' && !isCustomer) {
+    return (
+      <main className="discovery-page discovery-empty">
+        <CustomerAccessDialog
+          designer={designer}
+          intent="details"
+          isOpen
+          onClose={() => navigate('/personal-stylists', { replace: true })}
+        />
+      </main>
+    );
+  }
+
   return (
     <div className="zorevi-designer-profile container">
       {/* Back button */}
       <div className="zorevi-profile-back-bar">
-        <Link to={role === 'customer' ? '/customer/designers' : '/'} className="zorevi-profile-back-link">
-          <ChevronLeft size={16} /> Back to Designers
+        <Link to={role === 'customer' ? '/customer/designers' : '/personal-stylists'} className="zorevi-profile-back-link">
+          <ChevronLeft size={16} /> Back to Personal Stylists
         </Link>
       </div>
 
@@ -181,20 +223,19 @@ export default function PublicDesignerProfile({ role = 'public' }) {
             {/* Badges strip */}
             <div className="zorevi-profile-badges-row">
               <span className="zorevi-badge zorevi-badge--verified">
-                <CheckCircle2 size={13} /> Verified Designer
+                <CheckCircle2 size={13} /> Verified Personal Stylist
               </span>
               <span className="zorevi-badge zorevi-badge--top-rated">
                 <Award size={13} /> Top Rated
               </span>
-              <span className="zorevi-badge zorevi-badge--default">
-                <Sparkles size={13} /> Wedding Specialist
-              </span>
-              <span className="zorevi-badge zorevi-badge--default">
-                <Sparkles size={13} /> Custom Designs
-              </span>
+              {(designer.specializations || []).slice(0, 2).map((spec) => (
+                <span key={spec} className="zorevi-badge zorevi-badge--default">
+                  <Sparkles size={13} /> {spec}
+                </span>
+              ))}
             </div>
             <div className="zorevi-profile-social-row">
-              <span>Follow designer</span>
+              <span>Follow stylist</span>
               <SocialProfileLinks accounts={designer.socialAccounts} owner={designer.name} />
             </div>
           </div>

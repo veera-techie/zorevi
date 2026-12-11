@@ -121,7 +121,7 @@ export default function DesignerLogin() {
           type="text"
           autoComplete="username"
           inputMode="text"
-          placeholder="Enter your username or email"
+          placeholder="Username or email"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           error={errors.email}
@@ -133,7 +133,7 @@ export default function DesignerLogin() {
           id="designer-password"
           label="Password"
           autoComplete="current-password"
-          placeholder="Enter your studio password"
+          placeholder="Enter password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           showPassword={showPassword}

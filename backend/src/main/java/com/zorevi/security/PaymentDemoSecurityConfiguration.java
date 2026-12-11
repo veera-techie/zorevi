@@ -32,6 +32,8 @@ public class PaymentDemoSecurityConfiguration {
                         .csrfTokenRequestHandler(csrfRequestHandler)
                         .ignoringRequestMatchers(
                                 "/api/designer-applications/**",
+                                "/api/partner-applications/**",
+                                "/api/public/newsletter",
                                 "/api/customers/**",
                                 "/api/email-otp/**",
                                 "/api/sms-otp/**",
@@ -47,12 +49,13 @@ public class PaymentDemoSecurityConfiguration {
 						.requestMatchers("/api/demo/booking-payments/**").authenticated()
 						.requestMatchers("/api/payment-webhooks/**").permitAll()
 						.requestMatchers("/api/availability/**").permitAll()
-						.requestMatchers("/api/public/website-reviews").permitAll()
-						.requestMatchers("/api/admin/catalog/**").hasRole("ADMIN")
+						.requestMatchers("/api/public/website-reviews", "/api/public/newsletter").permitAll()
+						.requestMatchers("/api/admin/catalog/**", "/api/admin/partners/**").hasRole("ADMIN")
 						.requestMatchers("/api/designer/catalog/**").hasRole("DESIGNER")
                         .requestMatchers("/api/customer/profile/**").hasRole("CUSTOMER")
                         .requestMatchers("/api/designer/profile/**").hasRole("DESIGNER")
                         .requestMatchers("/api/catalog/**").permitAll()
+                        .requestMatchers("/api/partner-applications/**").permitAll()
                         .requestMatchers(
                                 "/",
                                 "/index.html",

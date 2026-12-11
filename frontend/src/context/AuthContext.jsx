@@ -76,6 +76,7 @@ export function AuthProvider({ children }) {
       const status = await apiClient.get('/auth/google/status');
       if (!status.data.enabled) return { success: false, error: 'Google sign-in is not configured yet. Use email and password.' };
       const query = new URLSearchParams({ role, termsAccepted: String(options.termsAccepted === true) });
+      if (options.returnTo) query.set('returnTo', options.returnTo);
       window.location.assign(`${API_BASE_URL}/auth/oauth/google?${query.toString()}`);
       return { success: true, redirecting: true };
     } catch (error) {

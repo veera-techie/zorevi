@@ -85,7 +85,15 @@ public class GoogleOAuthConfiguration {
                 request.getSession().setAttribute("ZOREVI_ACTIVE_ROLE", role.toLowerCase());
                 request.getSession().removeAttribute("ZOREVI_GOOGLE_ROLE");
                 request.getSession().removeAttribute("ZOREVI_GOOGLE_TERMS");
-                response.sendRedirect(frontendBaseUrl + "/auth/oauth/callback");
+                Object returnToValue = request.getSession().getAttribute("ZOREVI_GOOGLE_RETURN_TO");
+                request.getSession().removeAttribute("ZOREVI_GOOGLE_RETURN_TO");
+                String callbackUrl = frontendBaseUrl + "/auth/oauth/callback";
+                if (returnToValue instanceof String returnTo
+                        && returnTo.startsWith("/")
+                        && !returnTo.startsWith("//")) {
+                    callbackUrl += "?returnTo=" + URLEncoder.encode(returnTo, StandardCharsets.UTF_8);
+                }
+                response.sendRedirect(callbackUrl);
             } catch (Exception exception) {
                 request.getSession().invalidate();
                 response.sendRedirect(frontendBaseUrl + "/auth/oauth/callback?error=" +
