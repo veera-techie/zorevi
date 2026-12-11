@@ -107,8 +107,6 @@ public class GoogleOAuthConfiguration {
                 new HttpSessionSecurityContextRepository().saveContext(context, request, response);
                 request.getSession().setAttribute("ZOREVI_ACTIVE_ROLE", role.toLowerCase());
                 request.getSession().removeAttribute("ZOREVI_GOOGLE_ROLE");
-<<<<<<< HEAD
-                request.getSession().removeAttribute("ZOREVI_GOOGLE_TERMS");
                 Object returnToValue = request.getSession().getAttribute("ZOREVI_GOOGLE_RETURN_TO");
                 request.getSession().removeAttribute("ZOREVI_GOOGLE_RETURN_TO");
                 String callbackUrl = frontendBaseUrl + "/auth/oauth/callback";
@@ -118,9 +116,6 @@ public class GoogleOAuthConfiguration {
                     callbackUrl += "?returnTo=" + URLEncoder.encode(returnTo, StandardCharsets.UTF_8);
                 }
                 response.sendRedirect(callbackUrl);
-            } catch (Exception exception) {
-=======
-                response.sendRedirect(frontendBaseUrl + "/auth/oauth/callback");
             } catch (RuntimeException exception) {
                 String errorCode = googleErrorCode(exception);
                 if ("google_signin_failed".equals(errorCode)) {
@@ -130,7 +125,6 @@ public class GoogleOAuthConfiguration {
                 }
                 Object requestedRole = request.getSession().getAttribute("ZOREVI_GOOGLE_ROLE");
                 String role = requestedRole == null ? "customer" : requestedRole.toString().toLowerCase(Locale.ROOT);
->>>>>>> ffceb4bd1739d8b57a66f9b50fba3975681d2616
                 request.getSession().invalidate();
                 redirectToCallback(response, frontendBaseUrl, errorCode, role, null);
             }

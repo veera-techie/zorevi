@@ -6,6 +6,7 @@
 .customer-dashboard-home {
   width: 100%;
   max-width: 1400px;
+  min-width: 0;
   margin: 0 auto;
   padding: 4px 0 40px;
   box-sizing: border-box;
@@ -165,7 +166,7 @@
 
 .customer-home-hero {
   display: grid;
-  grid-template-columns: minmax(0, 48%) minmax(0, 52%);
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr);
   min-height: 340px;
   border-radius: 24px;
   background: #f5f0ff;
@@ -604,18 +605,19 @@
 
 @media (max-width: 1200px) {
   .customer-home-hero {
-    grid-template-columns: 50% 50%;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
   .customer-home-designers__grid,
   .customer-home-malls__grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 900px) {
   .customer-home-hero {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     height: auto;
+    min-height: 0;
     max-height: none;
     padding: 24px 20px;
   }
@@ -631,22 +633,158 @@
   }
   .customer-home-designers__grid,
   .customer-home-malls__grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 600px) {
-  .customer-home-hero h1 {
-    font-size: 1.85rem;
+  .zorevi-layout--customer .zorevi-layout__main {
+    padding: 12px 12px 84px;
   }
+
+  .customer-home-welcome-bar {
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .customer-home-welcome-text h2 {
+    font-size: 1.3rem;
+  }
+
+  .customer-home-welcome-text p {
+    line-height: 1.5;
+  }
+
+  .customer-home-welcome-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .customer-home-welcome-actions > a {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+
+  .customer-home-alert-banner {
+    align-items: stretch;
+    padding: 14px;
+  }
+
+  .alert-content-left {
+    min-width: 0;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .alert-content-left > div:last-child {
+    min-width: 0;
+  }
+
+  .alert-content-left p {
+    overflow-wrap: anywhere;
+  }
+
+  .alert-content-right > :is(a, button) {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .customer-home-hero {
+    gap: 18px;
+    padding: 20px 16px;
+    border-radius: 20px;
+  }
+
+  .customer-home-hero h1 {
+    font-size: clamp(1.65rem, 7vw, 1.95rem);
+  }
+
+  .customer-home-hero__description {
+    margin: 12px 0 18px;
+  }
+
+  .customer-home-hero__actions {
+    align-items: stretch;
+  }
+
+  .customer-home-hero__actions > a {
+    width: 100%;
+  }
+
+  .customer-home-hero__visual {
+    height: 240px;
+    max-height: 240px;
+  }
+
+  .customer-home-hero__image-frame,
+  .customer-home-hero__image {
+    max-height: 240px;
+  }
+
   .customer-home-designers__grid,
   .customer-home-malls__grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
+
   .customer-home-price-card {
-    position: static;
-    margin-top: 12px;
-    max-width: 100%;
+    right: 10px;
+    bottom: 10px;
+    left: 10px;
+    min-width: 0;
+    max-width: none;
+    padding: 8px 10px;
+    background: rgba(59, 7, 100, 0.94);
+  }
+
+  .customer-home-price-card__list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3px 8px;
+  }
+
+  .customer-home-price-card__list li {
+    min-width: 0;
+    font-size: 0.65rem;
+  }
+
+  .customer-home-price-card__list li:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .customer-home-section-heading {
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .customer-home-heading-title {
+    min-width: 0;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .customer-home-heading-title .crown-icon,
+  .customer-home-heading-title > svg {
+    flex: 0 0 auto;
+    margin-top: 2px;
+  }
+
+  .customer-home-heading-title h2 {
+    font-size: 1.1rem;
+    line-height: 1.3;
+  }
+
+  .customer-home-section-heading__view-all {
+    flex: 0 0 auto;
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+
+  .customer-home-designers__empty {
+    padding: 32px 16px;
+  }
+
+  .customer-home-malls {
+    margin-top: 32px;
   }
 }
 
