@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Check,
+  CheckCircle2,
   Crown,
   LayoutGrid,
   Shirt,
@@ -14,16 +15,11 @@ import {
   Scissors,
   Sparkles,
   Building2,
-  Calendar,
-  Clock,
-  AlertCircle,
   CreditCard,
-  ShieldCheck,
-  Search,
+  AlertCircle,
 } from 'lucide-react';
 import DesignerCard from '../../../components/cards/DesignerCard';
 import FashionHubCard from '../../../components/cards/FashionHubCard';
-import BookingModal from '../../../components/cards/BookingModal';
 import HappyCustomersSection from '../../../components/testimonials/HappyCustomersSection';
 import { useApp } from '../../../context/AppContext';
 import { useAuth } from '../../../context/AuthContext';
@@ -33,7 +29,7 @@ import { ensureUniqueStylistImages } from '../../../services/publicDiscoveryData
 import usePublicDesigners from '../../../hooks/usePublicDesigners';
 import { mergeWithDemoDesigners } from '../../../services/publicDesignersService';
 import apiClient from '../../../services/apiClient';
-import { isCustomerBooking, normalizeBookingStatusKey } from '../../../utils';
+import { isCustomerBooking } from '../../../utils';
 import { resolveFashionHubImage } from '../../../utils/fashionHubImage';
 import './CustomerHome.css';
 
@@ -134,13 +130,11 @@ function getCategoryIcon(id) {
 }
 
 export default function CustomerHome() {
-  const { selectedCity, bookings, wishlist, userLocation } = useApp();
+  const { selectedCity, wishlist, userLocation, addToast } = useApp();
   const { user } = useAuth();
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [activeHeroSlide, setActiveHeroSlide] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
-  const [activeBookingForPayment, setActiveBookingForPayment] = useState(null);
-  const [isPayModalOpen, setIsPayModalOpen] = useState(false);
   const [displayFashionHubs, setDisplayFashionHubs] = useState([]);
   const timerRef = useRef(null);
   const { designers: liveDesigners, loading: loadingDesigners, error: designerLoadError } = usePublicDesigners(selectedCity);
@@ -153,6 +147,11 @@ export default function CustomerHome() {
   const filteredDesigners = displayDesigners
     .filter((designer) => matchesCategory(designer, selectedCategory));
 
+  const [priorityBookings, setPriorityBookings] = useState([]);
+  const [priorityBookingsLoaded, setPriorityBookingsLoaded] = useState(false);
+  const roles = user?.roles || (user?.role ? [user.role] : []);
+  const isCustomer = roles.includes('customer');
+
   useEffect(() => {
     let active = true;
     apiClient.get(`/catalog/hubs?city=${encodeURIComponent(selectedCity || '')}`).then(({ data }) => {
@@ -161,17 +160,123 @@ export default function CustomerHome() {
     return () => { active = false; };
   }, [selectedCity]);
 
-  // Logged-in customer's bookings and active requests requiring attention
-  const customerBookings = useMemo(
-    () => (bookings || []).filter((b) => isCustomerBooking(b, user)),
-    [bookings, user]
-  );
-  const pendingOrAwaitingBookings = customerBookings.filter((b) => {
-    const key = normalizeBookingStatusKey(b.status);
-    return key === 'accepted' || key === 'pending' || key === 'alternative';
-  });
-  const latestActiveBooking = pendingOrAwaitingBookings[0] || null;
-  const isLatestAccepted = latestActiveBooking && normalizeBookingStatusKey(latestActiveBooking.status) === 'accepted';
+  useEffect(() => {
+    let active = true;
+    if (!isCustomer) {
+      setPriorityBookings([]);
+      setPriorityBookingsLoaded(false);
+      return undefined;
+    }
+
+    const loadPriorityBookings = () => {
+      apiClient.get('/bookings').then(({ data }) => {
+        if (!Array.isArray(data)) throw new Error('The booking service returned an invalid response.');
+        if (active) setPriorityBookings(data.filter((booking) => isCustomerBooking(booking, user)));
+      }).catch((error) => {
+        if (active) {
+          console.error('Could not load priority booking actions', error);
+          addToast(error.message || 'Could not load your priority booking actions.', 'error');
+        }
+      }).finally(() => {
+        if (active) setPriorityBookingsLoaded(true);
+      });
+    };
+
+    setPriorityBookingsLoaded(false);
+    loadPriorityBookings();
+    window.addEventListener('focus', loadPriorityBookings);
+    return () => {
+      active = false;
+      window.removeEventListener('focus', loadPriorityBookings);
+    };
+  }, [isCustomer, user, addToast]);
+
+  const priorityItems = useMemo(() => {
+    if (!isCustomer || !priorityBookingsLoaded) return [];
+
+    return priorityBookings.flatMap((booking) => {
+      const status = String(booking.status || '').trim().toUpperCase().replace(/[\s-]+/g, '_');
+      const paymentStatus = String(booking.paymentStatus || '').trim().toUpperCase().replace(/[\s-]+/g, '_');
+      const designerName = booking.designerName || 'your personal stylist';
+      const bookingReference = booking.id;
+      const detailsHref = `/customer/bookings/${encodeURIComponent(bookingReference)}`;
+      const advanceDue = Math.max(0, Number(booking.advanceAmount || 0) - Number(booking.paidAdvanceAmount || 0));
+      const balanceDue = Math.max(0, Number(booking.remainingAmount || 0) - Number(booking.paidBalanceAmount || 0));
+      const title = booking.occasion || booking.service || 'Styling booking';
+
+      if (paymentStatus === 'REFUND_DUE') return [];
+      if (status === 'ALTERNATIVE_PROPOSED') {
+        return [{
+          id: `issue-${bookingReference}`,
+          kind: 'issue',
+          icon: AlertCircle,
+          title: 'Review a proposed booking change',
+          description: `${designerName} proposed a different time for ${title}. Review the proposal and accept or cancel it.`,
+          action: 'Review proposal',
+          href: '/customer/bookings',
+          priority: 0,
+          createdAt: booking.updatedAt || booking.createdAt,
+        }];
+      }
+      if (status === 'AWAITING_PAYMENT' && advanceDue > 0) {
+        return [{
+          id: `advance-${bookingReference}`,
+          kind: 'payment',
+          icon: CreditCard,
+          title: 'Booking confirmed — advance payment due',
+          description: `Pay ₹${advanceDue.toLocaleString('en-IN')} for booking #${bookingReference} with ${designerName}.`,
+          action: 'Pay advance',
+          href: `/customer/checkout?bookingReference=${encodeURIComponent(bookingReference)}&stage=ADVANCE`,
+          priority: 1,
+          createdAt: booking.updatedAt || booking.createdAt,
+        }];
+      }
+      if (status === 'COMPLETED' && balanceDue > 0) {
+        return [{
+          id: `balance-${bookingReference}`,
+          kind: 'payment',
+          icon: CreditCard,
+          title: 'Remaining payment due',
+          description: `Pay the outstanding ₹${balanceDue.toLocaleString('en-IN')} for completed booking #${bookingReference}.`,
+          action: 'Pay balance',
+          href: `/customer/checkout?bookingReference=${encodeURIComponent(bookingReference)}&stage=BALANCE`,
+          priority: 2,
+          createdAt: booking.updatedAt || booking.createdAt,
+        }];
+      }
+      if (status === 'PENDING_APPROVAL') {
+        return [{
+          id: `request-${bookingReference}`,
+          kind: 'booking',
+          icon: AlertCircle,
+          title: 'Booking request awaiting review',
+          description: `Your request with ${designerName} for ${title} is awaiting a response.`,
+          action: 'View request',
+          href: detailsHref,
+          priority: 3,
+          createdAt: booking.createdAt,
+        }];
+      }
+      if (status === 'CONFIRMED') {
+        return [{
+          id: `confirmed-${bookingReference}`,
+          kind: 'confirmation',
+          icon: CheckCircle2,
+          title: 'Your booking is confirmed',
+          description: `${title} with ${designerName}${booking.date ? ` on ${booking.date}` : ''}.`,
+          action: 'View booking',
+          href: detailsHref,
+          priority: 4,
+          createdAt: booking.updatedAt || booking.createdAt,
+        }];
+      }
+      return [];
+    }).sort((left, right) => new Date(right.createdAt || 0).getTime() - new Date(left.createdAt || 0).getTime()
+      || left.priority - right.priority)
+      .slice(0, 1);
+  }, [isCustomer, priorityBookings, priorityBookingsLoaded]);
+  const latestPriorityItem = priorityItems[0] || null;
+  const LatestPriorityIcon = latestPriorityItem?.icon;
 
   // Saved personal stylists
   const savedDesigners = displayDesigners.filter((d) =>
@@ -190,76 +295,44 @@ export default function CustomerHome() {
     return () => clearInterval(timerRef.current);
   }, [isPaused]);
 
-  const handleOpenAdvancePay = (booking) => {
-    setActiveBookingForPayment(booking);
-    setIsPayModalOpen(true);
-  };
+  const welcomePanelContent = (
+    <div className="customer-home-welcome-content">
+      <div className="customer-home-welcome-text">
+        <h2>Welcome back, {user?.name?.split(' ')[0] || 'Praveen'}! 👋</h2>
+        <p>Explore personal stylists, shopping malls, and upcoming styling appointments in {selectedCity}.</p>
+      </div>
+      {isCustomer && latestPriorityItem && (
+        <div className={`customer-home-notification customer-home-notification--${latestPriorityItem.kind}`}>
+          <span className="customer-home-notification__icon" aria-hidden="true"><LatestPriorityIcon size={16} /></span>
+          <span className="customer-home-notification__text">
+            <strong>{latestPriorityItem.title}</strong>
+            <span>{latestPriorityItem.description}</span>
+          </span>
+          <span className="customer-home-notification__action">
+            {latestPriorityItem.action} <ArrowRight size={14} />
+          </span>
+        </div>
+      )}
+    </div>
+  );
 
   return (
     <div className="customer-dashboard-home">
       {/* 1. PERSONALIZED WELCOME GREETING */}
-      <div className="customer-home-welcome-bar">
-        <div className="customer-home-welcome-text">
-          <h2>Welcome back, {user?.name?.split(' ')[0] || 'Praveen'}! 👋</h2>
-          <p>Explore personal stylists, shopping malls, and upcoming styling appointments in {selectedCity}.</p>
-        </div>
-        <div className="customer-home-welcome-actions">
-          <Link to="/customer/designers" className="zorevi-btn zorevi-btn--primary zorevi-btn--sm">
-            <Search size={14} /> Find Personal Stylists
-          </Link>
-        </div>
-      </div>
-
-      {/* 2. ACTIVE BOOKING STATUS SNAPSHOT (If any pending or awaiting payment) */}
-      {latestActiveBooking && (
-        <div className={`customer-home-alert-banner ${isLatestAccepted ? 'awaiting' : 'pending'}`}>
-          <div className="alert-content-left">
-            <div className="alert-icon-box">
-              {isLatestAccepted ? (
-                <CreditCard size={22} color="#059669" />
-              ) : (
-                <Clock size={22} color="#D97706" />
-              )}
-            </div>
-            <div>
-              <div className="alert-title-row">
-                <strong>
-                  {isLatestAccepted
-                    ? `Personal Stylist Accepted! 30% Advance Due for Booking #${latestActiveBooking.id}`
-                    : `Request awaiting review from ${latestActiveBooking.designerName}`}
-                </strong>
-                <span className={`alert-badge ${isLatestAccepted ? 'awaiting' : 'pending'}`}>
-                  {latestActiveBooking.status}
-                </span>
-              </div>
-              <p>
-                {isLatestAccepted
-                  ? `${latestActiveBooking.designerName} confirmed availability for ${latestActiveBooking.occasion} (${latestActiveBooking.date} at ${latestActiveBooking.time || latestActiveBooking.startTime}). Pay 30% advance (₹${Math.round((latestActiveBooking.designerFee || 999) * 0.3)}) to confirm.`
-                  : `Your request for ${latestActiveBooking.occasion} is awaiting approval. We will notify you once accepted.`}
-              </p>
-            </div>
-          </div>
-
-          <div className="alert-content-right">
-            {isLatestAccepted ? (
-              <button
-                type="button"
-                className="zorevi-btn zorevi-btn--pay-pulse"
-                onClick={() => handleOpenAdvancePay(latestActiveBooking)}
-              >
-                <span>Pay 30% Advance (₹{Math.round((latestActiveBooking.designerFee || 999) * 0.3)})</span>
-                <ArrowRight size={15} />
-              </button>
-            ) : (
-              <Link to="/customer/bookings" className="zorevi-btn zorevi-btn--outline zorevi-btn--sm">
-                View Status
-              </Link>
-            )}
-          </div>
-        </div>
+      {isCustomer && latestPriorityItem ? (
+        <Link
+          className="customer-home-welcome-bar customer-home-welcome-bar--interactive"
+          to={latestPriorityItem.href}
+          aria-label={`${latestPriorityItem.title}. ${latestPriorityItem.description} ${latestPriorityItem.action}`}
+          title={`${latestPriorityItem.title}. ${latestPriorityItem.description}`}
+        >
+          {welcomePanelContent}
+        </Link>
+      ) : (
+        <div className="customer-home-welcome-bar">{welcomePanelContent}</div>
       )}
 
-      {/* 3. HERO PROMOTIONAL BANNER */}
+      {/* HERO PROMOTIONAL BANNER */}
       <section className="customer-home-hero" aria-labelledby="customer-home-title">
         <div className="customer-home-hero__copy">
           <h1 id="customer-home-title">
@@ -453,18 +526,6 @@ export default function CustomerHome() {
       {/* 8. HAPPY CUSTOMERS EXPERIENCE */}
       <HappyCustomersSection variant="customer" />
 
-      {/* Advance Payment Modal (Triggered when clicking Pay 30% Advance on dashboard banner) */}
-      {isPayModalOpen && activeBookingForPayment && (
-        <BookingModal
-          isOpen={isPayModalOpen}
-          onClose={() => {
-            setIsPayModalOpen(false);
-            setActiveBookingForPayment(null);
-          }}
-          bookingToPay={activeBookingForPayment}
-          initialStep={9}
-        />
-      )}
     </div>
   );
 }
