@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Search, MapPin, Heart, Bell, ChevronDown, LogOut, User, Settings, Menu, Home, Calendar } from 'lucide-react';
+import { Search, MapPin, Heart, Bell, ChevronDown, LogOut, User, Settings, Menu, X, Home, Calendar } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import HeaderLocationSelector from './HeaderLocationSelector';
@@ -72,9 +72,10 @@ export default function DashboardHeader({ onToggleSidebar, profileDrawerOpen = f
             type="button"
             className="zorevi-dash-header__toggle-btn"
             onClick={onToggleSidebar}
-            aria-label="Toggle navigation menu"
+            aria-label={profileDrawerOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={profileDrawerOpen}
           >
-            <Menu size={22} />
+            {profileDrawerOpen ? <X size={22} /> : <Menu size={22} />}
           </button>
         )}
 

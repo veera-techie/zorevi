@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   LifeBuoy,
   Star,
@@ -24,6 +24,7 @@ import './AdminStyles.css';
 
 const AdminSupportReviews = ({ initialTab }) => {
   const location = useLocation();
+  const navigate = useNavigate();
   const { addToast } = useApp();
 
   const getInitialTab = () => {
@@ -36,6 +37,10 @@ const AdminSupportReviews = ({ initialTab }) => {
   };
 
   const [activeTab, setActiveTab] = useState(getInitialTab());
+
+  useEffect(() => {
+    setActiveTab(getInitialTab());
+  }, [initialTab, location.pathname]);
   const [tickets, setTickets] = useState([]);
   const [reviews, setReviews] = useState([]);
   const [auditLogs, setAuditLogs] = useState([]);
@@ -126,7 +131,10 @@ const AdminSupportReviews = ({ initialTab }) => {
           return (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => {
+                const routes = { support: 'support', reviews: 'reviews', reports: 'reports', settings: 'settings' };
+                navigate(`/admin/${routes[tab.id]}`);
+              }}
               style={{
                 display: 'flex',
                 alignItems: 'center',

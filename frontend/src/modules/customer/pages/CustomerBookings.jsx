@@ -29,6 +29,7 @@ export default function CustomerBookings() {
   const [activeTab, setActiveTab] = useState('all'); // all, pending, accepted, confirmed, completed, rejected, cancelled
   const [selectedBookingForCancel, setSelectedBookingForCancel] = useState(null);
   const [cancelReason, setCancelReason] = useState('Change of plans / Schedule conflict');
+  const [refundMethod, setRefundMethod] = useState('WALLET');
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
   const [bookingForAdvancePay, setBookingForAdvancePay] = useState(null);
   const [isAdvancePayModalOpen, setIsAdvancePayModalOpen] = useState(false);
@@ -90,7 +91,7 @@ export default function CustomerBookings() {
 
   const handleConfirmCancel = async () => {
     if (!selectedBookingForCancel) return;
-    const result = await cancelBooking(selectedBookingForCancel.id, cancelReason);
+    const result = await cancelBooking(selectedBookingForCancel.id, cancelReason, refundMethod);
     if (result === null) return;
     setIsCancelModalOpen(false);
     setSelectedBookingForCancel(null);
@@ -531,6 +532,27 @@ export default function CustomerBookings() {
               <option value="Budget considerations">Budget considerations</option>
               <option value="Other reason">Other reason</option>
             </select>
+          </div>
+
+          <div style={{ marginBottom: '20px' }}>
+            <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '700', color: '#374151', marginBottom: 6 }}>
+              Refund Destination
+            </label>
+            <select
+              className="zorevi-select"
+              value={refundMethod}
+              onChange={(e) => setRefundMethod(e.target.value)}
+            >
+              <option value="WALLET">ZorWallet — instant platform credit</option>
+              <option value="BANK">Bank / UPI refund — 5–7 business days</option>
+            </select>
+          </div>
+
+          <div style={{ background: '#FAF5FF', border: '1px solid #EDE9FE', borderRadius: '12px', padding: '12px', marginBottom: '16px', fontSize: '0.78rem', color: '#4B5563', lineHeight: 1.55 }}>
+            <strong style={{ color: '#1E1B4B' }}>Cancellation policy</strong>
+            <div>More than 24 hours: 100% advance refund</div>
+            <div>6–24 hours: 50% advance refund</div>
+            <div>Less than 6 hours or no-show: no refund</div>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '10px' }}>

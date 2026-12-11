@@ -231,7 +231,7 @@ export default function DesignerServices() {
                 {svc.description}
               </p>
 
-              <span style={{ fontSize: '0.75rem', color: '#9CA3AF' }}>Duration: {svc.duration}</span>
+              <span style={{ fontSize: '0.75rem', color: '#9CA3AF' }}>Session Duration: {svc.duration}</span>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '16px', paddingTop: '12px', borderTop: '1px solid #F3F4F6' }}>
@@ -290,7 +290,7 @@ export default function DesignerServices() {
               </div>
 
               <div className="zorevi-auth-field">
-                <label>Duration</label>
+                <label>Session Duration</label>
                 <input
                   type="text"
                   className="zorevi-input"

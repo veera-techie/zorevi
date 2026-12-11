@@ -20,9 +20,17 @@ public final class AdminOperationDtos {
     public record MoneyActionRequest(@NotBlank String action, @Size(max=180) String providerReference) {}
     public record RefundItem(UUID id, String bookingReference, UUID customerId, String customerName, UUID designerId,
             String designerName, BigDecimal amount, String reason, String status, String providerReference,
+            String refundMethod, String policyReason, BigDecimal designerCompensation,
             Instant createdAt, Instant updatedAt) {}
     public record PayoutCreateRequest(@NotBlank String bookingReference, @NotNull @DecimalMin("0.00") BigDecimal commissionAmount) {}
+    public record PayoutDetailsRequest(@NotBlank @Size(max=16) String payoutMethod,
+            @NotBlank @Size(max=160) String accountHolderName,
+            @Size(max=180) String upiId,
+            @Size(max=34) String bankAccountNumber,
+            @Size(max=16) String ifscCode,
+            @Size(max=160) String bankName) {}
     public record PayoutItem(UUID id, String bookingReference, UUID designerId, String designerName, BigDecimal grossAmount,
             BigDecimal commissionAmount, BigDecimal netAmount, String status, String providerReference,
-            Instant createdAt, Instant updatedAt) {}
+            String payoutMethod, String accountHolderName, String upiId, String bankAccountNumber,
+            String ifscCode, String bankName, Instant createdAt, Instant updatedAt) {}
 }

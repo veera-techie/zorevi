@@ -37,7 +37,13 @@ export function parseValidDate(dateInput) {
 export function formatDate(dateStr, fallback = '—') {
   const d = parseValidDate(dateStr);
   if (!d) return fallback;
-  return d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  return d.toLocaleDateString('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
 }
 
 export function formatTime(timeStr, fallback = '—') {
@@ -56,7 +62,15 @@ export function formatTime(timeStr, fallback = '—') {
 export function formatDateTime(dateStr, fallback = '—') {
   const d = parseValidDate(dateStr);
   if (!d) return fallback;
-  return d.toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true });
+  return d.toLocaleString('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  });
 }
 
 export function formatRelativeTime(dateStr, fallback = '—') {

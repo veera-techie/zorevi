@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Users,
   Scissors,
@@ -28,6 +28,7 @@ import './AdminStyles.css';
 
 const AdminOperations = ({ initialTab }) => {
   const location = useLocation();
+  const navigate = useNavigate();
   const { addToast } = useApp();
 
   // Determine initial tab from prop or URL pathname
@@ -38,6 +39,7 @@ const AdminOperations = ({ initialTab }) => {
     if (path.includes('/bookings')) return 'bookings';
     if (path.includes('/payments')) return 'payments';
     if (path.includes('/refunds')) return 'refunds';
+    if (path.includes('/payouts')) return 'payouts';
     return 'customers';
   };
 
@@ -46,6 +48,12 @@ const AdminOperations = ({ initialTab }) => {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [selectedItem, setSelectedItem] = useState(null);
   const [modalType, setModalType] = useState(null); // 'customer', 'designer', 'booking', 'refund'
+
+  useEffect(() => {
+    setActiveTab(getInitialTab());
+    setSearchTerm('');
+    setStatusFilter('ALL');
+  }, [initialTab, location.pathname]);
 
   // Dynamic state for actions
   const [customers, setCustomers] = useState([]);
@@ -174,7 +182,7 @@ const AdminOperations = ({ initialTab }) => {
           { id: 'customers', label: 'Customers', icon: Users, count: customers.length },
           { id: 'designers', label: 'Designers', icon: Scissors, count: designers.length },
           { id: 'bookings', label: 'Bookings', icon: Calendar, count: bookings.length },
-          { id: 'payments', label: 'Payments', icon: CreditCard, count: transactions.length },
+          { id: 'payments', label: 'ZorWallet Payments', icon: CreditCard, count: transactions.length },
           { id: 'refunds', label: 'Refunds', icon: RotateCcw, count: refunds.length },
           { id: 'payouts', label: 'Payouts', icon: CreditCard, count: payouts.length }
         ].map((tab) => {
@@ -184,9 +192,7 @@ const AdminOperations = ({ initialTab }) => {
             <button
               key={tab.id}
               onClick={() => {
-                setActiveTab(tab.id);
-                setSearchTerm('');
-                setStatusFilter('ALL');
+                navigate(`/admin/${tab.id}`);
               }}
               style={{
                 display: 'flex',

@@ -2,14 +2,40 @@ import {
   DollarSign, CreditCard, TrendingUp, Download, ArrowUpRight,
   CheckCircle2, Clock, Info, ShieldCheck, Banknote
 } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { useApp } from '../../../context/AppContext';
+import apiClient from '../../../services/apiClient';
+import Modal from '../../../components/common/Modal';
 import { normalizeBookingStatusKey } from '../../../utils';
 
 export default function DesignerEarnings() {
   const { bookings, addToast } = useApp();
+  const [payoutModalOpen,setPayoutModalOpen]=useState(false);
+  const [payoutBooking,setPayoutBooking]=useState('');
+  const [payoutMethod,setPayoutMethod]=useState('UPI');
+  const [accountHolderName,setAccountHolderName]=useState('');
+  const [upiId,setUpiId]=useState('');
+  const [bankAccountNumber,setBankAccountNumber]=useState('');
+  const [ifscCode,setIfscCode]=useState('');
+  const [bankName,setBankName]=useState('');
 
-  const handleRequestPayout = () => {
-    addToast('Payout requests are not supported until a payout provider is connected.', 'info');
+  const handleRequestPayout = async () => {
+    if(!payoutBooking.trim()) { addToast('Select a completed, fully paid booking.', 'error'); return; }
+    if(!accountHolderName.trim()) { addToast('Enter the account holder name.', 'error'); return; }
+    if(payoutMethod==='UPI'&&!upiId.trim()) { addToast('Enter a UPI ID.', 'error'); return; }
+    if(payoutMethod==='BANK'&&(!bankAccountNumber.trim()||!ifscCode.trim())) { addToast('Enter account number and IFSC.', 'error'); return; }
+    try{
+      await apiClient.post(`/bookings/${encodeURIComponent(payoutBooking)}/payout-request`,{
+        payoutMethod,
+        accountHolderName:accountHolderName.trim(),
+        upiId:payoutMethod==='UPI'?upiId.trim():null,
+        bankAccountNumber:payoutMethod==='BANK'?bankAccountNumber.trim():null,
+        ifscCode:payoutMethod==='BANK'?ifscCode.trim().toUpperCase():null,
+        bankName:payoutMethod==='BANK'?bankName.trim():null,
+      });
+      addToast('Payout request submitted to Zorevi admin.','success');
+      setPayoutModalOpen(false);
+    }catch(error){addToast(error.message||'Could not submit payout request.','error');}
   };
 
   const allBookings = bookings || [];
@@ -33,8 +59,8 @@ export default function DesignerEarnings() {
           </p>
         </div>
 
-        <button className="zorevi-btn zorevi-btn--primary" onClick={handleRequestPayout} title="Payouts are not connected yet">
-          <ArrowUpRight size={16} /> Payouts unavailable
+        <button className="zorevi-btn zorevi-btn--primary" onClick={() => setPayoutModalOpen(true)}>
+          <ArrowUpRight size={16} /> Request Payout
         </button>
       </div>
 
@@ -88,7 +114,7 @@ export default function DesignerEarnings() {
         </div>
 
         <div style={{ background: '#FFFFFF', borderRadius: '20px', border: '1px solid #EDE9FE', padding: '20px', boxShadow: '0 4px 16px rgba(124, 58, 237, 0.03)' }}>
-          <span style={{ fontSize: '0.72rem', color: '#6B7280', textTransform: 'uppercase', fontWeight: '700' }}>Verified Payments</span>
+          <span style={{ fontSize: '0.72rem', color: '#6B7280', textTransform: 'uppercase', fontWeight: '700' }}>ZorWallet</span>
           <div style={{ fontSize: '1.65rem', fontWeight: '850', color: '#1E1B4B', margin: '6px 0 2px' }}>₹{verifiedTotal.toLocaleString('en-IN')}</div>
           <span style={{ fontSize: '0.75rem', color: '#10B981', fontWeight: '600' }}>{completedBookings.length} completed sessions · verified payments only</span>
         </div>
@@ -133,6 +159,51 @@ export default function DesignerEarnings() {
           </table>
         </div>
       </div>
+
+      <Modal isOpen={payoutModalOpen} onClose={() => setPayoutModalOpen(false)} title="Request ZorWallet Payout">
+        <div style={{ display:'flex', flexDirection:'column', gap:'14px', minWidth:'320px' }}>
+          <div>
+            <label style={{display:'block',fontSize:'0.82rem',fontWeight:'700',marginBottom:'6px'}}>Completed booking</label>
+            <select className="zorevi-select" value={payoutBooking} onChange={(e)=>setPayoutBooking(e.target.value)}>
+              <option value="">Select a completed, fully paid booking</option>
+              {completedBookings.filter((b)=>b.paymentStatus==='PAID').map((b)=><option key={b.id} value={b.id}>{b.id} — ₹{Number(b.designerFee||0).toLocaleString('en-IN')}</option>)}
+            </select>
+          </div>
+          <div>
+            <label style={{display:'block',fontSize:'0.82rem',fontWeight:'700',marginBottom:'6px'}}>Payout method</label>
+            <select className="zorevi-select" value={payoutMethod} onChange={(e)=>setPayoutMethod(e.target.value)}>
+              <option value="UPI">UPI</option>
+              <option value="BANK">Bank account</option>
+            </select>
+          </div>
+          <label style={{display:'flex',flexDirection:'column',gap:'6px',fontSize:'0.82rem',fontWeight:'700'}}>
+            Account holder name
+            <input className="zorevi-input" value={accountHolderName} onChange={(e)=>setAccountHolderName(e.target.value)} />
+          </label>
+          {payoutMethod==='UPI' ? (
+            <label style={{display:'flex',flexDirection:'column',gap:'6px',fontSize:'0.82rem',fontWeight:'700'}}>
+              UPI ID
+              <input className="zorevi-input" placeholder="name@bank" value={upiId} onChange={(e)=>setUpiId(e.target.value)} />
+            </label>
+          ) : (
+            <>
+              <label style={{display:'flex',flexDirection:'column',gap:'6px',fontSize:'0.82rem',fontWeight:'700'}}>
+                Bank account number
+                <input className="zorevi-input" value={bankAccountNumber} onChange={(e)=>setBankAccountNumber(e.target.value)} />
+              </label>
+              <label style={{display:'flex',flexDirection:'column',gap:'6px',fontSize:'0.82rem',fontWeight:'700'}}>
+                IFSC code
+                <input className="zorevi-input" value={ifscCode} onChange={(e)=>setIfscCode(e.target.value)} />
+              </label>
+              <label style={{display:'flex',flexDirection:'column',gap:'6px',fontSize:'0.82rem',fontWeight:'700'}}>
+                Bank name
+                <input className="zorevi-input" value={bankName} onChange={(e)=>setBankName(e.target.value)} />
+              </label>
+            </>
+          )}
+          <button type="button" className="zorevi-btn zorevi-btn--primary" onClick={handleRequestPayout}>Submit Payout Request</button>
+        </div>
+      </Modal>
     </div>
   );
 }

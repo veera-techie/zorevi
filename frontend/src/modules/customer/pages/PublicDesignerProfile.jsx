@@ -426,7 +426,7 @@ export default function PublicDesignerProfile({ role = 'public' }) {
                   </div>
                   <p>{svc.description}</p>
                   <div className="zorevi-service-full-footer">
-                    <span>Duration: {svc.duration}</span>
+                    <span>Session Duration: {svc.duration}</span>
                     <button
                       className="zorevi-btn zorevi-btn--primary zorevi-btn--sm"
                       onClick={handleBookingClick}
@@ -528,6 +528,7 @@ export default function PublicDesignerProfile({ role = 'public' }) {
           isOpen={isBookingModalOpen}
           onClose={() => setIsBookingModalOpen(false)}
           initialDesigner={designer}
+          initialServices={profileServices}
         />
       )}
     </div>

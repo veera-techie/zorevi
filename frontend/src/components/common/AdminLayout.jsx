@@ -11,8 +11,9 @@ export default function AdminLayout() {
   return (
     <div className="zorevi-layout">
       <DashboardHeader
-        onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
+        onToggleSidebar={() => setSidebarOpen((open) => !open)}
         role="admin"
+        profileDrawerOpen={sidebarOpen}
       />
       <div className="zorevi-layout__body">
         <AdminSidebar

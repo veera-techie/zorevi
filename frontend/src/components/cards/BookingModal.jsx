@@ -146,6 +146,7 @@ export default function BookingModal({
   isOpen,
   onClose,
   initialDesigner = null,
+  initialServices = null,
   bookingToPay = null,
   initialStep = 1,
   preselectedHub = null,
@@ -159,12 +160,27 @@ export default function BookingModal({
 
   // Designer
   const [designer, setDesigner] = useState(initialDesigner || mockDesigners[0]);
+  const normalizeDesignerServices = (services) => (services || []).map((service) => ({
+    id: service.id || service.name,
+    name: service.name,
+    price: Number(service.price ?? service.basePrice ?? 0),
+    time: service.time
+      || (service.durationMinutes ? `${Math.round((Number(service.durationMinutes) / 60) * 10) / 10} Hours` : '')
+      || service.duration
+      || '',
+    desc: service.desc || service.description || '',
+  })).filter((service) => service.name);
+  const [designerServices, setDesignerServices] = useState(() =>
+    normalizeDesignerServices(initialServices || initialDesigner?.services));
 
   // Section 1: Occasion
   const [selectedOccasion, setSelectedOccasion] = useState(OCCASIONS_DATA[0]);
 
   // Section 2: Services (Multi-select)
-  const [selectedServices, setSelectedServices] = useState([BOOKING_SERVICES_BY_OCCASION[OCCASIONS_DATA[0].id][0]]);
+  const [selectedServices, setSelectedServices] = useState(() => {
+    const firstService = normalizeDesignerServices(initialServices || initialDesigner?.services)[0];
+    return firstService ? [firstService] : [];
+  });
 
   // Default category retained for existing booking records.
   const fashionCategory = 'Women';
@@ -203,6 +219,11 @@ export default function BookingModal({
     if (initialDesigner) {
       setDesigner(initialDesigner);
     }
+    const normalizedInitialServices = normalizeDesignerServices(initialServices || initialDesigner?.services);
+    setDesignerServices(normalizedInitialServices);
+    setSelectedServices(normalizedInitialServices.length
+      ? [normalizedInitialServices[0]]
+      : []);
     if (preselectedHub) {
       setSelectedMall(preselectedHub);
       setMeetingType('Mall Styling Session');
@@ -225,18 +246,42 @@ export default function BookingModal({
     paymentWindowRef.current = null;
   }, [initialDesigner, preselectedHub, bookingToPay, initialStep, isOpen, user?.id]);
 
-  // Available services for current occasion
-  const availableServices = useMemo(() => {
-    return BOOKING_SERVICES_BY_OCCASION[selectedOccasion.id];
-  }, [selectedOccasion]);
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const designerId = designer?.id;
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(designerId || '')) {
+      return undefined;
+    }
+    if (initialServices?.length) return undefined;
 
-  // Update selected services when occasion changes if none selected
+    let active = true;
+    apiClient.get(`/catalog/designers/${encodeURIComponent(designerId)}`)
+      .then(({ data }) => {
+        if (!active) return;
+        const services = normalizeDesignerServices(data?.services);
+        setDesignerServices(services);
+        setSelectedServices(services.length ? [services[0]] : []);
+      })
+      .catch(() => {
+        if (active) setDesignerServices([]);
+      });
+    return () => { active = false; };
+  }, [designer?.id, initialServices, isOpen]);
+
+  // Available services belong to the selected designer, independent of occasion.
+  const availableServices = useMemo(() => {
+    if (designerServices.length) return designerServices;
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(designer?.id || '')) {
+      return [];
+    }
+    return designer?.services?.length
+      ? normalizeDesignerServices(designer.services)
+      : (BOOKING_SERVICES_BY_OCCASION[selectedOccasion.id] || []);
+  }, [designer, designerServices, selectedOccasion]);
+
+  // Update occasion only; the selected designer's services remain available.
   const handleSelectOccasion = (occ) => {
     setSelectedOccasion(occ);
-    const servicesForOcc = BOOKING_SERVICES_BY_OCCASION[occ.id];
-    if (servicesForOcc && servicesForOcc.length > 0) {
-      setSelectedServices([servicesForOcc[0]]);
-    }
   };
 
   // Toggle service selection
@@ -414,6 +459,7 @@ export default function BookingModal({
       designer,
       designerFee: calculatedServiceFee,
       occasion: selectedOccasion.label,
+      serviceId: selectedServices.find((service) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(service.id || ''))?.id || null,
       services: selectedServices.map((s) => s.name),
       category: fashionCategory,
       preferences: {
@@ -596,6 +642,9 @@ export default function BookingModal({
                     </div>
                   );
                 })}
+                {availableServices.length === 0 && (
+                  <p className="zorevi-note" role="status">This designer has not added any styling services yet.</p>
+                )}
               </div>
             </div>
 
