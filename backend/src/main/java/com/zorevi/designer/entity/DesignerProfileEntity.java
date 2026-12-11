@@ -117,6 +117,20 @@ public class DesignerProfileEntity {
         this.updatedAt = now;
     }
 
+    public void seedDevelopmentMetadata(String title, String city, String experience, String bio,
+            String skillsJson, String specializationsJson, BigDecimal startingPrice,
+            String profileImagePath, Instant now) {
+        this.title = title;
+        this.city = city;
+        this.experience = experience;
+        this.bio = bio;
+        this.skillsJson = skillsJson;
+        this.specializationsJson = specializationsJson;
+        this.startingPrice = startingPrice;
+        this.profileImagePath = profileImagePath;
+        this.updatedAt = now;
+    }
+
     public UUID getUserId() { return userId; }
     public String getApplicationId() { return applicationId; }
     public String getDisplayName() { return displayName; }

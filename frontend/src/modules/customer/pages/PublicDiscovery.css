@@ -56,6 +56,10 @@
   margin: 22px 0 18px;
 }
 
+.discovery-filters--stylists {
+  grid-template-columns: minmax(220px, 1.8fr) repeat(3, minmax(120px, 0.72fr)) auto;
+}
+
 .discovery-search,
 .discovery-sort {
   min-width: 0;
@@ -203,7 +207,7 @@
 
 .public-designer-card__image {
   object-fit: cover;
-  object-position: center 35%;
+  object-position: center 18%;
   transition: transform 300ms ease;
 }
 
@@ -366,7 +370,7 @@
 
 .public-designer-card__actions {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 
@@ -1265,6 +1269,15 @@
     grid-template-columns: minmax(0, 1fr) 200px;
   }
 
+  .discovery-filters--stylists {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .discovery-filters--stylists .discovery-search,
+  .discovery-filters--stylists .discovery-reset {
+    grid-column: 1 / -1;
+  }
+
   .discovery-reset {
     grid-column: 1 / -1;
     justify-self: start;
@@ -1304,6 +1317,15 @@
 
   .discovery-filters {
     grid-template-columns: 1fr;
+  }
+
+  .discovery-filters--stylists {
+    grid-template-columns: 1fr;
+  }
+
+  .discovery-filters--stylists .discovery-search,
+  .discovery-filters--stylists .discovery-reset {
+    grid-column: auto;
   }
 
   .discovery-reset {
@@ -1437,5 +1459,232 @@
   .public-designer-card:hover,
   .public-mall-card:hover {
     transform: none;
+  }
+}
+
+/* ============================================
+   UPDATED PERSONAL STYLIST CARD DETAILS & OFFER MODAL
+   ============================================ */
+.public-designer-card__image {
+  object-position: center 18%;
+}
+
+.public-designer-card__role {
+  min-height: 0;
+  margin: 4px 0 8px;
+  color: #6b7280;
+  font-size: 0.78rem;
+}
+
+.public-designer-card__rating-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 10px;
+  font-size: 0.8rem;
+  color: #1e1b4b;
+}
+
+.public-designer-card__rating-line span {
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.public-designer-card__detail-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  font-size: 0.76rem;
+  color: #4b5563;
+  line-height: 1.4;
+  margin-bottom: 6px;
+}
+
+.public-designer-card__detail-line strong {
+  color: #1e1b4b;
+  font-weight: 650;
+}
+
+.public-designer-card__pin {
+  color: #7c3aed;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.public-designer-card__session-box {
+  margin-top: auto;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #faf7ff;
+  border: 1px solid #ede9fe;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.public-designer-card__session-price span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.68rem;
+  color: #6b7280;
+  display: block;
+}
+
+.public-designer-card__session-price strong {
+  font-size: 0.96rem;
+  color: #1e1b4b;
+}
+
+.public-designer-card__session-price small {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: #6b7280;
+}
+
+.public-designer-card__avail {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.public-designer-card__avail.is-available {
+  background: #ecfdf5;
+  color: #059669;
+  border: 1px solid #a7f3d0;
+}
+
+.public-designer-card__avail.is-unavailable {
+  background: #f3f4f6;
+  color: #6b7280;
+  border: 1px solid #e5e7eb;
+}
+
+.zorevi-offer-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.zorevi-offer-modal__hero {
+  display: grid;
+  grid-template-columns: 1fr 160px;
+  gap: 16px;
+  align-items: center;
+  padding: 16px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #faf5ff, #f3e8ff);
+  border: 1px solid #e4d4fc;
+}
+
+.zorevi-offer-modal__type {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #7c3aed;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 6px;
+}
+
+.zorevi-offer-modal__copy h3 {
+  margin: 0 0 10px;
+  font-size: 1.2rem;
+  color: #1e1b4b;
+}
+
+.zorevi-offer-modal__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.8rem;
+  color: #4b5563;
+}
+
+.zorevi-offer-modal__meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.zorevi-offer-modal__img {
+  width: 100%;
+  height: 150px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+.zorevi-offer-modal__desc {
+  margin: 0;
+  color: #4b5563;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.zorevi-offer-modal__label {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 8px;
+}
+
+.zorevi-offer-modal__brand-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.zorevi-offer-modal__brand-chips span {
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #faf5ff;
+  border: 1px solid #ede9fe;
+  color: #5b21b6;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.zorevi-offer-modal__coupon-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 1.5px dashed #a855f7;
+  background: #faf5ff;
+}
+
+.zorevi-offer-modal__coupon-box small {
+  display: block;
+  font-size: 0.72rem;
+  color: #6b7280;
+}
+
+.zorevi-offer-modal__coupon-box strong {
+  font-size: 1.1rem;
+  letter-spacing: 0.08em;
+  color: #5b21b6;
+}
+
+.zorevi-offer-modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media (max-width: 560px) {
+  .zorevi-offer-modal__hero {
+    grid-template-columns: 1fr;
   }
 }

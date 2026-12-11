@@ -24,6 +24,7 @@ import {
 import DesignerCard from '../../../components/cards/DesignerCard';
 import FashionHubCard from '../../../components/cards/FashionHubCard';
 import BookingModal from '../../../components/cards/BookingModal';
+import HappyCustomersSection from '../../../components/testimonials/HappyCustomersSection';
 import { useApp } from '../../../context/AppContext';
 import { useAuth } from '../../../context/AuthContext';
 import { CATEGORIES, PRICE_BASE, PRICE_DURATION_HOURS } from '../../../constants';
@@ -93,6 +94,16 @@ function matchesCategory(designer, category) {
   );
 }
 
+function matchesCity(designer, city) {
+  const selectedCityName = String(city || '').split(',')[0].trim().toLowerCase();
+  if (!selectedCityName) return true;
+
+  const locations = [designer.city, typeof designer.location === 'string' ? designer.location : ''];
+  return locations.some((location) => String(location || '')
+    .split(',')
+    .some((part) => part.trim().toLowerCase() === selectedCityName));
+}
+
 function getCategoryIcon(id) {
   switch (id) {
     case 'all':
@@ -134,14 +145,13 @@ export default function CustomerHome() {
   const timerRef = useRef(null);
   const { designers: liveDesigners, loading: loadingDesigners, error: designerLoadError } = usePublicDesigners(selectedCity);
 
-  const cityDemoDesigners = mockDesigners.filter((designer) => designer.location === selectedCity);
+  const cityDemoDesigners = mockDesigners.filter((designer) => matchesCity(designer, selectedCity));
   const displayDesigners = mergeWithDemoDesigners(
-    liveDesigners,
-    cityDemoDesigners.length > 0 ? cityDemoDesigners : mockDesigners,
+    liveDesigners.filter((designer) => matchesCity(designer, selectedCity)),
+    cityDemoDesigners,
   );
   const filteredDesigners = displayDesigners
-    .filter((designer) => matchesCategory(designer, selectedCategory))
-    .slice(0, 4);
+    .filter((designer) => matchesCategory(designer, selectedCategory));
 
   useEffect(() => {
     let active = true;
@@ -439,6 +449,9 @@ export default function CustomerHome() {
           </div>
         </section>
       )}
+
+      {/* 8. HAPPY CUSTOMERS EXPERIENCE */}
+      <HappyCustomersSection variant="customer" />
 
       {/* Advance Payment Modal (Triggered when clicking Pay 30% Advance on dashboard banner) */}
       {isPayModalOpen && activeBookingForPayment && (

@@ -33,6 +33,11 @@ import PublicDesignerDetail from './modules/customer/pages/PublicDesignerDetail'
 import PublicMallDirectory from './modules/customer/pages/PublicMallDirectory';
 import PublicMallDetail from './modules/customer/pages/PublicMallDetail';
 import ForDesignersPage from './modules/customer/pages/ForDesignersPage';
+import PartnersPage from './modules/customer/pages/PartnersPage';
+import OffersPage from './modules/customer/pages/OffersPage';
+import AboutPage from './modules/customer/pages/AboutPage';
+import ContactPage from './modules/customer/pages/ContactPage';
+import BookingsEntryPage from './modules/customer/pages/BookingsEntryPage';
 import LegalPage from './modules/customer/pages/LegalPage';
 import CategoriesPage from './modules/customer/pages/CategoriesPage';
 import HowItWorksPage from './modules/customer/pages/HowItWorksPage';
@@ -66,6 +71,7 @@ import AdminDashboard from './modules/admin/pages/AdminDashboard';
 import AdminVerification from './modules/admin/pages/AdminVerification';
 import AdminOperations from './modules/admin/pages/AdminOperations';
 import AdminMalls from './modules/admin/pages/AdminMalls';
+import AdminPartners from './modules/admin/pages/AdminPartners';
 import AdminServices from './modules/admin/pages/AdminServices';
 import AdminSupportReviews from './modules/admin/pages/AdminSupportReviews';
 
@@ -89,6 +95,8 @@ function App() {
           ======================================================== */}
       <Route element={<PublicLayout />}>
         <Route path="/" element={<LandingPage />} />
+        <Route path="/personal-stylists" element={<PublicDesignerDirectory />} />
+        <Route path="/personal-stylists/:designerId" element={<PublicDesignerProfile role="public" />} />
         <Route path="/explore/designers" element={<PublicDesignerDirectory />} />
         <Route path="/explore/designers/:designerId" element={<PublicDesignerProfile role="public" />} />
         <Route path="/designers/:id" element={<PublicDesignerProfile role="public" />} />
@@ -100,10 +108,17 @@ function App() {
         <Route path="/malls/:id" element={<PublicMallDetail />} />
         <Route path="/categories" element={<CategoriesPage />} />
         <Route path="/how-it-works" element={<HowItWorksPage />} />
+        <Route path="/bookings" element={<BookingsEntryPage />} />
+        <Route path="/offers" element={<OffersPage />} />
+        <Route path="/about" element={<AboutPage />} />
+        <Route path="/contact" element={<ContactPage />} />
+        <Route path="/partners" element={<PartnersPage />} />
+        <Route path="/for-personal-stylists" element={<ForDesignersPage />} />
         <Route path="/for-designers" element={<ForDesignersPage />} />
         <Route path="/help" element={<HelpPage />} />
         <Route path="/terms" element={<LegalPage document="terms" />} />
         <Route path="/privacy" element={<LegalPage document="privacy" />} />
+        <Route path="/cookies" element={<LegalPage document="cookies" />} />
 
       </Route>
 
@@ -183,6 +198,7 @@ function App() {
         <Route path="refunds" element={<AdminOperations initialTab="refunds" />} />
         <Route path="payouts" element={<AdminOperations initialTab="payouts" />} />
         <Route path="malls" element={<AdminMalls />} />
+        <Route path="partners" element={<AdminPartners />} />
         <Route path="services" element={<AdminServices initialTab="services" />} />
         <Route path="categories" element={<AdminServices initialTab="categories" />} />
         <Route path="pricing" element={<AdminServices initialTab="pricing" />} />

@@ -19,6 +19,7 @@ export default function AdminSidebar({ isOpen, onClose }) {
     { label: 'Manage Customers', path: '/admin/customers', icon: Users },
     { label: 'Manage Designers', path: '/admin/designers', icon: UserCheck },
     { label: 'Designer Verification', path: '/admin/verification', icon: ShieldCheck, badge: 12 },
+    { label: 'Partners & Offers', path: '/admin/partners', icon: Building2 },
     { label: 'Manage Malls & Stores', path: '/admin/malls', icon: Building2 },
     { label: 'Manage Services', path: '/admin/services', icon: Scissors },
     { label: 'Manage Categories', path: '/admin/categories', icon: Grid },

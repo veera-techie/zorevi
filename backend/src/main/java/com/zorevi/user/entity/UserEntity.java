@@ -55,7 +55,7 @@ public class UserEntity implements UserDetails {
     @Column(nullable = false)
     private boolean enabled = true;
 
-    @Column(name = "terms_accepted_at", nullable = false)
+    @Column(name = "terms_accepted_at")
     private Instant termsAcceptedAt;
 
     @Column(name = "created_at", nullable = false)
@@ -85,16 +85,26 @@ public class UserEntity implements UserDetails {
     }
 
     public UserEntity(String fullName, String email, String username, String passwordHash, Instant now, UserRole initialRole) {
+        this(fullName, email, username, passwordHash, now, initialRole, now);
+    }
+
+    private UserEntity(String fullName, String email, String username, String passwordHash, Instant now,
+            UserRole initialRole, Instant termsAcceptedAt) {
         this.fullName = fullName;
         this.email = email;
         this.username = username;
         this.passwordHash = passwordHash;
-        this.termsAcceptedAt = now;
+        this.termsAcceptedAt = termsAcceptedAt;
         this.createdAt = now;
         this.updatedAt = now;
         this.roles.add(initialRole);
         if (initialRole == UserRole.CUSTOMER) this.customerCode = newPublicCode("ZCU");
         if (initialRole == UserRole.DESIGNER) this.designerCode = newPublicCode("ZFD");
+    }
+
+    public static UserEntity googleCustomer(String fullName, String email, String username, String passwordHash,
+            Instant now) {
+        return new UserEntity(fullName, email, username, passwordHash, now, UserRole.CUSTOMER, null);
     }
 
     public UUID getId() { return id; }
@@ -104,6 +114,7 @@ public class UserEntity implements UserDetails {
     public String getFullName() { return fullName; }
     public String getEmail() { return email; }
     public boolean isEmailVerified() { return emailVerified; }
+    public boolean hasAcceptedTerms() { return termsAcceptedAt != null; }
     public Set<UserRole> getRoles() { return Set.copyOf(roles); }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getLastLoginAt() { return lastLoginAt; }

@@ -86,11 +86,15 @@ const NotFoundPage = () => {
           <Home size={18} /> Return to Home
         </Link>
         <Link
-          to="/explore/designers"
+          to="/personal-stylists"
           className="zorevi-btn zorevi-btn--outline"
           style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '12px 24px' }}
         >
+<<<<<<< HEAD
           <Compass size={18} /> Explore Personal Stylists
+=======
+          <Compass size={18} /> Personal Stylists
+>>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
         </Link>
       </div>
     </div>

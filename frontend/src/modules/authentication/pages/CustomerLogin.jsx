@@ -4,7 +4,7 @@ import { Mail } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { useApp } from '../../../context/AppContext';
 import apiClient from '../../../services/apiClient';
-import { getSafeReturnTo } from '../../../utils/authNavigation';
+import { getSafeReturnTo, withReturnTo } from '../../../utils/authNavigation';
 import {
   AuthField,
   AuthPasswordField,
@@ -82,7 +82,7 @@ export default function CustomerLogin() {
 
   const handleGoogleLogin = async () => {
     try {
-      const result = await loginWithGoogle('customer');
+      const result = await loginWithGoogle('customer', { returnTo });
       if (result.success && !result.redirecting) {
         addToast('Welcome back to Zorevi! Signed in with Google.', 'success');
         navigate(continuePath);
@@ -117,7 +117,7 @@ export default function CustomerLogin() {
           type="text"
           autoComplete="username"
           inputMode="text"
-          placeholder="Enter your username or email address"
+          placeholder="Username or email"
           value={identifier}
           onChange={(event) => setIdentifier(event.target.value)}
           error={errors.identifier}
@@ -129,7 +129,7 @@ export default function CustomerLogin() {
           id="customer-password"
           label="Password"
           autoComplete="current-password"
-          placeholder="Enter your password"
+          placeholder="Enter password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           showPassword={showPassword}
@@ -167,7 +167,11 @@ export default function CustomerLogin() {
 
       <p className="zorevi-auth-footer-prompt">
         {continueToApply && !applicationId ? 'New designer applicant? ' : 'New to Zorevi? '}
-        <Link to={applicationId ? `/designer/register?applicationId=${encodeURIComponent(applicationId)}` : continueToApply ? '/designer/apply' : '/customer/register'} className="zorevi-auth-link">
+        <Link to={applicationId
+          ? `/designer/register?applicationId=${encodeURIComponent(applicationId)}`
+          : continueToApply
+            ? '/designer/apply'
+            : withReturnTo('/customer/register', returnTo)} className="zorevi-auth-link">
           {applicationId ? 'Create an account for your designer application' : continueToApply ? 'Start your application' : 'Create a customer account'}
         </Link>
       </p>

@@ -27,7 +27,7 @@ public class DesignerApplicationSecurityConfiguration {
 				.addFilterBefore(enabledAccountFilter, org.springframework.security.web.access.intercept.AuthorizationFilter.class)
 				.csrf(csrf -> csrf.csrfTokenRepository(csrfRepository)
 						.csrfTokenRequestHandler(csrfRequestHandler)
-						.ignoringRequestMatchers("/api/designer-applications/**", "/api/payment-webhooks/**"))
+						.ignoringRequestMatchers("/api/designer-applications/**", "/api/partner-applications/**", "/api/public/newsletter", "/api/payment-webhooks/**"))
 				.authorizeHttpRequests(authorize -> authorize
 						.requestMatchers("/api/admin/**").hasRole("ADMIN")
 						.requestMatchers("/api/designer/availability/**").hasRole("DESIGNER")
@@ -35,14 +35,14 @@ public class DesignerApplicationSecurityConfiguration {
 						.requestMatchers("/api/demo/booking-payments/**").authenticated()
 						.requestMatchers("/api/payment-webhooks/**").permitAll()
 						.requestMatchers("/api/availability/**").permitAll()
-						.requestMatchers("/api/public/website-reviews").permitAll()
-						.requestMatchers("/api/admin/catalog/**").hasRole("ADMIN")
+						.requestMatchers("/api/public/website-reviews", "/api/public/newsletter").permitAll()
+						.requestMatchers("/api/admin/catalog/**", "/api/admin/partners/**").hasRole("ADMIN")
 						.requestMatchers("/api/admin/dashboard/**").hasRole("ADMIN")
 						.requestMatchers("/api/designer/catalog/**").hasRole("DESIGNER")
 						.requestMatchers("/api/customer/profile/**").hasRole("CUSTOMER")
 						.requestMatchers("/api/designer/profile/**").hasRole("DESIGNER")
 						.requestMatchers("/api/catalog/**").permitAll()
-						.requestMatchers("/api/designer-applications/**").permitAll()
+						.requestMatchers("/api/designer-applications/**", "/api/partner-applications/**").permitAll()
 						.anyRequest().authenticated())
 				.build();
 	}
@@ -57,12 +57,14 @@ public class DesignerApplicationSecurityConfiguration {
 		configuration.setAllowCredentials(true);
 		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
 		source.registerCorsConfiguration("/api/designer-applications/**", configuration);
+		source.registerCorsConfiguration("/api/partner-applications/**", configuration);
 		source.registerCorsConfiguration("/api/customer/profile/**", configuration);
 		source.registerCorsConfiguration("/api/designer/profile/**", configuration);
 		source.registerCorsConfiguration("/api/designer/catalog/**", configuration);
 		source.registerCorsConfiguration("/api/catalog/**", configuration);
-		source.registerCorsConfiguration("/api/public/website-reviews", configuration);
+		source.registerCorsConfiguration("/api/public/**", configuration);
 		source.registerCorsConfiguration("/api/admin/catalog/**", configuration);
+		source.registerCorsConfiguration("/api/admin/partners/**", configuration);
 		source.registerCorsConfiguration("/api/dashboard/**", configuration);
 		source.registerCorsConfiguration("/api/customer/wishlist/**", configuration);
 		source.registerCorsConfiguration("/api/customer/reviews/**", configuration);
