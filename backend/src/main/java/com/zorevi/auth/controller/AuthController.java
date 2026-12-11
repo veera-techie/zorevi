@@ -59,18 +59,24 @@ public class AuthController {
 
     @GetMapping("/oauth/google")
     public void startGoogle(@RequestParam(defaultValue = "customer") String role,
+<<<<<<< HEAD
                             @RequestParam(defaultValue = "false") boolean termsAccepted,
                             @RequestParam(required = false) String returnTo,
+=======
+>>>>>>> ffceb4bd1739d8b57a66f9b50fba3975681d2616
                             HttpSession session, HttpServletResponse response) throws java.io.IOException {
         if (!googleOAuthEnabled) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Google sign-in is not configured.");
         if (!java.util.Set.of("customer", "designer", "admin").contains(role.toLowerCase(Locale.ROOT))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown sign-in role.");
         }
         session.setAttribute("ZOREVI_GOOGLE_ROLE", role.toLowerCase(Locale.ROOT));
+<<<<<<< HEAD
         session.setAttribute("ZOREVI_GOOGLE_TERMS", termsAccepted);
         if (returnTo != null && returnTo.startsWith("/") && !returnTo.startsWith("//")) {
             session.setAttribute("ZOREVI_GOOGLE_RETURN_TO", returnTo);
         }
+=======
+>>>>>>> ffceb4bd1739d8b57a66f9b50fba3975681d2616
         response.sendRedirect(backendBaseUrl + "/oauth2/authorization/google");
     }
 
