@@ -4,31 +4,24 @@ import { resolveStylistImage } from '../utils/stylistImage';
 export function mapPublicDesigner(designer) {
   const city = designer.city || '';
   const experience = designer.experience || '';
-<<<<<<< HEAD
   const specializations = Array.isArray(designer.specializations) ? designer.specializations : [];
   const rawImage = designer.profileImagePath || '';
   const image = resolveStylistImage({
     id: designer.id,
     name: designer.name,
-    title: designer.title || 'Personal Stylist',
+    title: designer.title || 'Personal Fashion Stylist',
     specializations,
     image: rawImage,
     avatar: rawImage,
   });
-=======
   const durationMinutes = Number(designer.sessionDurationMinutes || 120);
   const hours = Math.round((durationMinutes / 60) * 10) / 10;
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
 
   return {
     id: designer.id,
     designerCode: designer.designerCode,
     name: designer.name,
-<<<<<<< HEAD
-    title: designer.title || 'Personal Stylist',
-=======
     title: designer.title || 'Personal Fashion Stylist',
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
     city,
     location: city,
     locality: '',

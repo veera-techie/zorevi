@@ -38,18 +38,12 @@ export default function PublicMallDetails({ role = 'public' }) {
     let active = true;
     setHub(null);
     setHubError('');
-<<<<<<< HEAD
-    apiClient.get(`/catalog/hubs/${encodeURIComponent(targetId || '')}`).then(({ data }) => {
-      if (active) setHub({ ...data, image: resolveFashionHubImage(data), locality: data.city, fashionStores: data.fashionStores || 0,
-        lat: data.latitude ?? null, lng: data.longitude ?? null });
-    }).catch((error) => { if (active) setHubError(error.message || 'Could not load this fashion hub.'); });
-=======
     apiClient.get(`/catalog/hubs/${encodeURIComponent(targetId || '')}`)
       .then(({ data }) => {
         if (active) {
           setHub({
             ...data,
-            image: data.image || '',
+            image: resolveFashionHubImage(data),
             locality: data.city,
             fashionStores: data.fashionStores || 0,
             lat: data.latitude ?? null,
@@ -60,7 +54,6 @@ export default function PublicMallDetails({ role = 'public' }) {
       .catch((error) => {
         if (active) setHubError(error.message || 'Could not load this shopping destination.');
       });
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
     return () => { active = false; };
   }, [targetId]);
 
@@ -313,29 +306,6 @@ export default function PublicMallDetails({ role = 'public' }) {
           )}
         </div>
 
-<<<<<<< HEAD
-        {/* Right Column: Stylists Available to Meet at this Hub */}
-        <div>
-          <div
-            style={{
-              background: '#FFFFFF',
-              borderRadius: '20px',
-              border: '1px solid #EDE9FE',
-              padding: '26px',
-              position: 'sticky',
-              top: '90px',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-              <Sparkles size={18} color="#7C3AED" />
-              <h3 style={{ fontSize: '1.2rem', fontWeight: '750', color: '#1E1B4B', margin: 0 }}>
-                Stylists Servicing This Hub
-              </h3>
-            </div>
-            <p style={{ fontSize: '0.85rem', color: '#6B7280', marginBottom: '20px', lineHeight: '1.5' }}>
-              Personal stylist profiles will appear here when they are linked to this hub.
-            </p>
-=======
         {/* Right Column: Available Personal Stylists */}
         <aside style={{ background: '#FFFFFF', borderRadius: '20px', border: '1px solid #EDE9FE', padding: '24px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
@@ -345,7 +315,6 @@ export default function PublicMallDetails({ role = 'public' }) {
           <p style={{ fontSize: '0.85rem', color: '#6B7280', marginBottom: '18px' }}>
             Book a verified personal stylist to meet you directly at {hub.name}.
           </p>
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
 
           {loadingStylists ? (
             <p role="status" style={{ fontSize: '0.86rem', color: '#6B7280' }}>Loading personal stylists…</p>

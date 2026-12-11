@@ -1,12 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-<<<<<<< HEAD
-import { Heart, Bell, ShoppingBag, Menu, X, ChevronDown, LogOut, User, Settings, Calendar } from 'lucide-react';
-=======
 import {
   Heart, Bell, Menu, X, ChevronDown, LogOut, User, Settings, Calendar, Sparkles, Tag, Info,
 } from 'lucide-react';
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
 import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import HeaderLocationSelector from './HeaderLocationSelector';
@@ -17,10 +13,6 @@ export default function PublicNavbar() {
   const { user, isAuthenticated, logout } = useAuth();
   const { getUnreadCount, wishlist, addToast } = useApp();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-<<<<<<< HEAD
-  const [showCityDropdown, setShowCityDropdown] = useState(false);
-=======
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
   const [showUserDropdown, setShowUserDropdown] = useState(false);
   const [showNotifPreview, setShowNotifPreview] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
@@ -50,9 +42,6 @@ export default function PublicNavbar() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-<<<<<<< HEAD
-  const unreadCount = isAuthenticated ? getUnreadCount(user?.role) : 0;
-=======
   const role = user?.role || 'customer';
   const unreadCount = isAuthenticated ? getUnreadCount(role) : 0;
   const wishlistCount = isAuthenticated && role === 'customer' ? (wishlist?.length || 0) : 0;
@@ -80,7 +69,6 @@ export default function PublicNavbar() {
     }
     setShowNotifPreview((prev) => !prev);
   };
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
 
   return (
     <header className={`navbar ${isScrolled ? 'is-scrolled' : ''}`}>
@@ -93,27 +81,6 @@ export default function PublicNavbar() {
           />
         </Link>
 
-<<<<<<< HEAD
-        <div className="navbar__center">
-          <HeaderLocationSelector />
-        </div>
-
-        <div className="navbar__right">
-          <nav className="navbar__public-links" aria-label="Main navigation">
-            <Link
-              to="/explore/designers"
-              className={location.pathname.startsWith('/explore/designers') ? 'active' : ''}
-            >
-              Explore Personal Stylists
-            </Link>
-            <Link
-              to="/explore/fashion-hubs"
-              className={location.pathname.startsWith('/explore/fashion-hubs') ? 'active' : ''}
-            >
-              Fashion Hubs
-            </Link>
-          </nav>
-=======
         <nav className="navbar__public-links" aria-label="Main navigation">
           <Link to="/" className={location.pathname === '/' ? 'active' : ''}>
             Home
@@ -134,7 +101,6 @@ export default function PublicNavbar() {
 
         <div className="navbar__right">
           <HeaderLocationSelector />
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
 
           <div className="navbar__actions">
             <button
@@ -172,17 +138,6 @@ export default function PublicNavbar() {
                     Sign in to view alerts
                   </Link>
                 </div>
-<<<<<<< HEAD
-              </>
-            ) : (
-              <div className="navbar__auth-btns">
-                <Link to="/for-designers" className="navbar__btn-designer">
-                  For Personal Stylists
-                </Link>
-                <Link to="/customer/login" className="navbar__login-btn">
-                  Login
-                </Link>
-=======
               )}
             </div>
 
@@ -242,7 +197,6 @@ export default function PublicNavbar() {
                     </button>
                   </div>
                 )}
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
               </div>
             ) : (
               <Link to="/customer/login" className="navbar__login-btn">
@@ -266,32 +220,17 @@ export default function PublicNavbar() {
 
       {mobileMenuOpen && (
         <div className="navbar__mobile-menu" id="navbar-mobile-menu">
-<<<<<<< HEAD
-          <div style={{ marginBottom: '14px' }}>
-=======
           <div className="navbar__mobile-loc">
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
             <HeaderLocationSelector isMobile={true} />
           </div>
           <nav className="navbar__mobile-nav" aria-label="Mobile navigation">
             <Link to="/">Home</Link>
-<<<<<<< HEAD
-            <Link to="/explore/designers">Explore Personal Stylists</Link>
-            <Link to="/explore/fashion-hubs">Fashion Hubs</Link>
-            {isAuthenticated && user?.role === 'customer' && (
-              <Link to="/customer/bookings">My Bookings</Link>
-            )}
-            <Link to="/categories">Fashion Categories</Link>
-            <Link to="/for-designers">For Personal Stylists</Link>
-            <Link to="/help">Help & Support</Link>
-=======
             <Link to="/personal-stylists">Personal Stylists</Link>
             <Link to="/explore/fashion-hubs">Fashion Hubs</Link>
             <Link to="/offers"><Tag size={15} style={{ marginRight: 6, verticalAlign: 'text-bottom' }} />Offers</Link>
             <Link to="/about"><Info size={15} style={{ marginRight: 6, verticalAlign: 'text-bottom' }} />About</Link>
             <Link to="/for-personal-stylists" className="is-highlight">For Personal Stylists</Link>
             <Link to="/partners">Become a Partner</Link>
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
           </nav>
           <div className="navbar__mobile-auth">
             {isAuthenticated ? (

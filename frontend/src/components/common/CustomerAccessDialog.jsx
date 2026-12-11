@@ -6,15 +6,9 @@ import { designerDestination, withReturnTo } from '../../utils/authNavigation';
 export default function CustomerAccessDialog({ designer, intent = 'details', isOpen, onClose }) {
   const returnTo = designerDestination(designer.id, intent);
   const actionText = intent === 'booking'
-<<<<<<< HEAD
-    ? 'Sign in to continue to a booking with this personal stylist.'
-    : intent === 'favorite'
-      ? 'Sign in to save this personal stylist to your favorites.'
-=======
     ? 'Sign in with a customer account to book a session with this personal stylist.'
     : intent === 'favorite'
       ? 'Sign in with a customer account to save this personal stylist to your wishlist.'
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
       : 'Sign in to see this personal stylist’s full profile, portfolio, services and reviews.';
 
   return (

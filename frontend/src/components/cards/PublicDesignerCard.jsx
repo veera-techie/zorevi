@@ -5,12 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import CustomerAccessDialog from '../common/CustomerAccessDialog';
 import ImageWithFallback from '../common/ImageWithFallback';
-<<<<<<< HEAD
-import SocialProfileLinks from '../common/SocialProfileLinks';
 import { resolveStylistImage } from '../../utils/stylistImage';
-import { mockDesigners } from '../../services/mockData';
-=======
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
 
 export default function PublicDesignerCard({ designer, role = 'public' }) {
   const { isCustomer } = useAuth();
@@ -52,18 +47,14 @@ export default function PublicDesignerCard({ designer, role = 'public' }) {
       setDialogOpen(true);
       return;
     }
-<<<<<<< HEAD
-    const saved = await toggleWishlist('designer', designer.id, { name: designer.name, title: designer.title, city: designer.city || designer.location, avatar: designer.cardImage || resolveStylistImage(designer), rating: designer.rating, reviewCount: designer.reviewCount });
-=======
     const saved = await toggleWishlist('designer', designer.id, {
       name: designer.name,
       title: designer.title,
       city: designer.city || designer.location,
-      avatar: designer.avatar || designer.image,
+      avatar: designer.cardImage || resolveStylistImage(designer),
       rating: designer.rating,
       reviewCount: designer.reviewCount,
     });
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
     if (!saved) return;
     addToast(isSaved ? `Removed ${designer.name} from wishlist` : `Saved ${designer.name} to wishlist`, 'info');
   };
@@ -75,15 +66,7 @@ export default function PublicDesignerCard({ designer, role = 'public' }) {
           <Link to={profileUrl} onClick={handleViewProfile} aria-label={`View ${designer.name}'s personal stylist profile`}>
             <ImageWithFallback
               className="public-designer-card__image"
-<<<<<<< HEAD
               src={designer.cardImage || resolveStylistImage(designer)}
-              alt={`${designer.name}, personal stylist`}
-              fallbackType="designer"
-            />
-          </Link>
-          <span className="public-designer-card__verified"><CheckCircle2 size={13} /> {designer.isLive ? 'Verified personal stylist' : 'Sample profile'}</span>
-=======
-              src={designer.image || designer.avatar}
               alt={`${designer.name}, Personal Fashion Stylist`}
               fallbackType="designer"
             />
@@ -91,7 +74,6 @@ export default function PublicDesignerCard({ designer, role = 'public' }) {
           <span className="public-designer-card__verified">
             <CheckCircle2 size={13} /> Verified
           </span>
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
           <button
             type="button"
             className={`public-designer-card__favorite ${isSaved ? 'is-saved' : ''}`}

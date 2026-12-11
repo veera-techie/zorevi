@@ -7,12 +7,8 @@ import { SkeletonCard } from '../../../components/common/MotionPrimitives';
 import { useApp } from '../../../context/AppContext';
 import usePageMeta from '../../../hooks/usePageMeta';
 import usePublicDesigners from '../../../hooks/usePublicDesigners';
-<<<<<<< HEAD
-import { discoveryCategories, designerStyleFilters, ensureUniqueStylistImages } from '../../../services/publicDiscoveryData';
-=======
 import { CITIES } from '../../../constants';
-import { discoveryCategories } from '../../../services/publicDiscoveryData';
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
+import { discoveryCategories, ensureUniqueStylistImages } from '../../../services/publicDiscoveryData';
 import './PublicDiscovery.css';
 
 const categoryFor = (id) => discoveryCategories.find((category) => category.id === id) || discoveryCategories[0];
@@ -101,20 +97,6 @@ export default function PublicDesignerDirectory() {
   return (
     <div className="discovery-page">
       <header className="discovery-page__header">
-<<<<<<< HEAD
-        <p className="discovery-eyebrow">Meet your next style partner</p>
-        <h1>Explore personal stylists in {selectedCity}</h1>
-        <p>Explore active personal stylist profiles, compare specialties, and book the right style partner for you.</p>
-      </header>
-
-      <section className="discovery-filters" aria-label="Personal stylist search and filters">
-        <label className="discovery-search">
-          <Search size={18} aria-hidden="true" />
-          <span className="sr-only">Search personal stylists, styles or areas</span>
-          <input
-            type="search"
-            placeholder="Search personal stylists, styles or areas"
-=======
         <p className="discovery-eyebrow">Verified Personal Fashion Stylists</p>
         <h1>Personal Stylists {locationFilter === 'all' ? 'Across India' : `in ${locationFilter}`}</h1>
         <p>Find verified personal stylists who understand your style, occasion, and budget.</p>
@@ -127,27 +109,15 @@ export default function PublicDesignerDirectory() {
           <input
             type="search"
             placeholder="Search by stylist name, specialization, occasion..."
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
             value={searchQuery}
             onChange={(event) => { setSearchQuery(event.target.value); setVisibleCount(8); }}
           />
         </label>
 
         <label className="discovery-sort">
-<<<<<<< HEAD
-          <SlidersHorizontal size={16} aria-hidden="true" />
-          <span className="sr-only">Sort personal stylists</span>
-          <select value={sortBy} onChange={(event) => setSortBy(event.target.value)}>
-            <option value="recommended">Recommended</option>
-            <option value="rating">Highest rated</option>
-            <option value="price-low">Price: low to high</option>
-            <option value="price-high">Price: high to low</option>
-            <option value="experience">Most experience</option>
-=======
           <select value={locationFilter} onChange={(e) => setLocationFilter(e.target.value)} aria-label="Filter by city">
             <option value="all">All Cities</option>
             {CITIES.map((city) => <option key={city} value={city}>{city}</option>)}
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
           </select>
         </label>
 
@@ -173,13 +143,8 @@ export default function PublicDesignerDirectory() {
         <button type="button" className="discovery-reset" onClick={clearFilters}>Clear filters</button>
       </section>
 
-<<<<<<< HEAD
-      <div className="discovery-chip-row" role="group" aria-label="Filter personal stylists by style">
-        {designerStyleFilters.map((category) => (
-=======
       <div className="discovery-chip-row" role="group" aria-label="Filter stylists by occasion or specialization">
         {STYLIST_FILTER_CHIPS.map((chip) => (
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
           <button
             type="button"
             key={chip.id}
@@ -193,18 +158,9 @@ export default function PublicDesignerDirectory() {
       </div>
 
       <div className="discovery-results-heading">
-<<<<<<< HEAD
-        <h2>{selectedCategory === 'all' ? `Personal Stylists in ${selectedCity}` : `${selectedCategoryData.label} personal stylists in ${selectedCity}`}</h2>
-        <p aria-live="polite">{filteredDesigners.length} active profiles</p>
-      </div>
-
-      {loading && <p role="status">Loading personal stylist profiles…</p>}
-=======
         <h2>{locationFilter === 'all' ? 'All Personal Stylists' : `Personal Stylists in ${locationFilter}`}</h2>
         <p aria-live="polite">{filteredDesigners.length} verified stylists</p>
       </div>
-
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
       {error && <p role="alert">{error}</p>}
 
       {loading ? (
@@ -214,22 +170,13 @@ export default function PublicDesignerDirectory() {
       ) : filteredDesigners.length ? (
         <>
           <div className="public-designer-grid">
-<<<<<<< HEAD
-            {ensureUniqueStylistImages(filteredDesigners.slice(0, visibleCount)).map((designer) => (
-              <PublicDesignerCard key={designer.id} designer={designer} onBook={handleBook} />
-=======
-            {filteredDesigners.slice(0, visibleCount).map((stylist) => (
+            {ensureUniqueStylistImages(filteredDesigners.slice(0, visibleCount)).map((stylist) => (
               <PublicDesignerCard key={stylist.id} designer={stylist} onBook={handleBook} />
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
             ))}
           </div>
           {filteredDesigners.length > visibleCount && (
             <div className="discovery-load-more">
-<<<<<<< HEAD
-              <button type="button" className="zorevi-btn zorevi-btn--outline" onClick={() => setVisibleCount((count) => count + 4)}>
-=======
               <button type="button" className="zorevi-btn zorevi-btn--outline" onClick={() => setVisibleCount((count) => count + 8)}>
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
                 Load more personal stylists
               </button>
             </div>
@@ -237,13 +184,8 @@ export default function PublicDesignerDirectory() {
         </>
       ) : (
         <div className="discovery-empty">
-<<<<<<< HEAD
-          <h2>No active personal stylists found</h2>
-          <p>Try a different search or choose another city from the location selector.</p>
-=======
           <h2>No personal stylists found</h2>
           <p>Try clearing your filters or selecting another city.</p>
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
           <button type="button" className="zorevi-btn zorevi-btn--outline" onClick={clearFilters}>Reset search</button>
         </div>
       )}

@@ -60,11 +60,7 @@ export default function PublicFooter({ role }) {
               Your Personal Fashion Stylist. Your Shopping Experience.
             </p>
             <p className="zorevi-footer__desc">
-<<<<<<< HEAD
-              Discover personal stylists and fashion hubs, book styling sessions, and elevate your wardrobe for any occasion.
-=======
               Connecting shoppers with verified personal fashion stylists across top malls, luxury ateliers, and partner brand stores.
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
             </p>
             <div className="zorevi-footer__badge">
               <Sparkles size={14} /> Personal styling sessions starting at ₹499 / 2 hours
@@ -74,37 +70,23 @@ export default function PublicFooter({ role }) {
           <div className="zorevi-footer__col">
             <h4 className="zorevi-footer__title">Discover</h4>
             <ul className="zorevi-footer__links">
-<<<<<<< HEAD
-              <li><Link to={designersLink}>Explore Personal Stylists</Link></li>
-              <li><Link to={fashionHubsLink}>Fashion Hubs</Link></li>
-              <li><Link to="/categories">Fashion Categories</Link></li>
-              <li><Link to={bookingsLink}>{isCustomer ? 'My Bookings' : 'How It Works'}</Link></li>
-              <li><Link to="/for-designers">For Personal Stylists</Link></li>
-=======
               <li><Link to={isCustomer ? '/customer' : '/'}>Home</Link></li>
               <li><Link to={stylistsLink}>Personal Stylists</Link></li>
               <li><Link to={fashionHubsLink}>Fashion Hubs</Link></li>
               <li><Link to={bookingsLink}>Bookings</Link></li>
               <li><Link to="/offers">Offers</Link></li>
               <li><Link to="/how-it-works">How It Works</Link></li>
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
             </ul>
           </div>
 
           <div className="zorevi-footer__col">
             <h4 className="zorevi-footer__title">For Personal Stylists</h4>
             <ul className="zorevi-footer__links">
-<<<<<<< HEAD
-              <li><Link to="/designer/apply">Apply as Personal Stylist</Link></li>
-              <li><Link to="/designer/login">Personal Stylist Portal</Link></li>
-              <li><Link to="/designer/application-status">Check Application Status</Link></li>
-=======
               <li><Link to="/for-personal-stylists">Join Zorevi</Link></li>
               <li><Link to="/designer/apply">Stylist Registration</Link></li>
               <li><Link to="/designer/login">Stylist Login</Link></li>
               <li><Link to="/designer/application-status">Application Status</Link></li>
               <li><Link to="/help">Stylist Support</Link></li>
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
             </ul>
           </div>
 

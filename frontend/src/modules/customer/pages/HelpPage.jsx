@@ -23,42 +23,20 @@ export default function HelpPage() {
       a: 'Verified personal fashion stylists list their session fee and duration (typically starting from ₹499 / 2 hours). After your stylist confirms your request, you pay a 30% advance to lock the booking and settle the remaining 70% after the session.',
     },
     {
-<<<<<<< HEAD
-      q: 'Are the personal stylist profiles and reviews real?',
-      a: 'No. Names, stock photos, specialties, verification states, ratings, reviews, prices and availability are illustrative sample data.',
-    },
-    {
-      q: 'Does signing in or registering create an account?',
-      a: 'No. Customer and personal stylist sign-in flows are local frontend demonstrations and do not create or authenticate a server account.',
-=======
       q: 'Where do I meet my personal stylist?',
       a: 'You can meet your stylist at featured shopping destinations and malls (such as Inorbit Mall, The Forum Sujana Mall, or GVK One Mall), partner brand stores, or book a video styling consultation.',
     },
     {
       q: 'How do I use partner offers and coupon codes?',
       a: 'Browse active offers on the Landing Page or Offers page, click View Offer to copy the coupon code, and book a personal stylist session at the participating shopping destination or brand.',
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
     },
     {
       q: 'How do I apply as a Personal Stylist vs. Become a Partner?',
       a: 'Independent fashion stylists should use the "For Personal Stylists" link in the header (/for-personal-stylists). Shopping malls, fashion brands, and retail stores should use "Become a Partner" (/partners).',
     },
     {
-<<<<<<< HEAD
-      q: 'Can I cancel or reschedule a session?',
-      a: 'Open My Bookings, choose a booking, then use Reschedule Session or Cancel Booking. These controls demonstrate the intended flow; this prototype does not create a real appointment.',
-    },
-    {
-      q: 'Are brand or mall partner sessions available now?',
-      a: 'Not yet. Partner cards and weekend hours are previews only; confirmed partners and real availability will be shown when they are arranged.',
-    },
-    {
-      q: 'Are mall details and photos exact?',
-      a: 'Mall names link to official venue websites. The listing photos are illustrative, not photos of the named malls. Check the official sites for current venue information.',
-=======
       q: 'How can I track my partner or stylist application?',
       a: 'Stylists can check status at /designer/application-status, and retail/mall partners can check live status using their Reference ID on the /partners page.',
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
     },
   ];
 
@@ -142,20 +120,6 @@ export default function HelpPage() {
               </div>
 
               <div className="zorevi-auth-field">
-<<<<<<< HEAD
-                <label htmlFor="support-topic">Topic / Issue Type</label>
-                <select
-                  id="support-topic"
-                  className="zorevi-input"
-                  value={topic}
-                  onChange={(e) => setTopic(e.target.value)}
-                >
-                  <option>Booking & Scheduling</option>
-                  <option>Mall Meeting Point Issue</option>
-                  <option>Payment & Refund</option>
-                  <option>Personal Stylist Verification</option>
-                  <option>General Feedback</option>
-=======
                 <label htmlFor="support-topic">Topic</label>
                 <select id="support-topic" className="zorevi-input" value={topic} onChange={(e) => setTopic(e.target.value)}>
                   <option>Booking &amp; Scheduling</option>
@@ -163,7 +127,6 @@ export default function HelpPage() {
                   <option>Payment &amp; Refund</option>
                   <option>Personal Stylist Onboarding</option>
                   <option>Mall &amp; Brand Partnership</option>
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
                 </select>
               </div>
 

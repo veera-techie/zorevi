@@ -121,15 +121,9 @@ export default function PublicDesigners({ role = 'public', isCustomerView = fals
       {/* Page Header */}
       <div className="zorevi-designers-header">
         <div>
-<<<<<<< HEAD
-          <h1 className="zorevi-designers-title">Find Personal Stylists</h1>
-          <p className="zorevi-designers-subtitle">
-            Meet personal stylists in {selectedCity} for weddings, festivities, office wardrobes, and mall shopping.
-=======
           <h1 className="zorevi-designers-title">Personal Fashion Stylists</h1>
           <p className="zorevi-designers-subtitle">
             Book verified personal stylists in {selectedCity} for weddings, festivities, corporate wardrobes, and mall shopping.
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
           </p>
         </div>
       </div>

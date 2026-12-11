@@ -183,11 +183,7 @@ export default function PublicDesignerProfile({ role = 'public' }) {
     <div className="zorevi-designer-profile container">
       {/* Back button */}
       <div className="zorevi-profile-back-bar">
-<<<<<<< HEAD
-        <Link to={role === 'customer' ? '/customer/designers' : '/'} className="zorevi-profile-back-link">
-=======
         <Link to={role === 'customer' ? '/customer/designers' : '/personal-stylists'} className="zorevi-profile-back-link">
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
           <ChevronLeft size={16} /> Back to Personal Stylists
         </Link>
       </div>
@@ -239,23 +235,6 @@ export default function PublicDesignerProfile({ role = 'public' }) {
 
             {/* Badges strip */}
             <div className="zorevi-profile-badges-row">
-<<<<<<< HEAD
-              <span className="zorevi-badge zorevi-badge--default">
-                <Sparkles size={13} /> Wedding Specialist
-              </span>
-              <span className="zorevi-badge zorevi-badge--default">
-                <Sparkles size={13} /> Custom Styling
-              </span>
-            </div>
-            <div className="zorevi-profile-social-row">
-              <span>Follow personal stylist</span>
-=======
-              <span className="zorevi-badge zorevi-badge--verified">
-                <CheckCircle2 size={13} /> Verified Personal Stylist
-              </span>
-              <span className="zorevi-badge zorevi-badge--top-rated">
-                <Award size={13} /> Top Rated
-              </span>
               {(designer.specializations || []).slice(0, 2).map((spec) => (
                 <span key={spec} className="zorevi-badge zorevi-badge--default">
                   <Sparkles size={13} /> {spec}
@@ -263,8 +242,7 @@ export default function PublicDesignerProfile({ role = 'public' }) {
               ))}
             </div>
             <div className="zorevi-profile-social-row">
-              <span>Follow stylist</span>
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
+              <span>Follow personal stylist</span>
               <SocialProfileLinks accounts={designer.socialAccounts} owner={designer.name} />
             </div>
           </div>

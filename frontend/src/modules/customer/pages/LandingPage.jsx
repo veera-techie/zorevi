@@ -1,17 +1,3 @@
-<<<<<<< HEAD
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, MapPin, Search, Sparkles, Star } from 'lucide-react';
-import BookingModal from '../../../components/cards/BookingModal';
-import PublicDesignerCard from '../../../components/cards/PublicDesignerCard';
-import PublicMallCard from '../../../components/cards/PublicMallCard';
-import { useApp } from '../../../context/AppContext';
-import usePublicDesigners from '../../../hooks/usePublicDesigners';
-import { mergeWithDemoDesigners } from '../../../services/publicDesignersService';
-import apiClient from '../../../services/apiClient';
-import { discoveryCategories, designerStyleFilters, ensureUniqueStylistImages, publicDesigners, publicMalls } from '../../../services/publicDiscoveryData';
-import './LandingPage.css';
-=======
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -49,9 +35,10 @@ import { useApp } from "../../../context/AppContext";
 import usePageMeta from "../../../hooks/usePageMeta";
 import usePublicDesigners from "../../../hooks/usePublicDesigners";
 import apiClient from "../../../services/apiClient";
+import { ensureUniqueStylistImages } from "../../../services/publicDiscoveryData";
+import { resolveFashionHubImage } from "../../../utils/fashionHubImage";
 import { CITIES } from "../../../constants";
 import "./LandingPage.css";
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
 
 const HERO_EXPERIENCES = [
   {
@@ -161,35 +148,12 @@ const HOW_IT_WORKS_STEPS = [
   },
 ];
 
-<<<<<<< HEAD
-const SAMPLE_TESTIMONIALS = [
-  { id: 'sample-1', customerName: 'Sample customer', rating: 5, comment: 'A personal stylist helped me find an outfit that felt comfortable and true to my style.' },
-  { id: 'sample-2', customerName: 'Sample customer', rating: 5, comment: 'The shopping plan made choosing a look for a special occasion feel much easier.' },
-  { id: 'sample-3', customerName: 'Sample customer', rating: 5, comment: 'I appreciated having thoughtful suggestions that worked for my budget and schedule.' },
-];
-
-const HOW_IT_WORKS_STEPS = [
-  { number: '01', title: 'Explore personal stylists', text: 'Browse specialties, sample profiles and fashion hubs around your city.' },
-  { number: '02', title: 'Choose a session', text: 'Pick a stylist and share your occasion, preferences and ideal meeting time.' },
-  { number: '03', title: 'Enjoy a personal edit', text: 'Meet at a participating fashion hub or agree on another session format.' },
-];
-
-const loadSavedDesignerSocialAccounts = () => {
-  try {
-    const savedProfile = JSON.parse(localStorage.getItem('zorevi-designer-profile') || '{}');
-    return savedProfile?.socialAccounts || {};
-  } catch {
-    return {};
-  }
-};
-=======
 const TRUST_PILLARS = [
   { icon: Tag, label: "Exclusive Store Offers & Coupons" },
   { icon: ShieldCheck, label: "Certified Personal Stylists" },
   { icon: Building2, label: "Top Malls & Brand Stores" },
   { icon: Zap, label: "Personalized Shopping Experience" },
 ];
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
 
 export default function LandingPage() {
   usePageMeta({
@@ -260,49 +224,6 @@ export default function LandingPage() {
 
   useEffect(() => {
     let active = true;
-<<<<<<< HEAD
-    apiClient.get('/public/website-reviews').then(({ data }) => {
-      if (active && Array.isArray(data)) setWebsiteReviews(data);
-    }).catch((error) => {
-      if (active) addToast(error.message || 'Could not load customer reviews.', 'error');
-    });
-    return () => { active = false; };
-  }, [addToast]);
-
-  // Shopping experience carousel state
-  const [currentExpSlide, setCurrentExpSlide] = useState(0);
-  const [isExpHovered, setIsExpHovered] = useState(false);
-  const [expProgressKey, setExpProgressKey] = useState(0);
-
-  useEffect(() => {
-    if (isExpHovered) return;
-    const timer = setInterval(() => {
-      setCurrentExpSlide((prev) => (prev + 1) % SHOPPING_EXPERIENCES.length);
-      setExpProgressKey((prev) => prev + 1);
-    }, 6000);
-    return () => clearInterval(timer);
-  }, [isExpHovered]);
-
-  useEffect(() => {
-    const home = homeRef.current;
-    const cursor = cursorRef.current;
-    const supportsDecorativeCursor = window.matchMedia(
-      '(pointer: fine) and (prefers-reduced-motion: no-preference)',
-    ).matches;
-
-    if (!home || !cursor || !supportsDecorativeCursor) return undefined;
-
-    const handlePointerMove = (event) => {
-      cursor.style.left = `${event.clientX + 16}px`;
-      cursor.style.top = `${event.clientY + 13}px`;
-      cursor.classList.add('is-visible');
-    };
-    const handlePointerLeave = () => cursor.classList.remove('is-visible');
-
-    home.addEventListener('pointermove', handlePointerMove, { passive: true });
-    home.addEventListener('pointerleave', handlePointerLeave);
-
-=======
     setLoadingHubs(true);
     apiClient
       .get(`/catalog/hubs?city=${encodeURIComponent(selectedCity || "")}`)
@@ -320,7 +241,6 @@ export default function LandingPage() {
       .finally(() => {
         if (active) setLoadingHubs(false);
       });
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
     return () => {
       active = false;
     };
@@ -589,60 +509,6 @@ export default function LandingPage() {
   const currentStepData = HOW_IT_WORKS_STEPS[activeStep];
 
   return (
-<<<<<<< HEAD
-    <main className="public-home" ref={homeRef}>
-      <div className="public-home__ambience" aria-hidden="true">
-        <Sparkles className="public-home__ambient-star public-home__ambient-star--one" />
-        <Sparkles className="public-home__ambient-star public-home__ambient-star--two" />
-        <Sparkles className="public-home__ambient-star public-home__ambient-star--three" />
-      </div>
-      <div className="public-home__cursor" ref={cursorRef} aria-hidden="true">
-        <svg viewBox="0 0 40 40" focusable="false">
-          <path d="M18.5 18.5C16.2 9.4 8.5 5.8 5.4 9.4c-3.1 3.7 1.8 10.1 12.1 11.7C7.2 23 5.5 29.8 9.5 32.4c3.8 2.4 9.3-2.7 10.5-10.4 1.2 7.7 6.7 12.8 10.5 10.4 4-2.6 2.3-9.4-8-11.3 10.3-1.6 15.2-8 12.1-11.7-3.1-3.6-10.8 0-13.1 9.1-.2-3.2-.8-5.8-1.5-8-.7 2.2-1.3 4.8-1.5 8Z" fill="url(#home-butterfly-gradient)" />
-          <path d="M20 18.5c-1.3 3.4-1.3 7 0 10.5 1.3-3.5 1.3-7.1 0-10.5Z" fill="#5420A3" />
-          <defs>
-            <linearGradient id="home-butterfly-gradient" x1="6" y1="8" x2="35" y2="33" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#C084FC" />
-              <stop offset="1" stopColor="#6D28D9" />
-            </linearGradient>
-          </defs>
-        </svg>
-        <span className="public-home__cursor-star public-home__cursor-star--one">✦</span>
-        <span className="public-home__cursor-star public-home__cursor-star--two">✧</span>
-      </div>
-      <div className="public-home__inner">
-        <section className="public-hero" aria-labelledby="public-home-title">
-          {/* Left Column: Original Text & Actions Kept Intact (As Is) */}
-          <div className="public-hero__copy">
-            <p className="discovery-eyebrow">
-              <Sparkles size={15} /> PERSONAL STYLE, MADE MORE ACCESSIBLE
-            </p>
-            <h1 id="public-home-title">
-              Find your style with <span>Zorevi.</span>
-            </h1>
-            <p className="public-hero__description">
-              Discover personal stylists and styling ideas for every person, identity and occasion.
-            </p>
-            <div className="public-hero__actions">
-              <Link to="/explore/designers" className="zorevi-btn zorevi-btn--primary public-hero__primary">
-                Explore Personal Stylists <ArrowRight size={17} />
-              </Link>
-              <Link to="/explore/fashion-hubs" className="zorevi-btn zorevi-btn--outline">
-                <MapPin size={16} /> Find Nearby Fashion Hubs
-              </Link>
-            </div>
-            <div className="public-hero__location">
-              <MapPin size={15} />
-              <span>
-                Exploring near <strong>{userLocation?.locality ? `${userLocation.locality}, ${userLocation.city || selectedCity}` : selectedCity}</strong>
-              </span>
-              {userLocation?.isDetected && (
-                <span className="public-hero__gps-pill" style={{ marginLeft: '6px', fontSize: '0.7rem', padding: '2px 7px', background: '#ECFDF5', color: '#059669', borderRadius: '999px', fontWeight: 600 }}>
-                  ✓ GPS Active
-                </span>
-              )}
-            </div>
-=======
     <main className="public-home">
       {/* ============================================================
           1. ZOREVI LUXURY EDITORIAL & PARTICLE PHYSICS HERO
@@ -661,7 +527,6 @@ export default function LandingPage() {
             <span className="public-hero-band__orb public-hero-band__orb--one" />
             <span className="public-hero-band__orb public-hero-band__orb--two" />
             <span className="public-hero-band__orb public-hero-band__orb--three" />
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
           </div>
         </div>
 
@@ -716,35 +581,6 @@ export default function LandingPage() {
               <Sparkles size={13} /> ZOREVI · PERSONAL STYLING ATELIER
             </p>
 
-<<<<<<< HEAD
-            {/* 4 Interactive Progress Dots (2-second fill animation) */}
-            <div className="public-hero__exp-dots" role="tablist" aria-label="Shopping experiences">
-              {SHOPPING_EXPERIENCES.map((exp, index) => {
-                const isActive = index === currentExpSlide;
-                return (
-                  <button
-                    key={exp.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    aria-label={`Slide ${index + 1}: ${exp.category}`}
-                    className={`public-hero__exp-dot ${isActive ? 'is-active' : ''}`}
-                    onClick={() => {
-                      setCurrentExpSlide(index);
-                      setExpProgressKey((k) => k + 1);
-                    }}
-                  >
-                    {isActive && !isExpHovered && (
-                      <span
-                        key={expProgressKey}
-                        className="public-hero__exp-dot-fill"
-                        style={{ animationDuration: '6000ms' }}
-                      />
-                    )}
-                  </button>
-                );
-              })}
-=======
             <h1 id="public-home-title">
               <span className="public-hero__line public-hero__line--1">
                 <span>
@@ -782,7 +618,6 @@ export default function LandingPage() {
                 <MapPin size={16} />
                 <span>Discover Shopping Destinations</span>
               </Link>
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
             </div>
           </div>
 
@@ -949,35 +784,6 @@ export default function LandingPage() {
         >
           <div className="public-section-heading">
             <div>
-<<<<<<< HEAD
-              <p className="discovery-eyebrow">Explore your next look</p>
-              <h2 id="public-designers-title">Personal Stylists near {selectedCity}</h2>
-            </div>
-            <Link to="/explore/designers" className="public-section-link">See all personal stylists <ArrowRight size={15} /></Link>
-          </div>
-
-          <div className="discovery-chip-row public-home__categories" role="group" aria-label="Filter personal stylists by style">
-            {designerStyleFilters.map((category) => (
-              <button
-                type="button"
-                key={category.id}
-                className={`discovery-chip ${selectedCategory === category.id ? 'is-active' : ''}`}
-                aria-pressed={selectedCategory === category.id}
-                onClick={() => setSelectedCategory(category.id)}
-              >
-                {category.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="public-home__controls">
-            <label className="discovery-search">
-              <Search size={17} aria-hidden="true" />
-              <span className="sr-only">Search personal stylists, styles or areas</span>
-              <input
-                type="search"
-                placeholder="Search personal stylists, styles or areas"
-=======
               <p className="discovery-eyebrow">FIND THE RIGHT STYLE NEAR YOU</p>
               <h2 id="public-stylists-title">Personal Stylists Near You</h2>
               <p className="public-section-subtitle">
@@ -999,45 +805,12 @@ export default function LandingPage() {
               <input
                 type="search"
                 placeholder="Search by stylist name, specialization, occasion (e.g., wedding, festive, corporate)..."
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
             </label>
 
             <label className="discovery-sort">
-<<<<<<< HEAD
-              <span className="sr-only">Sort personal stylists</span>
-              <select value={sortBy} onChange={(event) => setSortBy(event.target.value)}>
-                <option value="recommended">Recommended</option>
-                <option value="rating">Highest rated</option>
-                <option value="price-low">Price: low to high</option>
-                <option value="price-high">Price: high to low</option>
-                <option value="experience">Most experience</option>
-              </select>
-            </label>
-            <span className="public-home__count" aria-live="polite">{filteredDesigners.length} personal stylists</span>
-          </div>
-
-          {loadingDesigners && <p role="status">Refreshing personal stylist profiles…</p>}
-          {designerLoadError && <p role="alert">Live personal stylist profiles could not be refreshed. Showing available profiles instead.</p>}
-
-          {filteredDesigners.length ? (
-            <div className="public-designer-grid">
-              {ensureUniqueStylistImages(filteredDesigners.slice(0, 4)).map((designer) => {
-                const cardDesigner = designer.id === 'des-001'
-                  ? { ...designer, socialAccounts: { ...designer.socialAccounts, ...savedDesignerSocialAccounts } }
-                  : designer;
-                return <PublicDesignerCard key={designer.id} designer={cardDesigner} onBook={handleBook} />;
-              })}
-            </div>
-          ) : (
-            <div className="discovery-empty">
-              <h3>No personal stylists for this search</h3>
-              <p>Try another style or select a different city.</p>
-              <button type="button" className="zorevi-btn zorevi-btn--outline" onClick={() => { setSearchQuery(''); setSelectedCategory('all'); }}>
-                Clear filters
-=======
               <span className="sr-only">Filter by location</span>
               <select
                 value={locationFilter}
@@ -1094,57 +867,10 @@ export default function LandingPage() {
                 onClick={clearStylistFilters}
               >
                 <RotateCcw size={13} /> Clear filters
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
               </button>
             </div>
           )}
 
-<<<<<<< HEAD
-        <section className="public-discovery-section public-how-it-works" aria-labelledby="public-how-it-works-title">
-          <div className="public-section-heading">
-            <div>
-              <p className="discovery-eyebrow">A simple way to find your look</p>
-              <h2 id="public-how-it-works-title">How Zorevi works</h2>
-            </div>
-            <Link to="/how-it-works" className="public-section-link">More about the experience <ArrowRight size={15} /></Link>
-          </div>
-          <div className="public-how-it-works__grid">
-            {HOW_IT_WORKS_STEPS.map((step) => (
-              <article className="public-how-it-works__card" key={step.number}>
-                <span>{step.number}</span>
-                <h3>{step.title}</h3>
-                <p>{step.text}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section className="public-discovery-section public-partner-slots" aria-labelledby="public-partner-slots-title">
-          <div className="public-section-heading">
-            <div>
-              <p className="discovery-eyebrow">Coming soon</p>
-              <h2 id="public-partner-slots-title">Brand &amp; mall styling sessions</h2>
-            </div>
-          </div>
-          <p className="public-section-subtitle">A preview of the partner offers we plan to list once venues and schedules are confirmed.</p>
-          <div className="public-partner-slots__grid">
-            {[
-              { kind: 'Brand partner', title: 'Featured brand styling', details: 'Saturday & Sunday · 4:00–9:00 PM' },
-              { kind: 'Mall partner', title: 'In-mall personal styling', details: 'Weekend sessions · Schedule to be confirmed' },
-            ].map((slot) => (
-              <article className="public-partner-slot" key={slot.kind}>
-                <span className="public-partner-slot__badge">Partner slot preview</span>
-                <p>{slot.kind}</p>
-                <h3>{slot.title}</h3>
-                <strong>{slot.details}</strong>
-                <small>Placeholder only — no partner or appointment is confirmed yet.</small>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section className="public-discovery-section public-home__mall-section" aria-labelledby="public-malls-title">
-=======
           {designerLoadError && (
             <div
               className="discovery-empty discovery-empty--compact"
@@ -1162,7 +888,7 @@ export default function LandingPage() {
             </div>
           ) : filteredStylists.length > 0 ? (
             <div className="public-designer-grid public-designer-grid--swipe">
-              {filteredStylists.slice(0, 4).map((stylist) => (
+              {ensureUniqueStylistImages(filteredStylists.slice(0, 4)).map((stylist) => (
                 <PublicDesignerCard
                   key={stylist.id}
                   designer={stylist}
@@ -1197,7 +923,6 @@ export default function LandingPage() {
           className="public-discovery-section"
           aria-labelledby="public-destinations-title"
         >
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
           <div className="public-section-heading">
             <div>
               <p className="discovery-eyebrow">EXPLORE TOP FASHION SPOTS</p>
@@ -1226,26 +951,13 @@ export default function LandingPage() {
                 const linkedOffer = offersByHub.get(hub.id);
                 const brandCount = hub.fashionStores || hub.totalStores || 40;
                 return (
-<<<<<<< HEAD
-                  <article className="public-mall-card" key={place.id}>
-                    <a href={mapsUrl} className="public-mall-card__image-link" target="_blank" rel="noreferrer" aria-label={`Find ${place.name} in Hyderabad`}>
-                      <img src={place.image} alt={place.imageAlt} loading="lazy" />
-                      <span>{place.kind}</span>
-                    </a>
-                    <div className="public-mall-card__content">
-                      <h3>{place.name}</h3>
-                      <p><MapPin size={15} /> {place.location}</p>
-                      <div className="public-mall-card__actions">
-                        <Link className="zorevi-btn zorevi-btn--outline" to="/explore/designers">Explore personal stylists</Link>
-                        <Link className="public-mall-card__map-link" to={place.viewTo}>{place.viewLabel} <ArrowUpRight size={14} /></Link>
-=======
                   <article className="public-dest-card" key={hub.id}>
                     <Link
                       to={`/explore/fashion-hubs/${hub.id}`}
                       className="public-dest-card__media"
                     >
                       <ImageWithFallback
-                        src={hub.image}
+                        src={resolveFashionHubImage(hub)}
                         alt={`${hub.name} in ${hub.city}`}
                         fallbackType="mall"
                       />
@@ -1271,7 +983,6 @@ export default function LandingPage() {
                         </span>
                         <span>&bull;</span>
                         <span>{brandCount}+ Brands</span>
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
                       </div>
                       <Link
                         to={`/explore/fashion-hubs/${hub.id}`}
@@ -1490,26 +1201,6 @@ export default function LandingPage() {
                 <SkeletonCard key={idx} height={240} />
               ))}
             </div>
-<<<<<<< HEAD
-          ) : (
-            <>
-              <p className="public-testimonial-note">Illustrative sample testimonials, not real customer reviews. Verified customer stories will replace these once available.</p>
-              <div className="public-testimonial-grid">
-                {SAMPLE_TESTIMONIALS.map((review) => (
-                  <article className="public-testimonial-card" key={review.id}>
-                    <div aria-label={`${review.rating} out of 5 stars`} className="public-testimonial-card__stars">
-                      {[1, 2, 3, 4, 5].map((star) => <Star key={star} size={16} fill="#F59E0B" color="#F59E0B" />)}
-                    </div>
-                    <p>&ldquo;{review.comment}&rdquo;</p>
-                    <strong>{review.customerName}</strong>
-                    <span>Illustrative sample</span>
-                  </article>
-                ))}
-              </div>
-            </>
-          )}
-        </section>
-=======
           ) : offers.length > 0 ? (
             <div className="public-promo-carousel-wrap">
               <button
@@ -1520,7 +1211,6 @@ export default function LandingPage() {
               >
                 <ChevronLeft size={18} />
               </button>
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
 
               <div className="public-promo-track" ref={promoTrackRef}>
                 {loopedOffers.map((offer, idx) => {
@@ -1698,16 +1388,6 @@ export default function LandingPage() {
             <Award size={26} />
           </div>
           <div>
-<<<<<<< HEAD
-            <p className="discovery-eyebrow">For personal stylists</p>
-            <h2 id="designer-invitation-title">Make room for your next creative chapter.</h2>
-            <p>Build a profile, showcase your work and connect with customers looking for a personal style partner.</p>
-          </div>
-          <div className="public-designer-invitation__actions">
-            <Link to="/for-designers" className="zorevi-btn zorevi-btn--outline">Learn about Zorevi</Link>
-            <Link to="/designer/apply" className="zorevi-btn zorevi-btn--primary">Apply to join Zorevi <ArrowRight size={16} /></Link>
-            <Link to="/designer/login" className="public-section-link">Personal stylist sign in</Link>
-=======
             <p className="discovery-eyebrow">FOR PERSONAL STYLISTS</p>
             <h2 id="stylist-invitation-title">
               Turn your fashion expertise into personal shopping experiences.
@@ -1738,7 +1418,6 @@ export default function LandingPage() {
             <Link to="/designer/login" className="public-section-link">
               Stylist sign in
             </Link>
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
           </div>
           {isStylistProgramOpen && (
             <div

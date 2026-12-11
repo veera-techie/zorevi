@@ -62,13 +62,8 @@ const applicationSteps = [
 
 const faqs = [
   {
-<<<<<<< HEAD
-    question: 'Who can apply to join Zorevi?',
-    answer: 'Personal stylists of all genders are welcome to apply. You can describe the people and occasions you serve, including men, women, children, couples and families.',
-=======
     question: 'Who can join Zorevi as a Personal Stylist?',
     answer: 'Certified personal stylists, fashion consultants, wardrobe curators, and independent designers experienced in personal shopping, bridal, ethnic, menswear, or everyday styling can apply.',
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
   },
   {
     question: 'How is this different from Become a Partner?',
@@ -128,9 +123,6 @@ export default function ForDesignersPage() {
               Apply as Personal Stylist <ArrowRight size={17} />
             </Link>
             <Link to="/designer/login" className="designer-text-link">
-<<<<<<< HEAD
-              Personal stylist sign in <ArrowUpRight size={15} />
-=======
               Stylist Sign In <ArrowUpRight size={15} />
             </Link>
           </div>
@@ -140,7 +132,6 @@ export default function ForDesignersPage() {
             </a>
             <Link className="designer-hero__scroll" to="/designer/application-status">
               Track Application Status <ArrowRight size={15} />
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
             </Link>
           </div>
         </div>
@@ -175,11 +166,7 @@ export default function ForDesignersPage() {
             <p className="discovery-eyebrow">BUILT FOR PERSONAL STYLISTS</p>
             <h2 id="stylist-benefits-title">Everything you need to run your styling sessions.</h2>
           </div>
-<<<<<<< HEAD
-          <p>Choose a focus to see how the personal stylist experience is envisioned.</p>
-=======
           <p>Explore how profiles, mall meeting locations, and the Stylist Studio work together.</p>
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
         </div>
 
         <div className="designer-showcase">
@@ -211,11 +198,7 @@ export default function ForDesignersPage() {
             tabIndex="0"
           >
             <div className="designer-showcase__content">
-<<<<<<< HEAD
-              <p className="discovery-eyebrow">The personal stylist experience</p>
-=======
               <p className="discovery-eyebrow">THE STYLIST EXPERIENCE</p>
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
               <h3>{selectedShowcase.title}</h3>
               <p>{selectedShowcase.description}</p>
               <ul>
@@ -298,15 +281,6 @@ export default function ForDesignersPage() {
       <section className="designer-final-cta" aria-labelledby="stylist-final-cta-title">
         <span className="designer-final-cta__icon"><MessageCircle size={21} /></span>
         <div>
-<<<<<<< HEAD
-          <p className="discovery-eyebrow">Your next chapter starts here</p>
-          <h2 id="designer-final-cta-title">Ready to share what you create?</h2>
-          <p>Apply as a personal stylist, or sign in to continue to your studio.</p>
-        </div>
-        <div className="designer-final-cta__actions">
-          <Link to="/designer/apply" className="zorevi-btn zorevi-btn--primary">Apply to join Zorevi <ArrowRight size={16} /></Link>
-          <Link to="/designer/login" className="designer-text-link">Personal stylist sign in</Link>
-=======
           <p className="discovery-eyebrow">START YOUR JOURNEY</p>
           <h2 id="stylist-final-cta-title">Ready to style shoppers on Zorevi?</h2>
           <p>Submit your Personal Stylist application or sign in to manage bookings, availability, and earnings.</p>
@@ -314,7 +288,6 @@ export default function ForDesignersPage() {
         <div className="designer-final-cta__actions">
           <Link to="/designer/apply" className="zorevi-btn zorevi-btn--primary">Apply as Personal Stylist <ArrowRight size={16} /></Link>
           <Link to="/designer/login" className="designer-text-link">Stylist Sign In</Link>
->>>>>>> 1367b7ddc271defa6727c250f4588a7aa7c0e7c8
         </div>
       </section>
     </main>
