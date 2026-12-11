@@ -84,15 +84,11 @@ export default function CustomerRegister() {
 
   const handleGoogleSignup = async () => {
     try {
-<<<<<<< HEAD
       if (!agreed) {
         setErrors((current) => ({ ...current, terms: 'Please accept the Terms & Conditions and Privacy Policy.' }));
         return;
       }
-      const result = await loginWithGoogle('customer', { termsAccepted: true, returnTo });
-=======
-      const result = await loginWithGoogle('customer');
->>>>>>> ffceb4bd1739d8b57a66f9b50fba3975681d2616
+      const result = await loginWithGoogle('customer', { returnTo });
       if (result.success && !result.redirecting) {
         addToast('Welcome to Zorevi! Successfully signed up with Google.', 'success');
         navigate(returnTo || '/customer');

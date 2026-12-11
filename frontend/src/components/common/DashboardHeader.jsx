@@ -106,14 +106,12 @@ export default function DashboardHeader({ onToggleSidebar, profileDrawerOpen = f
             >
               <Calendar size={18} /> <span>My Bookings</span>
             </Link>
-            <div className="zorevi-dash-header__location-wrap">
-              <HeaderLocationSelector />
-            </div>
           </>
         )}
       </div>
 
       <div className="zorevi-dash-header__center">
+        {role === 'customer' && <HeaderLocationSelector />}
         {role !== 'customer' && (
           <div className="zorevi-dash-header__city" ref={cityRef}>
             <button

@@ -139,6 +139,10 @@
   background: #f5f0ff;
 }
 
+.zorevi-dash-header--customer .zorevi-dash-header__center {
+  min-width: 0;
+}
+
 .zorevi-dash-header--customer .zorevi-dash-header__city-btn {
   display: inline-flex;
   align-items: center;
@@ -562,7 +566,26 @@
     grid-area: center;
     width: 100%;
     max-width: none;
+    min-width: 0;
     gap: 8px;
+  }
+
+  .zorevi-dash-header--customer .navbar__location-selector {
+    min-width: 0;
+    flex: 0 1 auto;
+  }
+
+  .zorevi-dash-header--customer .navbar__city-btn {
+    max-width: 148px;
+    min-height: 38px;
+    padding: 7px 10px;
+    font-size: 0.78rem;
+  }
+
+  .zorevi-dash-header--customer .navbar__city-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .zorevi-dash-header--customer .zorevi-dash-header__city-btn {
@@ -627,6 +650,12 @@
 
   .zorevi-dash-header--customer .zorevi-dash-header__center {
     gap: 6px;
+  }
+
+  .zorevi-dash-header--customer .navbar__city-btn {
+    max-width: 118px;
+    gap: 4px;
+    padding-inline: 7px;
   }
 
   .zorevi-dash-header--customer .zorevi-dash-header__city-btn {
