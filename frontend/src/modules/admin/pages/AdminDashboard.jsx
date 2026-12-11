@@ -70,9 +70,9 @@ export default function AdminDashboard() {
         </div>
 
         <div className="zorevi-admin-stat-card">
-          <span className="zorevi-admin-stat-label">Platform GMV</span>
+          <span className="zorevi-admin-stat-label">ZorWallet Escrow</span>
           <div className="zorevi-admin-stat-val">₹{overview?.verifiedPaymentTotal?.toLocaleString('en-IN') ?? '—'}</div>
-          <span className="zorevi-admin-stat-sub">Verified payments recorded</span>
+          <span className="zorevi-admin-stat-sub">Verified payments held and settled</span>
         </div>
 
         <div className="zorevi-admin-stat-card">

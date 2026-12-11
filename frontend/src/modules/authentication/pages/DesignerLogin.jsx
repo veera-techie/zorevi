@@ -8,8 +8,6 @@ import {
   AuthField,
   AuthPasswordField,
   AuthSubmit,
-  AuthDivider,
-  GoogleDemoButton,
   AuthShell,
 } from '../AuthShell';
 
@@ -20,7 +18,7 @@ export default function DesignerLogin() {
   const [rememberMe, setRememberMe] = useState(true);
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
-  const { login, loginWithGoogle, isLoading } = useAuth();
+  const { login, isLoading } = useAuth();
   const { addToast } = useApp();
   const navigate = useNavigate();
 
@@ -68,20 +66,6 @@ export default function DesignerLogin() {
       const message = error instanceof Error ? error.message : 'Sign-in could not be completed.';
       setSubmitError(message);
       addToast(message, 'error');
-    }
-  };
-
-  const handleGoogleLogin = async () => {
-    try {
-      const res = await loginWithGoogle('designer');
-      if (res.success && !res.redirecting) {
-        addToast('Welcome back to Designer Studio! Signed in with Google.', 'success');
-        navigate('/designer');
-      } else if (!res.success) {
-        setSubmitError(res.error || 'Google sign-in is not configured yet.');
-      }
-    } catch (error) {
-      addToast('Google sign-in could not be completed.', 'error');
     }
   };
 
@@ -160,12 +144,6 @@ export default function DesignerLogin() {
 
         <AuthSubmit loading={isLoading}>Sign In to Studio</AuthSubmit>
       </form>
-
-      <AuthDivider />
-
-      {/* Optional Gmail signin */}
-      <GoogleDemoButton action="sign in" onClick={handleGoogleLogin} />
-
       <p className="zorevi-auth-footer-prompt">
         Not yet a verified designer?{' '}
         <Link to="/designer/apply" className="zorevi-auth-link">

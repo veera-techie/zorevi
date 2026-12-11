@@ -13,6 +13,7 @@ import com.zorevi.payment.repository.BookingPaymentAttemptRepository;
 import com.zorevi.user.entity.UserEntity;
 import com.zorevi.user.entity.UserRole;
 import com.zorevi.user.repository.UserRepository;
+import com.zorevi.wallet.service.ZorWalletService;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Locale;
@@ -33,12 +34,13 @@ public class AdminOperationsService {
     private final DesignerPayoutRepository payouts;
     private final AdminActionAuditService audit;
     private final UserNotificationRepository notifications;
+    private final ZorWalletService wallet;
 
     public AdminOperationsService(BookingRepository bookings, BookingPaymentAttemptRepository paymentAttempts,
             UserRepository users, BookingRefundRepository refunds, DesignerPayoutRepository payouts,
-            AdminActionAuditService audit, UserNotificationRepository notifications) {
+            AdminActionAuditService audit, UserNotificationRepository notifications, ZorWalletService wallet) {
         this.bookings=bookings; this.paymentAttempts=paymentAttempts; this.users=users; this.refunds=refunds;
-        this.payouts=payouts; this.audit=audit; this.notifications=notifications;
+        this.payouts=payouts; this.audit=audit; this.notifications=notifications; this.wallet=wallet;
     }
 
     @Transactional(transactionManager="transactionManager")
@@ -87,6 +89,9 @@ public class AdminOperationsService {
         };
         if ("MARK_PAID".equals(action)) {
             BookingEntity booking=bookings.findByBookingReferenceForUpdate(r.getBookingReference()).orElseThrow(this::notFound);
+            if ("WALLET".equalsIgnoreCase(r.getRefundMethod())) {
+                wallet.credit(r.getCustomerId(),r.getBookingReference(),"REFUND",r.getAmount(),"ZorWallet refund for booking "+r.getBookingReference());
+            }
             BigDecimal paidRefunds=refunds.findAllByBookingId(booking.getId()).stream()
                     .filter(refund->"PAID".equals(refund.getStatus())).map(BookingRefundEntity::getAmount)
                     .reduce(BigDecimal.ZERO,BigDecimal::add);
@@ -101,6 +106,29 @@ public class AdminOperationsService {
 
     @Transactional(readOnly=true,transactionManager="transactionManager")
     public RecordPage<PayoutItem> listPayouts(UserEntity admin,String status,String search,int page,int size){requireAdmin(admin);List<PayoutItem> rows=payouts.findAllByOrderByCreatedAtDesc().stream().map(this::payoutItem).filter(p->statusMatches(status,p.status())).filter(p->contains(search,p.bookingReference(),p.designerName(),p.id().toString())).toList();return recordPage(rows,page,size);}
+    @Transactional(transactionManager="transactionManager")
+    public PayoutItem requestPayout(UserEntity designer,String bookingReference,PayoutDetailsRequest details){
+        if(designer==null||!designer.getRoles().contains(UserRole.DESIGNER))throw new ResponseStatusException(HttpStatus.FORBIDDEN,"A designer account is required.");
+        BookingEntity booking=bookings.findByBookingReferenceForUpdate(bookingReference.trim()).orElseThrow(this::notFound);
+        if(!booking.getDesignerId().equals(designer.getId()))throw notFound();
+        if(!"COMPLETED".equals(booking.getStatus())||!"PAID".equals(booking.getPaymentStatus()))conflict("Payout is available after session completion and full verified payment.");
+        if(payouts.findByBookingId(booking.getId()).isPresent())conflict("A payout request already exists for this booking.");
+        if(refunds.findAllByBookingId(booking.getId()).stream().anyMatch(r->!"REJECTED".equals(r.getStatus())))conflict("Resolve refund records before requesting payout.");
+        BigDecimal gross=booking.getPaidAdvanceAmount().add(booking.getPaidBalanceAmount());
+        if(gross.signum()<=0)conflict("No verified payment is available for payout.");
+        BigDecimal commission=gross.multiply(new BigDecimal("0.12")).setScale(2,java.math.RoundingMode.HALF_UP);
+        DesignerPayoutEntity payout=payouts.save(new DesignerPayoutEntity(booking.getId(),booking.getBookingReference(),designer.getId(),gross,commission,null));
+        String method=details.payoutMethod().trim().toUpperCase(Locale.ROOT);
+        if("UPI".equals(method)){
+            if(!StringUtils.hasText(details.upiId()))bad("UPI ID is required for UPI payout.");
+        }else if("BANK".equals(method)){
+            if(!StringUtils.hasText(details.bankAccountNumber())||!StringUtils.hasText(details.ifscCode()))bad("Account number and IFSC code are required for bank payout.");
+        }else bad("Payout method must be UPI or BANK.");
+        payout.setPayoutDetails(method,details.accountHolderName().trim(),details.upiId(),details.bankAccountNumber(),details.ifscCode(),details.bankName());
+        payouts.save(payout);
+        notifications.save(new UserNotificationEntity(designer.getId(),"PAYMENT","Payout request submitted","Payout request for booking "+booking.getBookingReference()+" is awaiting admin approval.","/designer/earnings",booking.getBookingReference()));
+        return payoutItem(payout);
+    }
     @Transactional(transactionManager="transactionManager")
     public PayoutItem createPayout(UserEntity admin,PayoutCreateRequest request){
         requireAdmin(admin);BookingEntity b=bookings.findByBookingReferenceForUpdate(request.bookingReference().trim()).orElseThrow(this::notFound);
@@ -117,7 +145,7 @@ public class AdminOperationsService {
         requireAdmin(admin);DesignerPayoutEntity p=payouts.findByIdForUpdate(id).orElseThrow(this::notFound);String action=upper(request.action());
         switch(action){case "APPROVE"->{if(!"REQUESTED".equals(p.getStatus()))conflict("Only requested payouts can be approved.");p.decide(admin.getId(),true);}
             case "REJECT"->{if(!List.of("REQUESTED","APPROVED").contains(p.getStatus()))conflict("This payout can no longer be rejected.");p.decide(admin.getId(),false);}
-            case "MARK_PAID"->{if(!"APPROVED".equals(p.getStatus()))conflict("Only approved payouts can be marked paid.");p.markPaid(admin.getId(),requiredReference(request.providerReference()));}
+            case "MARK_PAID"->{if(!"APPROVED".equals(p.getStatus()))conflict("Only approved payouts can be marked paid.");p.markPaid(admin.getId(),requiredReference(request.providerReference()));wallet.debit(p.getDesignerId(),p.getBookingReference(),p.getNetAmount(),"Designer payout paid: "+p.getBookingReference());}
             default -> bad("Payout action must be APPROVE, REJECT, or MARK_PAID.");}
         payouts.save(p);audit.record(admin,"PAYOUT_"+action,"PAYOUT",id.toString(),Map.of("bookingReference",p.getBookingReference(),"net",p.getNetAmount(),"providerReference",safe(request.providerReference())));return payoutItem(p);
     }
@@ -135,8 +163,8 @@ public class AdminOperationsService {
         }
         audit.record(admin,"REPORT_EXPORTED",kind,"CSV",Map.of("rowCount",Math.max(0,out.toString().split("\\r\\n").length-1)));return out.toString();
     }
-    private RefundItem refundItem(BookingRefundEntity r){UserEntity c=users.findById(r.getCustomerId()).orElse(null),d=users.findById(r.getDesignerId()).orElse(null);return new RefundItem(r.getId(),r.getBookingReference(),r.getCustomerId(),c==null?"Unknown":c.getFullName(),r.getDesignerId(),d==null?"Unknown":d.getFullName(),r.getAmount(),r.getReason(),r.getStatus(),r.getProviderReference(),r.getCreatedAt(),r.getUpdatedAt());}
-    private PayoutItem payoutItem(DesignerPayoutEntity p){UserEntity d=users.findById(p.getDesignerId()).orElse(null);return new PayoutItem(p.getId(),p.getBookingReference(),p.getDesignerId(),d==null?"Unknown":d.getFullName(),p.getGrossAmount(),p.getCommissionAmount(),p.getNetAmount(),p.getStatus(),p.getProviderReference(),p.getCreatedAt(),p.getUpdatedAt());}
+    private RefundItem refundItem(BookingRefundEntity r){UserEntity c=users.findById(r.getCustomerId()).orElse(null),d=users.findById(r.getDesignerId()).orElse(null);return new RefundItem(r.getId(),r.getBookingReference(),r.getCustomerId(),c==null?"Unknown":c.getFullName(),r.getDesignerId(),d==null?"Unknown":d.getFullName(),r.getAmount(),r.getReason(),r.getStatus(),r.getProviderReference(),r.getRefundMethod(),r.getPolicyReason(),r.getDesignerCompensation(),r.getCreatedAt(),r.getUpdatedAt());}
+    private PayoutItem payoutItem(DesignerPayoutEntity p){UserEntity d=users.findById(p.getDesignerId()).orElse(null);return new PayoutItem(p.getId(),p.getBookingReference(),p.getDesignerId(),d==null?"Unknown":d.getFullName(),p.getGrossAmount(),p.getCommissionAmount(),p.getNetAmount(),p.getStatus(),p.getProviderReference(),p.getPayoutMethod(),p.getAccountHolderName(),p.getUpiId(),p.getBankAccountNumber(),p.getIfscCode(),p.getBankName(),p.getCreatedAt(),p.getUpdatedAt());}
     private void row(StringBuilder out,Object...values){for(int i=0;i<values.length;i++){if(i>0)out.append(',');String v=values[i]==null?"":String.valueOf(values[i]);out.append('"').append(v.replace("\"","\"\"")).append('"');}out.append("\r\n");}
     private String upper(String s){return s==null?"":s.trim().toUpperCase(Locale.ROOT);}
     private String requiredReference(String s){if(!StringUtils.hasText(s)||s.trim().length()>180)bad("A valid external provider reference is required to confirm money movement.");return s.trim();}

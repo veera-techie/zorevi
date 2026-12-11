@@ -57,6 +57,40 @@
   color: #ffffff;
 }
 
+.zorevi-sidebar__item svg {
+  color: #7c3aed;
+  transition: color 0.15s ease;
+}
+
+.zorevi-sidebar__item:hover svg {
+  color: #6d28d9;
+}
+
+.zorevi-sidebar__item-icon {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 8px;
+  background: #f5f3ff;
+  color: #7c3aed;
+}
+
+.zorevi-sidebar__item:hover .zorevi-sidebar__item-icon {
+  background: #ede9fe;
+  color: #6d28d9;
+}
+
+.zorevi-sidebar__item.active .zorevi-sidebar__item-icon {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+.zorevi-sidebar__item.active .zorevi-sidebar__item-icon svg {
+  color: #ffffff;
+}
+
 .zorevi-sidebar__badge {
   margin-left: auto;
   background: #f59e0b;
@@ -76,6 +110,65 @@
   height: 1px;
   background: #f3f4f6;
   margin: 10px 0;
+}
+
+.zorevi-sidebar__section {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 8px;
+}
+
+.zorevi-sidebar__section-label {
+  padding: 8px 14px 4px;
+  color: #9ca3af;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.zorevi-sidebar__section-toggle {
+  width: 100%;
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  border: 1px solid #ede9fe;
+  border-radius: 10px;
+  background: #faf8ff;
+  color: #5b21b6;
+  cursor: pointer;
+  margin: 4px 0 6px;
+}
+
+.zorevi-sidebar__section-toggle:hover {
+  background: #f5f3ff;
+  border-color: #ddd6fe;
+}
+
+.zorevi-sidebar__section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.zorevi-sidebar__section-title svg,
+.zorevi-sidebar__section-toggle > svg {
+  color: #7c3aed;
+}
+
+.zorevi-sidebar__section-toggle > svg {
+  transition: transform 0.18s ease;
+}
+
+.zorevi-sidebar__section-toggle > svg.is-open {
+  transform: rotate(180deg);
 }
 
 /* Sidebar Promo Card */
@@ -133,13 +226,17 @@
 @media (max-width: 1023px) {
   .zorevi-sidebar {
     position: fixed;
-    top: 0;
+    top: var(--header-height, 64px);
     bottom: 0;
     left: 0;
-    height: 100vh;
+    height: calc(100vh - var(--header-height, 64px));
     z-index: 500;
     transform: translateX(-100%);
     box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
+    width: min(290px, calc(100vw - 48px));
+    min-width: min(290px, calc(100vw - 48px));
+    padding-bottom: 24px;
+    overscroll-behavior: contain;
   }
 
   .zorevi-sidebar.open {
@@ -149,6 +246,7 @@
   .zorevi-sidebar-backdrop {
     position: fixed;
     inset: 0;
+    top: var(--header-height, 64px);
     background: rgba(15, 23, 42, 0.4);
     backdrop-filter: blur(2px);
     z-index: 490;

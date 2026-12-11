@@ -689,9 +689,9 @@ export function AppProvider({ children }) {
    * 6. CANCEL BOOKING
    */
   const cancelBooking = useCallback(
-    async (bookingId, reason = 'Customer requested cancellation') => {
+    async (bookingId, reason = 'Customer requested cancellation', refundMethod = 'BANK') => {
       if (isAuthenticated) {
-        try { const { data } = await apiClient.post(`/bookings/${encodeURIComponent(bookingId)}/cancel`, { reason }); return applyServerBooking(data); }
+        try { const { data } = await apiClient.post(`/bookings/${encodeURIComponent(bookingId)}/cancel`, { reason, refundMethod }); return applyServerBooking(data); }
         catch (error) { addToast(error.message || 'Could not cancel this booking.', 'error'); return null; }
       }
       const nowIso = new Date().toISOString();
@@ -805,7 +805,18 @@ export function AppProvider({ children }) {
    * 8. RESCHEDULE SESSION
    */
   const rescheduleBooking = useCallback(
-    (bookingId, newDate, newTime) => {
+    async (bookingId, newDate, newTime) => {
+      if (isAuthenticated) {
+        try {
+          const { data } = await apiClient.post(`/bookings/${encodeURIComponent(bookingId)}/request-reschedule`, { date: newDate, time: newTime, note: 'Customer requested a free reschedule.' });
+          applyServerBooking(data);
+          addToast('Reschedule request sent to the designer.', 'success');
+          return data;
+        } catch (error) {
+          addToast(error.message || 'Could not request rescheduling.', 'error');
+          return null;
+        }
+      }
       const nowIso = new Date().toISOString();
       setBookings((prev) =>
         prev.map((b) => {

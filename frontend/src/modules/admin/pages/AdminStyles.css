@@ -147,3 +147,88 @@
   }
 }
 
+@media (max-width: 768px) {
+  .zorevi-admin-dash {
+    padding-bottom: 32px;
+  }
+
+  .zorevi-admin-dash__header {
+    align-items: flex-start;
+  }
+
+  .zorevi-admin-dash__title {
+    font-size: 1.45rem;
+  }
+
+  .zorevi-admin-dash__sub {
+    line-height: 1.45;
+  }
+
+  .zorevi-admin-dash__header > div:last-child {
+    width: 100%;
+  }
+
+  .zorevi-admin-dash__header .zorevi-btn {
+    justify-content: center;
+  }
+
+  .zorevi-admin-card {
+    border-radius: 14px;
+    padding: 16px;
+  }
+
+  .zorevi-admin-stat-card {
+    min-width: 0;
+  }
+
+  .zorevi-admin-table {
+    min-width: 680px;
+  }
+
+  .zorevi-admin-dash [style*="grid-template-columns: repeat(4, 1fr)"],
+  .zorevi-admin-dash [style*="grid-template-columns: repeat(3, 1fr)"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .zorevi-admin-dash [style*="grid-template-columns: 1fr 1fr"],
+  .zorevi-admin-dash [style*="grid-template-columns: 1.6fr 1fr"],
+  .zorevi-admin-dash [style*="grid-template-columns: 1fr 1.25fr"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .zorevi-admin-dash [style*="grid-template-columns: repeat(auto-fill, minmax(300px, 1fr))"],
+  .zorevi-admin-dash [style*="grid-template-columns: repeat(auto-fill, minmax(280px, 1fr))"],
+  .zorevi-admin-dash [style*="grid-template-columns: repeat(auto-fill, minmax(320px, 1fr))"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .zorevi-admin-dash [style*="gridTemplateColumns"] {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .zorevi-admin-stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .zorevi-admin-dash [style*="grid-template-columns: repeat(4, 1fr)"],
+  .zorevi-admin-dash [style*="grid-template-columns: repeat(3, 1fr)"],
+  .zorevi-admin-dash [style*="grid-template-columns: repeat(2, 1fr)"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .zorevi-admin-dash__header {
+    margin-bottom: 16px;
+  }
+
+  .zorevi-admin-dash__header > div:last-child {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .zorevi-admin-dash__header .zorevi-btn {
+    flex: 1 1 140px;
+  }
+}
+
