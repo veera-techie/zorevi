@@ -5,6 +5,7 @@ import { useApp } from '../../../context/AppContext';
 import DesignerCard from '../../../components/cards/DesignerCard';
 import MallCard from '../../../components/cards/MallCard';
 import BookingModal from '../../../components/cards/BookingModal';
+import { ensureUniqueStylistImages } from '../../../services/publicDiscoveryData';
 
 export default function CustomerWishlist() {
   const { wishlist, toggleWishlist, addToast } = useApp();
@@ -18,7 +19,7 @@ export default function CustomerWishlist() {
   };
 
   const savedDesigners = wishlist.filter((w) => w.type === 'designer').map((item) =>
-    ({ ...(item.item || {}), id: item.itemId, name: item.item?.name || 'Saved designer', avatar: item.item?.avatar || '' })
+    ({ ...(item.item || {}), id: item.itemId, name: item.item?.name || 'Saved personal stylist', avatar: item.item?.avatar || '' })
   );
 
   const savedMalls = wishlist.filter((w) => w.type === 'mall').map((item) =>
@@ -32,7 +33,7 @@ export default function CustomerWishlist() {
           My Wishlist
         </h1>
         <p style={{ fontSize: '0.85rem', color: '#6B7280', margin: 0 }}>
-          Your saved fashion designers, stylists, and favorite shopping destinations.
+          Your saved personal stylists and favorite shopping destinations.
         </p>
       </div>
 
@@ -48,7 +49,7 @@ export default function CustomerWishlist() {
           className={`zorevi-btn zorevi-btn--sm ${activeTab === 'designers' ? 'zorevi-btn--primary' : 'zorevi-btn--outline'}`}
           onClick={() => setActiveTab('designers')}
         >
-          Designers ({savedDesigners.length})
+          Personal Stylists ({savedDesigners.length})
         </button>
         <button
           className={`zorevi-btn zorevi-btn--sm ${activeTab === 'malls' ? 'zorevi-btn--primary' : 'zorevi-btn--outline'}`}
@@ -62,10 +63,10 @@ export default function CustomerWishlist() {
       {(activeTab === 'all' || activeTab === 'designers') && savedDesigners.length > 0 && (
         <div style={{ marginBottom: '36px' }}>
           <h3 style={{ fontSize: '1.15rem', fontWeight: '700', color: '#1E1B4B', marginBottom: '16px' }}>
-            Saved Designers ({savedDesigners.length})
+            Saved Personal Stylists ({savedDesigners.length})
           </h3>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '20px' }}>
-            {savedDesigners.map((des) => (
+            {ensureUniqueStylistImages(savedDesigners).map((des) => (
               <DesignerCard
                 key={des.id}
                 designer={des}
@@ -98,7 +99,7 @@ export default function CustomerWishlist() {
             Save fashion stylists and shopping malls by tapping the heart icon as you explore.
           </p>
           <Link to="/customer/designers" className="zorevi-btn zorevi-btn--primary">
-            Explore Designers <ArrowRight size={14} />
+            Explore Personal Stylists <ArrowRight size={14} />
           </Link>
         </div>
       )}

@@ -6,10 +6,10 @@ import { designerDestination, withReturnTo } from '../../utils/authNavigation';
 export default function CustomerAccessDialog({ designer, intent = 'details', isOpen, onClose }) {
   const returnTo = designerDestination(designer.id, intent);
   const actionText = intent === 'booking'
-    ? 'Sign in to continue to a booking with this designer.'
+    ? 'Sign in to continue to a booking with this personal stylist.'
     : intent === 'favorite'
-      ? 'Sign in to save this designer to your favorites.'
-      : 'Sign in to see this designer’s full profile, portfolio, services and reviews.';
+      ? 'Sign in to save this personal stylist to your favorites.'
+      : 'Sign in to see this personal stylist’s full profile, portfolio, services and reviews.';
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Continue with a customer account" maxWidth="480px">

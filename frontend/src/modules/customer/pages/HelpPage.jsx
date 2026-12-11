@@ -19,16 +19,24 @@ export default function HelpPage() {
       a: 'No. It is an illustrative standard starting-package price shown in this prototype. Custom services may cost more; no service can be purchased here.',
     },
     {
-      q: 'Are the designer profiles and reviews real?',
-      a: 'No. Designer names, stock photos, specialties, verification states, ratings, reviews, prices and availability are illustrative sample data.',
+      q: 'Are the personal stylist profiles and reviews real?',
+      a: 'No. Names, stock photos, specialties, verification states, ratings, reviews, prices and availability are illustrative sample data.',
     },
     {
       q: 'Does signing in or registering create an account?',
-      a: 'No. Customer and designer authentication flows are local frontend demonstrations and do not create or authenticate a server account.',
+      a: 'No. Customer and personal stylist sign-in flows are local frontend demonstrations and do not create or authenticate a server account.',
     },
     {
       q: 'Can I book or pay for a styling session?',
       a: 'No real booking or payment is created. The screens are for demonstrating the intended customer journey only.',
+    },
+    {
+      q: 'Can I cancel or reschedule a session?',
+      a: 'Open My Bookings, choose a booking, then use Reschedule Session or Cancel Booking. These controls demonstrate the intended flow; this prototype does not create a real appointment.',
+    },
+    {
+      q: 'Are brand or mall partner sessions available now?',
+      a: 'Not yet. Partner cards and weekend hours are previews only; confirmed partners and real availability will be shown when they are arranged.',
     },
     {
       q: 'Are mall details and photos exact?',
@@ -163,7 +171,7 @@ export default function HelpPage() {
                   <option>Booking & Scheduling</option>
                   <option>Mall Meeting Point Issue</option>
                   <option>Payment & Refund</option>
-                  <option>Designer Verification</option>
+                  <option>Personal Stylist Verification</option>
                   <option>General Feedback</option>
                 </select>
               </div>

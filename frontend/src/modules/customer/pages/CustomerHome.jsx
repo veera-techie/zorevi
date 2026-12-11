@@ -28,29 +28,46 @@ import { useApp } from '../../../context/AppContext';
 import { useAuth } from '../../../context/AuthContext';
 import { CATEGORIES, PRICE_BASE, PRICE_DURATION_HOURS } from '../../../constants';
 import { mockDesigners } from '../../../services/mockData';
+import { ensureUniqueStylistImages } from '../../../services/publicDiscoveryData';
 import usePublicDesigners from '../../../hooks/usePublicDesigners';
 import { mergeWithDemoDesigners } from '../../../services/publicDesignersService';
 import apiClient from '../../../services/apiClient';
 import { isCustomerBooking, normalizeBookingStatusKey } from '../../../utils';
+import { resolveFashionHubImage } from '../../../utils/fashionHubImage';
 import './CustomerHome.css';
 
 const heroSlides = [
   {
-    src: '/assets/images/zorevi-family-fashion.png',
-    alt: 'South Asian family celebrating in coordinated festive fashion',
+    src: '/assets/images/carousel-male-stylist-1.jpg',
+    alt: 'Male personal stylist recommending emerald green and burgundy tailored blazers to a client',
     objectPosition: 'center 20%',
   },
   {
-    src: '/images/slide-fashion-design.jpg',
-    alt: 'Bespoke fashion designer sketching couture in creative studio atelier',
-    objectPosition: 'center center',
+    src: '/assets/images/carousel-female-stylist-1.jpg',
+    alt: 'Female personal stylist recommending curated outfits on a rack to a client',
+    objectPosition: 'center 30%',
   },
   {
-    src: '/images/slide-shopping-mall.jpg',
-    alt: 'Luxury fashion boutique shopping experience at premier mall',
-    objectPosition: 'center center',
+    src: '/assets/images/carousel-male-stylist-2.jpg',
+    alt: 'Male personal stylist presenting two curated outfits on hangers to a smiling client',
+    objectPosition: 'center 22%',
+  },
+  {
+    src: '/assets/images/carousel-female-stylist-2.jpg',
+    alt: 'Female personal stylist styling an ivory sherwani outfit with a client',
+    objectPosition: 'center 22%',
   },
 ];
+
+function mapDashboardFashionHub(hub) {
+  return {
+    ...hub,
+    image: resolveFashionHubImage(hub),
+    imageAlt: hub.name || 'Shopping mall interior',
+    lat: hub.latitude ?? null,
+    lng: hub.longitude ?? null,
+  };
+}
 
 const categoryTerms = {
   all: [],
@@ -129,7 +146,7 @@ export default function CustomerHome() {
   useEffect(() => {
     let active = true;
     apiClient.get(`/catalog/hubs?city=${encodeURIComponent(selectedCity || '')}`).then(({ data }) => {
-      if (active) setDisplayFashionHubs((data || []).slice(0, 4).map((hub) => ({ ...hub, image: hub.image || '', lat: hub.latitude ?? null, lng: hub.longitude ?? null })));
+      if (active) setDisplayFashionHubs((data || []).slice(0, 4).map(mapDashboardFashionHub));
     }).catch((error) => { if (active) console.error('Could not load fashion hubs', error); });
     return () => { active = false; };
   }, [selectedCity]);
@@ -146,12 +163,10 @@ export default function CustomerHome() {
   const latestActiveBooking = pendingOrAwaitingBookings[0] || null;
   const isLatestAccepted = latestActiveBooking && normalizeBookingStatusKey(latestActiveBooking.status) === 'accepted';
 
-  // Saved designers
+  // Saved personal stylists
   const savedDesigners = displayDesigners.filter((d) =>
     wishlist?.some((w) => w.type === 'designer' && w.itemId === d.id)
   );
-
-  const activeSlide = heroSlides[activeHeroSlide];
 
   const changeHeroSlide = (direction) => {
     setActiveHeroSlide((current) => (current + direction + heroSlides.length) % heroSlides.length);
@@ -176,14 +191,11 @@ export default function CustomerHome() {
       <div className="customer-home-welcome-bar">
         <div className="customer-home-welcome-text">
           <h2>Welcome back, {user?.name?.split(' ')[0] || 'Praveen'}! 👋</h2>
-          <p>Explore top personal fashion designers, shopping malls, and upcoming styling appointments in {selectedCity}.</p>
+          <p>Explore personal stylists, shopping malls, and upcoming styling appointments in {selectedCity}.</p>
         </div>
         <div className="customer-home-welcome-actions">
-          <Link to="/customer/bookings" className="zorevi-btn zorevi-btn--ghost zorevi-btn--sm">
-            <Calendar size={14} /> My Bookings ({customerBookings.length})
-          </Link>
           <Link to="/customer/designers" className="zorevi-btn zorevi-btn--primary zorevi-btn--sm">
-            <Search size={14} /> Find Designers
+            <Search size={14} /> Find Personal Stylists
           </Link>
         </div>
       </div>
@@ -203,8 +215,8 @@ export default function CustomerHome() {
               <div className="alert-title-row">
                 <strong>
                   {isLatestAccepted
-                    ? `Designer Accepted! 30% Advance Due for Booking #${latestActiveBooking.id}`
-                    : `Inquiry Pending Review with ${latestActiveBooking.designerName}`}
+                    ? `Personal Stylist Accepted! 30% Advance Due for Booking #${latestActiveBooking.id}`
+                    : `Request awaiting review from ${latestActiveBooking.designerName}`}
                 </strong>
                 <span className={`alert-badge ${isLatestAccepted ? 'awaiting' : 'pending'}`}>
                   {latestActiveBooking.status}
@@ -245,11 +257,11 @@ export default function CustomerHome() {
             <span>Style for Every Occasion.</span>
           </h1>
           <p className="customer-home-hero__description">
-            Discover expert fashion designers, explore nearby malls, and book your personalized styling experience.
+            Discover personal stylists, explore nearby malls, and book your personalized styling experience.
           </p>
           <div className="customer-home-hero__actions">
             <Link to="/customer/designers" className="zorevi-btn zorevi-btn--hero-primary">
-              <span>Explore Designers</span>
+              <span>Explore Personal Stylists</span>
               <ArrowRight size={17} />
             </Link>
             <Link to="/customer/malls" className="zorevi-btn zorevi-btn--hero-secondary">
@@ -262,20 +274,23 @@ export default function CustomerHome() {
         <div
           className="customer-home-hero__visual"
           aria-roledescription="carousel"
-          aria-label="Fashion scenes"
+          aria-label="Personal stylist and customer sessions"
           onMouseEnter={() => setIsPaused(true)}
           onMouseLeave={() => setIsPaused(false)}
           onFocus={() => setIsPaused(true)}
           onBlur={() => setIsPaused(false)}
         >
           <div className="customer-home-hero__image-frame">
-            <img
-              key={activeSlide.src}
-              className="customer-home-hero__image"
-              src={activeSlide.src}
-              alt={activeSlide.alt}
-              style={{ objectPosition: activeSlide.objectPosition || 'center center' }}
-            />
+            {heroSlides.map((slide, index) => (
+              <img
+                key={slide.src}
+                className={`customer-home-hero__image ${index === activeHeroSlide ? 'is-active' : ''}`}
+                src={slide.src}
+                alt={slide.alt}
+                aria-hidden={index !== activeHeroSlide}
+                style={{ objectPosition: slide.objectPosition || 'center center' }}
+              />
+            ))}
 
             {/* Price badge floating over image */}
             <div className="customer-home-price-card">
@@ -284,7 +299,7 @@ export default function CustomerHome() {
                 <strong>₹{PRICE_BASE}</strong> <span>/ {PRICE_DURATION_HOURS} Hours</span>
               </div>
               <ul className="customer-home-price-card__list">
-                <li><Check size={13} className="price-check-icon" strokeWidth={3} /> <span>Designer Consultation</span></li>
+                <li><Check size={13} className="price-check-icon" strokeWidth={3} /> <span>Personal Stylist Consultation</span></li>
                 <li><Check size={13} className="price-check-icon" strokeWidth={3} /> <span>Styling Assistance</span></li>
                 <li><Check size={13} className="price-check-icon" strokeWidth={3} /> <span>Personalized Suggestions</span></li>
               </ul>
@@ -294,7 +309,7 @@ export default function CustomerHome() {
             <button
               type="button"
               className="customer-home-hero__nav-btn prev"
-              aria-label="Previous image"
+              aria-label="Previous styling session"
               onClick={() => changeHeroSlide(-1)}
             >
               <ChevronLeft size={20} />
@@ -302,7 +317,7 @@ export default function CustomerHome() {
             <button
               type="button"
               className="customer-home-hero__nav-btn next"
-              aria-label="Next image"
+              aria-label="Next styling session"
               onClick={() => changeHeroSlide(1)}
             >
               <ChevronRight size={20} />
@@ -315,7 +330,7 @@ export default function CustomerHome() {
                   type="button"
                   key={slide.src}
                   className={`customer-home-hero__dot ${index === activeHeroSlide ? 'is-active' : ''}`}
-                  aria-label={`Slide ${index + 1}`}
+                  aria-label={`Show styling session ${index + 1}`}
                   aria-pressed={index === activeHeroSlide}
                   onClick={() => setActiveHeroSlide(index)}
                 />
@@ -341,12 +356,12 @@ export default function CustomerHome() {
         ))}
       </nav>
 
-      {/* 5. NEARBY DESIGNERS SECTION */}
+      {/* 5. NEARBY PERSONAL STYLISTS SECTION */}
       <section className="customer-home-designers" aria-labelledby="customer-home-designers-title">
         <div className="customer-home-section-heading">
           <div className="customer-home-heading-title">
             <Crown size={22} className="crown-icon" />
-            <h2 id="customer-home-designers-title">Nearby Designers in {selectedCity}</h2>
+            <h2 id="customer-home-designers-title">Nearby Personal Stylists in {selectedCity}</h2>
           </div>
           <Link to="/customer/designers" className="customer-home-section-heading__view-all">
             <span>View all</span>
@@ -354,12 +369,12 @@ export default function CustomerHome() {
           </Link>
         </div>
 
-        {loadingDesigners && <p role="status">Refreshing designer profiles…</p>}
-        {designerLoadError && <p role="alert">Live designer profiles could not be refreshed. Showing available profiles instead.</p>}
+        {loadingDesigners && <p role="status">Refreshing personal stylist profiles…</p>}
+        {designerLoadError && <p role="alert">Live personal stylist profiles could not be refreshed. Showing available profiles instead.</p>}
 
         {filteredDesigners.length > 0 ? (
           <div className="customer-home-designers__grid">
-            {filteredDesigners.map((designer) => (
+            {ensureUniqueStylistImages(filteredDesigners).map((designer) => (
               <DesignerCard
                 key={designer.id}
                 designer={designer}
@@ -371,7 +386,7 @@ export default function CustomerHome() {
           </div>
         ) : (
           <div className="customer-home-designers__empty" role="status">
-            <h3>No designers are currently listed in {selectedCity}</h3>
+            <h3>No personal stylists are currently listed in {selectedCity}</h3>
             <p>Try another styling category or choose a different location from the header.</p>
           </div>
         )}
@@ -397,13 +412,13 @@ export default function CustomerHome() {
         </div>
       </section>
 
-      {/* 7. SAVED / FAVOURITE DESIGNERS (If any) */}
+      {/* 7. SAVED / FAVOURITE PERSONAL STYLISTS (If any) */}
       {savedDesigners.length > 0 && (
         <section className="customer-home-saved" style={{ marginTop: '44px' }}>
           <div className="customer-home-section-heading">
             <div className="customer-home-heading-title">
               <Heart size={22} color="#EC4899" />
-              <h2>Your Saved Designers</h2>
+              <h2>Your Saved Personal Stylists</h2>
             </div>
             <Link to="/customer/wishlist" className="customer-home-section-heading__view-all">
               <span>View wishlist</span>
@@ -412,7 +427,7 @@ export default function CustomerHome() {
           </div>
 
           <div className="customer-home-designers__grid">
-            {savedDesigners.slice(0, 4).map((designer) => (
+            {ensureUniqueStylistImages(savedDesigners.slice(0, 4)).map((designer) => (
               <DesignerCard
                 key={designer.id}
                 designer={designer}

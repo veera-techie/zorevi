@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Search, Heart, Bell, ShoppingBag, Menu, X, ChevronDown, LogOut, User, Settings, Calendar } from 'lucide-react';
+import { Heart, Bell, ShoppingBag, Menu, X, ChevronDown, LogOut, User, Settings, Calendar } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import HeaderLocationSelector from './HeaderLocationSelector';
@@ -11,7 +11,6 @@ export default function PublicNavbar() {
   const { user, isAuthenticated, logout } = useAuth();
   const { getUnreadCount, selectedCity, setSelectedCity } = useApp();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
   const [showCityDropdown, setShowCityDropdown] = useState(false);
   const [showUserDropdown, setShowUserDropdown] = useState(false);
   const location = useLocation();
@@ -30,28 +29,6 @@ export default function PublicNavbar() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const handleSearch = (e) => {
-    e.preventDefault();
-    const query = searchQuery.trim();
-    if (!query) return;
-
-    const lower = query.toLowerCase();
-    const isFashionHubSearch = [
-      'mall', 'hub', 'boutique', 'store', 'shop', 'outlet',
-      'ethnic', 'bridal', 'saree', 'jewelry', 'footwear', 'fashion',
-      'zara', 'h&m', 'sarath', 'inorbit', 'nexus', 'forum', 'manyavar',
-      'fabindia', 'neeru', 'mugadha', 'aldo', 'steve madden', 'lulu', 'gvk'
-    ].some((k) => lower.includes(k));
-
-    const isCurrentOnHubs = location.pathname.includes('mall') || location.pathname.includes('fashion-hub');
-
-    if (isCurrentOnHubs || isFashionHubSearch) {
-      navigate(`/explore/fashion-hubs?search=${encodeURIComponent(query)}`);
-    } else {
-      navigate(`/explore/designers?search=${encodeURIComponent(query)}`);
-    }
-  };
-
   const unreadCount = isAuthenticated ? getUnreadCount(user?.role) : 0;
 
   return (
@@ -67,17 +44,6 @@ export default function PublicNavbar() {
 
         <div className="navbar__center">
           <HeaderLocationSelector />
-
-          <form className="navbar__search" onSubmit={handleSearch} role="search">
-            <Search size={18} className="navbar__search-icon" aria-hidden="true" />
-            <input
-              type="text"
-              placeholder="Search designers, fashion hubs, styles..."
-              aria-label="Search designers, fashion hubs, styles"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </form>
         </div>
 
         <div className="navbar__right">
@@ -86,7 +52,7 @@ export default function PublicNavbar() {
               to="/explore/designers"
               className={location.pathname.startsWith('/explore/designers') ? 'active' : ''}
             >
-              Explore Designers
+              Explore Personal Stylists
             </Link>
             <Link
               to="/explore/fashion-hubs"
@@ -150,7 +116,7 @@ export default function PublicNavbar() {
             ) : (
               <div className="navbar__auth-btns">
                 <Link to="/for-designers" className="navbar__btn-designer">
-                  For Designers
+                  For Personal Stylists
                 </Link>
                 <Link to="/customer/login" className="navbar__login-btn">
                   Login
@@ -174,28 +140,18 @@ export default function PublicNavbar() {
 
       {mobileMenuOpen && (
         <div className="navbar__mobile-menu" id="navbar-mobile-menu">
-          <form className="navbar__mobile-search" onSubmit={handleSearch} role="search">
-            <Search size={18} aria-hidden="true" />
-            <input
-              type="text"
-              placeholder="Search designers, fashion hubs, styles..."
-              aria-label="Search designers, fashion hubs, styles"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </form>
           <div style={{ marginBottom: '14px' }}>
             <HeaderLocationSelector isMobile={true} />
           </div>
           <nav className="navbar__mobile-nav">
             <Link to="/">Home</Link>
-            <Link to="/explore/designers">Explore Designers</Link>
+            <Link to="/explore/designers">Explore Personal Stylists</Link>
             <Link to="/explore/fashion-hubs">Fashion Hubs</Link>
             {isAuthenticated && user?.role === 'customer' && (
               <Link to="/customer/bookings">My Bookings</Link>
             )}
             <Link to="/categories">Fashion Categories</Link>
-            <Link to="/for-designers">For Designers</Link>
+            <Link to="/for-designers">For Personal Stylists</Link>
             <Link to="/help">Help & Support</Link>
           </nav>
           {!isAuthenticated && (

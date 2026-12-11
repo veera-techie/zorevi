@@ -6,6 +6,7 @@ import { useApp } from '../../context/AppContext';
 import CustomerAccessDialog from '../common/CustomerAccessDialog';
 import ImageWithFallback from '../common/ImageWithFallback';
 import SocialProfileLinks from '../common/SocialProfileLinks';
+import { resolveStylistImage } from '../../utils/stylistImage';
 import { mockDesigners } from '../../services/mockData';
 
 export default function PublicDesignerCard({ designer, onBook }) {
@@ -42,7 +43,7 @@ export default function PublicDesignerCard({ designer, onBook }) {
       requestAccess('favorite');
       return;
     }
-    const saved = await toggleWishlist('designer', designer.id, { name: designer.name, title: designer.title, city: designer.city || designer.location, avatar: designer.avatar, rating: designer.rating, reviewCount: designer.reviewCount });
+    const saved = await toggleWishlist('designer', designer.id, { name: designer.name, title: designer.title, city: designer.city || designer.location, avatar: designer.cardImage || resolveStylistImage(designer), rating: designer.rating, reviewCount: designer.reviewCount });
     if (!saved) return;
     addToast(isSaved ? `Removed ${designer.name} from favorites` : `Saved ${designer.name} to favorites`, 'info');
   };
@@ -62,12 +63,12 @@ export default function PublicDesignerCard({ designer, onBook }) {
           <Link to={profileUrl} onClick={handleScrollTop} aria-label={`Preview ${designer.name}'s profile`}>
             <ImageWithFallback
               className="public-designer-card__image"
-              src={designer.image || designer.avatar}
-              alt={`${designer.name}, fashion designer`}
+              src={designer.cardImage || resolveStylistImage(designer)}
+              alt={`${designer.name}, personal stylist`}
               fallbackType="designer"
             />
           </Link>
-          <span className="public-designer-card__verified"><CheckCircle2 size={13} /> {designer.isLive ? 'Verified designer' : 'Demo verified'}</span>
+          <span className="public-designer-card__verified"><CheckCircle2 size={13} /> {designer.isLive ? 'Verified personal stylist' : 'Sample profile'}</span>
           <button
             type="button"
             className={`public-designer-card__favorite ${isSaved ? 'is-saved' : ''}`}

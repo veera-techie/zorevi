@@ -23,7 +23,7 @@ export default function ImageWithFallback({
     avatarMen: '/images/customer-rohan.png',
     designer: '/images/aarohi-portrait.png',
     fashion: '/images/hero-banner-group.png',
-    mall: '/images/entire_banner_card.png',
+    mall: '/assets/images/mall-illustrative-02.jpg',
     bridal: '/images/portfolio-bridal-hd.jpg',
     hero: '/images/hero-banner-group.png',
   };

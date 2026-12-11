@@ -100,6 +100,17 @@
   margin: clamp(30px, 5vh, 58px) auto 0;
 }
 
+.zorevi-auth-hero__content--after-top-image {
+  margin-top: clamp(16px, 2.5vh, 28px);
+}
+
+.zorevi-auth-hero__img-container--top {
+  width: 100%;
+  max-width: 670px;
+  margin: clamp(20px, 3vh, 36px) auto 0;
+  flex: none;
+}
+
 .zorevi-auth-eyebrow {
   margin-bottom: 10px;
   color: #684493;
@@ -154,6 +165,23 @@
   height: 100%;
   object-fit: cover;
   object-position: center 20%;
+}
+
+.zorevi-auth-hero__img--slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 850ms ease-in-out;
+}
+
+.zorevi-auth-hero__img--slide.is-active {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zorevi-auth-hero__img--slide {
+    transition: none;
+  }
 }
 
 .zorevi-auth-hero__motto {
@@ -742,6 +770,14 @@
     margin: 20px auto 16px;
   }
 
+  .zorevi-auth-hero__content--after-top-image {
+    margin: 16px auto;
+  }
+
+  .zorevi-auth-hero__img-container--top {
+    margin-top: 18px;
+  }
+
   .zorevi-auth-hero__title {
     font-size: clamp(2.4rem, 5vw, 3.2rem);
   }
@@ -795,6 +831,14 @@
 
   .zorevi-auth-hero__content {
     margin: 16px 0 0;
+  }
+
+  .zorevi-auth-hero__content--after-top-image {
+    margin: 12px 0 0;
+  }
+
+  .zorevi-auth-hero__img-container--top {
+    margin-top: 12px;
   }
 
   .zorevi-auth-eyebrow {

@@ -90,7 +90,7 @@ const NotFoundPage = () => {
           className="zorevi-btn zorevi-btn--outline"
           style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '12px 24px' }}
         >
-          <Compass size={18} /> Explore Designers
+          <Compass size={18} /> Explore Personal Stylists
         </Link>
       </div>
     </div>

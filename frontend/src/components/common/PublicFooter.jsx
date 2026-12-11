@@ -21,7 +21,7 @@ export default function PublicFooter({ role }) {
               />
             </Link>
             <p className="zorevi-footer__desc">
-              Discover top fashion designers and fashion hubs, book personalized styling sessions, and elevate your personal wardrobe for any occasion.
+              Discover personal stylists and fashion hubs, book styling sessions, and elevate your wardrobe for any occasion.
             </p>
             <div className="zorevi-footer__badge">
               <Sparkles size={14} /> Standard package from ₹499 / 2 hours · custom services may cost more
@@ -31,19 +31,19 @@ export default function PublicFooter({ role }) {
           <div className="zorevi-footer__col">
             <h4 className="zorevi-footer__title">Discover</h4>
             <ul className="zorevi-footer__links">
-              <li><Link to={designersLink}>Explore Designers</Link></li>
+              <li><Link to={designersLink}>Explore Personal Stylists</Link></li>
               <li><Link to={fashionHubsLink}>Fashion Hubs</Link></li>
               <li><Link to="/categories">Fashion Categories</Link></li>
               <li><Link to={bookingsLink}>{isCustomer ? 'My Bookings' : 'How It Works'}</Link></li>
-              <li><Link to="/for-designers">For Designers</Link></li>
+              <li><Link to="/for-designers">For Personal Stylists</Link></li>
             </ul>
           </div>
 
           <div className="zorevi-footer__col">
-            <h4 className="zorevi-footer__title">For Designers</h4>
+            <h4 className="zorevi-footer__title">For Personal Stylists</h4>
             <ul className="zorevi-footer__links">
-              <li><Link to="/designer/apply">Apply as Designer</Link></li>
-              <li><Link to="/designer/login">Designer Portal</Link></li>
+              <li><Link to="/designer/apply">Apply as Personal Stylist</Link></li>
+              <li><Link to="/designer/login">Personal Stylist Portal</Link></li>
               <li><Link to="/designer/application-status">Check Application Status</Link></li>
             </ul>
           </div>

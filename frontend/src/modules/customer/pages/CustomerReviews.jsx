@@ -116,7 +116,7 @@ export default function CustomerReviews() {
               Write a Review for an Eligible Session
             </h3>
             <p style={{ fontSize: '0.82rem', color: '#6B7280', marginBottom: '20px' }}>
-              Designer reviews require a completed session and fully paid booking.
+              Personal stylist reviews require a completed session and fully paid booking.
             </p>
 
             <form onSubmit={handlePostReview}>
@@ -130,12 +130,12 @@ export default function CustomerReviews() {
                 >
                   {eligibleBookings.map((booking) => <option key={booking.id} value={booking.id}>#{booking.id} · {booking.service || 'Styling Session'} with {booking.designerName}</option>)}
                 </select>
-                {!eligibleBookings.length && <small>Only completed, fully paid sessions without a designer review can be reviewed.</small>}
+                {!eligibleBookings.length && <small>Only completed, fully paid sessions without a personal stylist review can be reviewed.</small>}
               </div>
 
               <div className="zorevi-auth-field">
                 <label>Overall Rating</label>
-                {renderRatingSelector(rating, setRating, 'Designer rating')}
+                {renderRatingSelector(rating, setRating, 'Personal stylist rating')}
               </div>
 
               <div className="zorevi-auth-field">
@@ -181,7 +181,7 @@ export default function CustomerReviews() {
               </div>
               <div className="zorevi-auth-field">
                 <label>Your Website Feedback</label>
-                <textarea className="zorevi-textarea" rows="4" maxLength={4000} value={websiteComment} onChange={(e) => setWebsiteComment(e.target.value)} placeholder="How was it finding and booking a designer on Zorevi?" required />
+                <textarea className="zorevi-textarea" rows="4" maxLength={4000} value={websiteComment} onChange={(e) => setWebsiteComment(e.target.value)} placeholder="How was it finding and booking a personal stylist on Zorevi?" required />
               </div>
               <button type="submit" disabled={!selectedWebsiteBookingId} className="zorevi-btn zorevi-btn--primary zorevi-btn--full">
                 Submit Website Review <Send size={15} />
@@ -193,7 +193,7 @@ export default function CustomerReviews() {
         {/* Right Column: Previous Reviews */}
         <div>
           <h3 style={{ fontSize: '1.15rem', fontWeight: '700', color: '#1E1B4B', marginBottom: '16px' }}>
-            Designer Reviews ({reviewsList.length})
+            Personal Stylist Reviews ({reviewsList.length})
           </h3>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>

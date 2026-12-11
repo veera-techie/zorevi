@@ -5,7 +5,7 @@ import BookingModal from '../../../components/cards/BookingModal';
 import PublicDesignerCard from '../../../components/cards/PublicDesignerCard';
 import { useApp } from '../../../context/AppContext';
 import usePublicDesigners from '../../../hooks/usePublicDesigners';
-import { discoveryCategories, designerStyleFilters } from '../../../services/publicDiscoveryData';
+import { discoveryCategories, designerStyleFilters, ensureUniqueStylistImages } from '../../../services/publicDiscoveryData';
 import './PublicDiscovery.css';
 
 const categoryFor = (id) => discoveryCategories.find((category) => category.id === id) || discoveryCategories[0];
@@ -60,24 +60,24 @@ export default function PublicDesignerDirectory() {
     <div className="discovery-page">
       <header className="discovery-page__header">
         <p className="discovery-eyebrow">Meet your next style partner</p>
-        <h1>Explore designers in {selectedCity}</h1>
-        <p>Explore active designer profiles, compare specialties, and book the right style partner for you.</p>
+        <h1>Explore personal stylists in {selectedCity}</h1>
+        <p>Explore active personal stylist profiles, compare specialties, and book the right style partner for you.</p>
       </header>
 
-      <section className="discovery-filters" aria-label="Designer search and filters">
+      <section className="discovery-filters" aria-label="Personal stylist search and filters">
         <label className="discovery-search">
           <Search size={18} aria-hidden="true" />
-          <span className="sr-only">Search designers, styles or areas</span>
+          <span className="sr-only">Search personal stylists, styles or areas</span>
           <input
             type="search"
-            placeholder="Search designers, styles or areas"
+            placeholder="Search personal stylists, styles or areas"
             value={searchQuery}
             onChange={(event) => { setSearchQuery(event.target.value); setVisibleCount(4); }}
           />
         </label>
         <label className="discovery-sort">
           <SlidersHorizontal size={16} aria-hidden="true" />
-          <span className="sr-only">Sort designers</span>
+          <span className="sr-only">Sort personal stylists</span>
           <select value={sortBy} onChange={(event) => setSortBy(event.target.value)}>
             <option value="recommended">Recommended</option>
             <option value="rating">Highest rated</option>
@@ -89,7 +89,7 @@ export default function PublicDesignerDirectory() {
         <Link className="discovery-reset" to="/explore/designers" onClick={clearFilters}>Clear filters</Link>
       </section>
 
-      <div className="discovery-chip-row" role="group" aria-label="Filter designers by style">
+      <div className="discovery-chip-row" role="group" aria-label="Filter personal stylists by style">
         {designerStyleFilters.map((category) => (
           <button
             type="button"
@@ -104,31 +104,31 @@ export default function PublicDesignerDirectory() {
       </div>
 
       <div className="discovery-results-heading">
-        <h2>{selectedCategory === 'all' ? `Designers in ${selectedCity}` : `${selectedCategoryData.label} designers in ${selectedCity}`}</h2>
+        <h2>{selectedCategory === 'all' ? `Personal Stylists in ${selectedCity}` : `${selectedCategoryData.label} personal stylists in ${selectedCity}`}</h2>
         <p aria-live="polite">{filteredDesigners.length} active profiles</p>
       </div>
 
-      {loading && <p role="status">Loading designer profiles…</p>}
+      {loading && <p role="status">Loading personal stylist profiles…</p>}
       {error && <p role="alert">{error}</p>}
 
       {!loading && filteredDesigners.length ? (
         <>
           <div className="public-designer-grid">
-            {filteredDesigners.slice(0, visibleCount).map((designer) => (
+            {ensureUniqueStylistImages(filteredDesigners.slice(0, visibleCount)).map((designer) => (
               <PublicDesignerCard key={designer.id} designer={designer} onBook={handleBook} />
             ))}
           </div>
           {filteredDesigners.length > visibleCount && (
             <div className="discovery-load-more">
               <button type="button" className="zorevi-btn zorevi-btn--outline" onClick={() => setVisibleCount((count) => count + 4)}>
-                Load more designers
+                Load more personal stylists
               </button>
             </div>
           )}
         </>
       ) : !loading && (
         <div className="discovery-empty">
-          <h2>No active designers found</h2>
+          <h2>No active personal stylists found</h2>
           <p>Try a different search or choose another city from the location selector.</p>
           <button type="button" className="zorevi-btn zorevi-btn--outline" onClick={clearFilters}>Reset search</button>
         </div>

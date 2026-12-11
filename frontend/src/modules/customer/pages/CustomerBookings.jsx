@@ -6,6 +6,7 @@ import {
 import { useApp } from '../../../context/AppContext';
 import { useAuth } from '../../../context/AuthContext';
 import ImageWithFallback from '../../../components/common/ImageWithFallback';
+import { resolveStylistImage } from '../../../utils/stylistImage';
 import Modal from '../../../components/common/Modal';
 import BookingModal from '../../../components/cards/BookingModal';
 import PostPaymentReviewModal from '../../../components/common/PostPaymentReviewModal';
@@ -138,7 +139,7 @@ export default function CustomerBookings() {
           My Bookings &amp; Inquiries
         </h1>
         <p style={{ fontSize: '0.88rem', color: '#6B7280', margin: 0 }}>
-          Track booking requests, designer approvals, advance payments, and scheduled styling sessions.
+          Track stylist approvals, advance payments, and scheduled styling sessions. Open a booking to reschedule or cancel it.
         </p>
       </div>
 
@@ -228,6 +229,7 @@ export default function CustomerBookings() {
             const sessionTime = formatTime(b.time || b.startTime, '11:00 AM');
             const submittedAtText = formatDateTime(b.createdAt || b.submittedAt, '—');
             const venueText = b.meetingLocation || b.mall?.name || b.location?.mallName || 'Lakeside Fashion Mall';
+            const canManageBooking = ['pending', 'accepted', 'alternative', 'confirmed'].includes(statusKey);
 
             return (
               <div
@@ -243,12 +245,12 @@ export default function CustomerBookings() {
                   gap: '14px',
                 }}
               >
-                {/* Header row: Designer Info, Ref ID & Status Badges */}
+                {/* Header row: Personal Stylist, Ref ID & Status Badges */}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                     <ImageWithFallback
-                      src={b.designerAvatar || '/assets/images/designer-aarohi.jpg'}
-                      alt={b.designerName || 'Designer'}
+                      src={resolveStylistImage({ id: b.designerId, name: b.designerName, avatar: b.designerAvatar })}
+                      alt={b.designerName || 'Personal stylist'}
                       style={{ width: '52px', height: '52px', borderRadius: '50%', objectFit: 'cover', border: '2px solid #DDD6FE' }}
                       fallbackType="designer"
                     />
@@ -350,7 +352,7 @@ export default function CustomerBookings() {
 
                   <div>
                     <span style={{ display: 'block', fontSize: '0.7rem', color: '#9CA3AF', textTransform: 'uppercase', fontWeight: '600', marginBottom: '2px' }}>
-                      Designer Service Fee
+                      Personal Stylist Session Fee
                     </span>
                     <strong style={{ color: '#7C3AED', fontSize: '1.02rem' }}>₹{designerFee}</strong>
                     <span style={{ color: '#6B7280', fontSize: '0.74rem', display: 'block' }}>
@@ -370,7 +372,7 @@ export default function CustomerBookings() {
 
                 {(statusKey === 'rejected' || statusKey === 'cancelled') && (b.declineReason || b.cancelReason) && (
                   <div style={{ padding: '10px 14px', borderRadius: '12px', background: '#FEF2F2', border: '1px solid #FECACA', fontSize: '0.82rem', color: '#991B1B' }}>
-                    <strong>{statusKey === 'rejected' ? 'Designer Note:' : 'Cancellation Reason:'}</strong> {b.declineReason || b.cancelReason}
+                    <strong>{statusKey === 'rejected' ? 'Personal Stylist Note:' : 'Cancellation Reason:'}</strong> {b.declineReason || b.cancelReason}
                   </div>
                 )}
 
@@ -378,7 +380,7 @@ export default function CustomerBookings() {
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 2px 0', overflowX: 'auto', gap: '8px' }}>
                   {[
                     { step: '1. Request Submitted', done: true },
-                    { step: '2. Designer Approved', done: statusKey === 'accepted' || statusKey === 'confirmed' || statusKey === 'completed' },
+                    { step: '2. Stylist Approved', done: statusKey === 'accepted' || statusKey === 'confirmed' || statusKey === 'completed' },
                     { step: '3. 30% Advance Paid', done: hasAdvancePayment },
                     { step: '4. Styling Session', done: statusKey === 'completed' },
                     { step: '5. Balance Paid', done: ['paid', 'fully paid', 'successful'].includes(String(b.paymentStatus || '').toLowerCase()) },
@@ -402,6 +404,11 @@ export default function CustomerBookings() {
                   </Link>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    {canManageBooking && (
+                      <Link to={`/customer/bookings/${b.id}`} className="zorevi-btn zorevi-btn--outline zorevi-btn--sm">
+                        <Calendar size={14} /> Reschedule
+                      </Link>
+                    )}
                     {/* If accepted / awaiting payment -> PROMINENT PAY ADVANCE BUTTON */}
                     {statusKey === 'accepted' && !hasAdvancePayment && (
                       <button
@@ -418,33 +425,20 @@ export default function CustomerBookings() {
                       </button>
                     )}
 
-                    {/* If pending -> can cancel */}
-                    {statusKey === 'pending' && (
+                    {statusKey === 'confirmed' && (
+                      <Link to={`/customer/bookings/${b.id}/messages`} className="zorevi-btn zorevi-btn--outline zorevi-btn--sm">
+                        <MessageSquare size={14} /> Message Personal Stylist
+                      </Link>
+                    )}
+                    {canManageBooking && (
                       <button
                         type="button"
                         className="zorevi-btn zorevi-btn--ghost zorevi-btn--sm"
                         onClick={() => handleOpenCancel(b)}
                         style={{ color: '#DC2626' }}
                       >
-                        Cancel Request
+                        Cancel Booking
                       </button>
-                    )}
-
-                    {/* If confirmed -> can chat or cancel */}
-                    {statusKey === 'confirmed' && (
-                      <>
-                        <Link to={`/customer/bookings/${b.id}/messages`} className="zorevi-btn zorevi-btn--outline zorevi-btn--sm">
-                          <MessageSquare size={14} /> Message Designer
-                        </Link>
-                        <button
-                          type="button"
-                          className="zorevi-btn zorevi-btn--ghost zorevi-btn--sm"
-                          onClick={() => handleOpenCancel(b)}
-                          style={{ color: '#DC2626' }}
-                        >
-                          Cancel Booking
-                        </button>
-                      </>
                     )}
 
                     {statusKey === 'completed' && balanceDue > 0 && (
@@ -474,7 +468,7 @@ export default function CustomerBookings() {
             Looking to style an outfit for an upcoming wedding, party, or casual wardrobe refresh?
           </p>
           <Link to="/customer/designers" className="zorevi-btn zorevi-btn--primary">
-            <span>Find Nearby Designers</span>
+            <span>Find Personal Stylists</span>
             <ArrowRight size={15} />
           </Link>
         </div>
@@ -527,7 +521,7 @@ export default function CustomerBookings() {
               onChange={(e) => setCancelReason(e.target.value)}
             >
               <option value="Change of plans / Schedule conflict">Change of plans / Schedule conflict</option>
-              <option value="Found another outfit / designer">Found another outfit / designer</option>
+              <option value="Found another outfit / stylist">Found another outfit / stylist</option>
               <option value="Budget considerations">Budget considerations</option>
               <option value="Other reason">Other reason</option>
             </select>

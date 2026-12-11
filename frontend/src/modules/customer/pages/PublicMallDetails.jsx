@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import apiClient from '../../../services/apiClient';
 import { calculateHaversineDistance, formatDistance, isCurrentlyOpen } from '../../../services/locationService';
+import { resolveFashionHubImage } from '../../../utils/fashionHubImage';
 import ImageWithFallback from '../../../components/common/ImageWithFallback';
 import { useApp } from '../../../context/AppContext';
 
@@ -20,7 +21,7 @@ export default function PublicMallDetails({ role = 'public' }) {
     setHub(null);
     setHubError('');
     apiClient.get(`/catalog/hubs/${encodeURIComponent(targetId || '')}`).then(({ data }) => {
-      if (active) setHub({ ...data, image: data.image || '', locality: data.city, fashionStores: data.fashionStores || 0,
+      if (active) setHub({ ...data, image: resolveFashionHubImage(data), locality: data.city, fashionStores: data.fashionStores || 0,
         lat: data.latitude ?? null, lng: data.longitude ?? null });
     }).catch((error) => { if (active) setHubError(error.message || 'Could not load this fashion hub.'); });
     return () => { active = false; };
@@ -330,7 +331,7 @@ export default function PublicMallDetails({ role = 'public' }) {
               </h3>
             </div>
             <p style={{ fontSize: '0.85rem', color: '#6B7280', marginBottom: '20px', lineHeight: '1.5' }}>
-              Designer profiles will appear here when they are linked to this hub.
+              Personal stylist profiles will appear here when they are linked to this hub.
             </p>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>

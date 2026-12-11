@@ -12,6 +12,7 @@ import { useApp } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
 import apiClient from '../../services/apiClient';
 import ImageWithFallback from '../common/ImageWithFallback';
+import { resolveStylistImage } from '../../utils/stylistImage';
 import './BookingModal.css';
 
 // Occasions data
@@ -76,7 +77,7 @@ const BOOKING_SERVICES_BY_OCCASION = {
 const SHOPPING_BUDGETS = [
   { id: '10k', label: 'Up to ₹10,000', desc: 'High-street & smart essentials' },
   { id: '20k', label: 'Up to ₹20,000', desc: 'Premium retail & festive' },
-  { id: '50k', label: 'Up to ₹50,000', desc: 'Designer boutique & luxury' },
+  { id: '50k', label: 'Up to ₹50,000', desc: 'Boutique & luxury' },
   { id: '100k', label: 'Up to ₹1,00,000', desc: 'Bespoke bridal & couture' },
   { id: 'custom', label: 'Custom Budget', desc: 'Specify own amount' },
 ];
@@ -343,7 +344,7 @@ export default function BookingModal({
   const validateBookingForm = () => {
     const errors = {};
     if (!designer?.id && !designer?.name) {
-      errors.designer = 'Please select a designer.';
+      errors.designer = 'Please select a personal stylist.';
     }
     if (!selectedOccasion?.id) {
       errors.occasion = 'Please select an occasion.';
@@ -512,7 +513,7 @@ export default function BookingModal({
             {/* Designer Header Banner */}
             <div className="zorevi-booking-designer-banner">
               <ImageWithFallback
-                src={designer.avatar}
+                src={resolveStylistImage(designer)}
                 alt={designer.name}
                 className="zorevi-booking-banner-avatar"
                 fallbackType="designer"
@@ -856,7 +857,7 @@ export default function BookingModal({
                   rows={2}
                   value={additionalNotes}
                   onChange={(e) => setAdditionalNotes(e.target.value)}
-                  placeholder="Tell the designer any specific preferences, color choices, partner matching ideas, or sizing details..."
+                  placeholder="Tell your personal stylist any specific preferences, color choices, partner matching ideas, or sizing details..."
                 />
               </div>
             </div>
@@ -875,7 +876,7 @@ export default function BookingModal({
                 </div>
 
                 <div className="zorevi-fee-summary-amount">
-                  <span>Total Designer Fee</span>
+                  <span>Total Personal Stylist Fee</span>
                   <strong>₹{calculatedServiceFee}</strong>
                 </div>
               </div>
@@ -927,7 +928,7 @@ export default function BookingModal({
             <div className="zorevi-step-header">
               <div className="confirmed-header-badge">
                 <CheckCircle2 size={16} color="#059669" />
-                <span>Designer Confirmed Your Slot</span>
+                <span>Personal Stylist Confirmed Your Slot</span>
               </div>
               <h3 className="zorevi-step-title">30% Advance Payment</h3>
               <p className="zorevi-step-desc">
@@ -948,14 +949,14 @@ export default function BookingModal({
 
               <div className="breakdown-calculation">
                 <div className="calc-row">
-                  <span>Designer Consultation Fee:</span>
+                  <span>Personal Stylist Consultation Fee:</span>
                   <strong>₹{activeFee}</strong>
                 </div>
 
                 <div className="calc-row highlight">
                   <div>
                     <strong>30% Advance Due Now:</strong>
-                    <small>Required to reserve the designer's schedule</small>
+                    <small>Required to reserve your personal stylist&apos;s schedule</small>
                   </div>
                   <strong className="advance-bold">₹{activeAdvance}</strong>
                 </div>

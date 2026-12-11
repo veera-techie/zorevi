@@ -297,7 +297,7 @@ export default function DesignerApply() {
     try {
       await verifyEmail(formData.email.trim(), emailVerificationCode.trim());
       setVerificationSent(false);
-      setAccountNotice('Email verified. You can continue with your designer application.');
+      setAccountNotice('Email verified. You can continue with your personal stylist application.');
       setEmailVerificationCode('');
       addToast('Email verified. Continue with your application.', 'success');
     } catch (error) {

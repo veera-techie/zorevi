@@ -154,7 +154,7 @@ export default function DashboardHeader({ onToggleSidebar, profileDrawerOpen = f
                 ? 'Search bookings, services or customers...'
                 : role === 'admin'
                   ? 'Search customers, designers, bookings...'
-                  : 'Search designers, malls, services or occasions...'
+                  : 'Search personal stylists, malls, services or occasions...'
             }
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}

@@ -14,6 +14,13 @@ import {
   AuthShell,
 } from '../AuthShell';
 
+const customerLoginSlides = [
+  { src: '/assets/images/carousel-female-stylist-1.jpg', alt: 'Personal stylist helping a customer pick curated outfits in a boutique' },
+  { src: '/assets/images/customer-login-bridal-couture.jpg', alt: 'Vibrant Indian bridal lehenga and embroidered sherwani styling' },
+  { src: '/assets/images/designer-aarohi.jpg', alt: 'Traditional pastel embroidered organza saree fashion look' },
+  { src: '/assets/images/customer-login-urban-style.jpg', alt: 'Contemporary tailored coat and trouser street fashion look' },
+];
+
 export default function CustomerLogin() {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -88,7 +95,11 @@ export default function CustomerLogin() {
   };
 
   return (
-    <AuthShell image="/images/family-shopping-fashion.jpg">
+    <AuthShell
+      images={customerLoginSlides}
+      imagePosition="top"
+      description="Discover talented personal stylists and create your perfect look."
+    >
       <header className="zorevi-auth-form-header">
         <h2 className="zorevi-auth-form-title">{applicationId ? 'Sign in to link your application' : continueToApply ? 'Sign in to continue your designer application' : 'Welcome Back!'}</h2>
         <p className="zorevi-auth-form-sub">{applicationId

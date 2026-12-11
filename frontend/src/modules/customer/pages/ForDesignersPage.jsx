@@ -49,7 +49,7 @@ const applicationSteps = [
 const faqs = [
   {
     question: 'Who can apply to join Zorevi?',
-    answer: 'Designers and stylists of all genders are welcome to apply. You can describe the people and occasions you serve, including men, women, children, couples and families.',
+    answer: 'Personal stylists of all genders are welcome to apply. You can describe the people and occasions you serve, including men, women, children, couples and families.',
   },
   {
     question: 'What should I prepare for an application?',
@@ -96,7 +96,7 @@ export default function ForDesignersPage() {
               Apply to join Zorevi <ArrowRight size={17} />
             </Link>
             <Link to="/designer/login" className="designer-text-link">
-              Designer sign in <ArrowUpRight size={15} />
+              Personal stylist sign in <ArrowUpRight size={15} />
             </Link>
           </div>
           <a className="designer-hero__scroll" href="#designer-benefits">
@@ -134,7 +134,7 @@ export default function ForDesignersPage() {
             <p className="discovery-eyebrow">A platform shaped around your craft</p>
             <h2 id="designer-benefits-title">Make your work easier to discover.</h2>
           </div>
-          <p>Choose a focus to see how the designer experience is envisioned.</p>
+          <p>Choose a focus to see how the personal stylist experience is envisioned.</p>
         </div>
 
         <div className="designer-showcase">
@@ -166,7 +166,7 @@ export default function ForDesignersPage() {
             tabIndex="0"
           >
             <div className="designer-showcase__content">
-              <p className="discovery-eyebrow">The designer experience</p>
+              <p className="discovery-eyebrow">The personal stylist experience</p>
               <h3>{selectedShowcase.title}</h3>
               <p>{selectedShowcase.description}</p>
               <ul>
@@ -246,11 +246,11 @@ export default function ForDesignersPage() {
         <div>
           <p className="discovery-eyebrow">Your next chapter starts here</p>
           <h2 id="designer-final-cta-title">Ready to share what you create?</h2>
-          <p>Apply as a designer, or sign in to continue to your studio.</p>
+          <p>Apply as a personal stylist, or sign in to continue to your studio.</p>
         </div>
         <div className="designer-final-cta__actions">
           <Link to="/designer/apply" className="zorevi-btn zorevi-btn--primary">Apply to join Zorevi <ArrowRight size={16} /></Link>
-          <Link to="/designer/login" className="designer-text-link">Designer sign in</Link>
+          <Link to="/designer/login" className="designer-text-link">Personal stylist sign in</Link>
         </div>
       </section>
     </main>

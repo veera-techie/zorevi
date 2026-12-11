@@ -66,7 +66,7 @@ export default function CustomerSidebar({ isOpen, onClose }) {
 
   const navItems = [
     { label: 'Dashboard', path: '/customer', icon: LayoutDashboard },
-    { label: 'Find Designers', path: '/customer/designers', icon: Search },
+    { label: 'Find Personal Stylists', path: '/customer/designers', icon: Search },
     { label: 'Fashion Hubs', path: '/customer/fashion-hubs', icon: Building2 },
     { label: 'My Bookings', path: '/customer/bookings', icon: Calendar, count: customerBookingsCount },
     { label: 'Saved Wishlist', path: '/customer/wishlist', icon: Heart },
