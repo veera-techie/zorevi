@@ -275,7 +275,7 @@ export default function CustomerProfile() {
             Preferred Styles &amp; Aesthetics
           </h3>
           <p style={{ fontSize: '0.85rem', color: '#6B7280', marginBottom: '16px' }}>
-            Designers will tailor outfit recommendations and store picks to these aesthetics.
+            Personal stylists can tailor outfit recommendations and store picks to these aesthetics.
           </p>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>

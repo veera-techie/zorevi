@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { mockBookings } from '../../../services/mockData';
 import ImageWithFallback from '../../../components/common/ImageWithFallback';
+import { resolveStylistImage } from '../../../utils/stylistImage';
 import Modal from '../../../components/common/Modal';
 import BookingModal from '../../../components/cards/BookingModal';
 import { useApp } from '../../../context/AppContext';
@@ -168,7 +169,7 @@ export default function CustomerBookingDetails({ isDesigner = false }) {
         >
           <div>
             <strong style={{ fontSize: '1.05rem', color: '#065F46', display: 'block', marginBottom: 4 }}>
-              🎉 Designer Accepted Your Request! 30% Advance Due
+              🎉 Your Personal Stylist Accepted! 30% Advance Due
             </strong>
             <p style={{ margin: 0, fontSize: '0.85rem', color: '#047857' }}>
               {booking.designerName} has confirmed availability. Please pay the 30% advance of ₹{advanceFee} to lock your appointment.
@@ -225,7 +226,7 @@ export default function CustomerBookingDetails({ isDesigner = false }) {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '20px', background: '#FFFFFF', borderRadius: '24px', border: '1px solid #EDE9FE', padding: '24px', boxShadow: '0 4px 16px rgba(124, 58, 237, 0.04)', marginBottom: '24px' }}>
         <div style={{ borderRadius: '16px', overflow: 'hidden', height: '160px', background: '#F5F0FF' }}>
           <ImageWithFallback
-            src={booking.designerAvatar || '/assets/images/designer-aarohi.jpg'}
+            src={resolveStylistImage({ id: booking.designerId, name: booking.designerName, avatar: booking.designerAvatar })}
             alt={booking.designerName || 'Styling'}
             style={{ width: '100%', height: '100%', objectFit: 'cover' }}
             fallbackType="designer"
@@ -255,7 +256,7 @@ export default function CustomerBookingDetails({ isDesigner = false }) {
 
         <div style={{ background: '#FAF5FF', border: '1px solid #DDD6FE', borderRadius: '16px', padding: '16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
           <div>
-            <span style={{ fontSize: '0.72rem', color: '#6B7280', textTransform: 'uppercase', fontWeight: '700' }}>Designer Fee Breakdown</span>
+            <span style={{ fontSize: '0.72rem', color: '#6B7280', textTransform: 'uppercase', fontWeight: '700' }}>Styling Session Fee Breakdown</span>
             <div style={{ fontSize: '1.5rem', fontWeight: '850', color: '#7C3AED', margin: '2px 0' }}>
               ₹{designerFee}
             </div>
@@ -318,7 +319,7 @@ export default function CustomerBookingDetails({ isDesigner = false }) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.82rem' }}>
             {(booking.timeline && booking.timeline.length > 0 ? booking.timeline : [
               { step: 'Request Submitted', date: formatDateTime(booking.createdAt), completed: true },
-              { step: 'Designer Approval', date: statusMeta.label, completed: ['accepted', 'confirmed', 'completed'].includes(statusKey) },
+              { step: 'Stylist Approval', date: statusMeta.label, completed: ['accepted', 'confirmed', 'completed'].includes(statusKey) },
             ]).map((item, idx) => (
               <div key={idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px', fontWeight: item.completed ? '700' : '600', color: item.completed ? '#059669' : item.active ? '#7C3AED' : '#6B7280' }}>
@@ -375,8 +376,8 @@ export default function CustomerBookingDetails({ isDesigner = false }) {
           </h4>
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '16px' }}>
             <ImageWithFallback
-              src={booking.designerAvatar || '/assets/images/designer-aarohi.jpg'}
-              alt={booking.designerName || 'Designer'}
+              src={resolveStylistImage({ id: booking.designerId, name: booking.designerName, avatar: booking.designerAvatar })}
+              alt={booking.designerName || 'Personal stylist'}
               style={{ width: '56px', height: '56px', borderRadius: '50%', objectFit: 'cover', border: '2px solid #DDD6FE' }}
               fallbackType="designer"
             />

@@ -13,7 +13,7 @@ export default function AdminSidebar({ isOpen, onClose }) {
   const { logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const marketplacePaths = ['/admin/customers', '/admin/designers', '/admin/verification', '/admin/bookings', '/admin/payments', '/admin/refunds', '/admin/payouts'];
+  const marketplacePaths = ['/admin/customers', '/admin/designers', '/admin/verification', '/admin/partners', '/admin/bookings', '/admin/payments', '/admin/refunds', '/admin/payouts'];
   const catalogPaths = ['/admin/malls', '/admin/services', '/admin/categories', '/admin/commissions', '/admin/pricing'];
   const platformPaths = ['/admin/reviews', '/admin/support', '/admin/reports', '/admin/settings'];
   const [openSections, setOpenSections] = useState(() => ({
@@ -49,6 +49,7 @@ export default function AdminSidebar({ isOpen, onClose }) {
         { label: 'Manage Customers', path: '/admin/customers', icon: Users },
         { label: 'Manage Designers', path: '/admin/designers', icon: UserCheck },
         { label: 'Designer Verification', path: '/admin/verification', icon: ShieldCheck },
+        { label: 'Partners & Offers', path: '/admin/partners', icon: Building2 },
         { label: 'Manage Bookings', path: '/admin/bookings', icon: Calendar },
         { label: 'Manage Payments', path: '/admin/payments', icon: CreditCard },
         { label: 'Manage Refunds', path: '/admin/refunds', icon: RotateCcw },
@@ -119,11 +120,6 @@ export default function AdminSidebar({ isOpen, onClose }) {
                     >
                       <span className="zorevi-sidebar__item-icon"><Icon size={18} /></span>
                       <span>{item.label}</span>
-                      {item.badge > 0 && (
-                        <span className="zorevi-sidebar__badge">
-                          {item.badge}
-                        </span>
-                      )}
                     </NavLink>
                   );
                 })}
@@ -148,4 +144,3 @@ export default function AdminSidebar({ isOpen, onClose }) {
     </>
   );
 }
-

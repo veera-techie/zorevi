@@ -1,7 +1,7 @@
 import { useState, useEffect, useLayoutEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Star, MapPin, CheckCircle2, Heart, Share2, Award, Sparkles,
+  Star, MapPin, Check, CheckCircle2, Heart, Share2, Sparkles,
   Calendar, Clock, ShieldCheck, ArrowRight, UserCheck, ChevronLeft
 } from 'lucide-react';
 import { mockDesigners, mockServices, mockReviews } from '../../../services/mockData';
@@ -11,6 +11,7 @@ import BookingModal from '../../../components/cards/BookingModal';
 import CustomerAccessDialog from '../../../components/common/CustomerAccessDialog';
 import ImageWithFallback from '../../../components/common/ImageWithFallback';
 import SocialProfileLinks from '../../../components/common/SocialProfileLinks';
+import { resolveStylistImage } from '../../../utils/stylistImage';
 import { useAuth } from '../../../context/AuthContext';
 import { useApp } from '../../../context/AppContext';
 import './PublicDesignerProfile.css';
@@ -18,6 +19,8 @@ import './PublicDesignerProfile.css';
 export default function PublicDesignerProfile({ role = 'public' }) {
   const { designerId, id } = useParams();
   const currentId = id || designerId;
+  const location = useLocation();
+  const navigate = useNavigate();
   const { isCustomer } = useAuth();
   const { isInWishlist, toggleWishlist, addToast } = useApp();
   const [publicDetail, setPublicDetail] = useState(null);
@@ -31,7 +34,7 @@ export default function PublicDesignerProfile({ role = 'public' }) {
     if (!isDatabaseId) return undefined;
     apiClient.get(`/catalog/designers/${encodeURIComponent(currentId)}`).then(({ data }) => {
       if (active) setPublicDetail(data);
-    }).catch((error) => { if (active) setProfileLoadError(error.message || 'Could not load this designer profile.'); });
+    }).catch((error) => { if (active) setProfileLoadError(error.message || 'Could not load this personal stylist profile.'); });
     return () => { active = false; };
   }, [currentId, isDatabaseId]);
 
@@ -46,9 +49,12 @@ export default function PublicDesignerProfile({ role = 'public' }) {
   } : null) || (!isDatabaseId && (mockDesigners.find((d) => d.id === currentId)
     || publicDesigners.find((d) => d.id === currentId) || mockDesigners[0]));
 
+  const baseDesigner = rawDesigner || { id: currentId, name: 'Personal Stylist', title: 'Personal Stylist', city: '', specializations: [], rating: 0, reviewCount: 0 };
+  const resolvedAvatar = resolveStylistImage(baseDesigner);
   const designer = {
-    ...(rawDesigner || { id: currentId, name: 'Designer', title: 'Fashion Designer', city: '', specializations: [], rating: 0, reviewCount: 0 }),
-    avatar: rawDesigner?.avatar || rawDesigner?.image || '',
+    ...baseDesigner,
+    avatar: resolvedAvatar,
+    image: resolvedAvatar,
     experience: rawDesigner?.experience || `${rawDesigner?.yearsExperience || 0} Years Experience`,
     startingPrice: rawDesigner?.startingPrice ?? 0,
     portfolio: rawDesigner?.portfolio?.length ? rawDesigner.portfolio : (isDatabaseId ? [] : [
@@ -76,6 +82,33 @@ export default function PublicDesignerProfile({ role = 'public' }) {
   const [activeTab, setActiveTab] = useState('overview'); // overview, portfolio, services, reviews, availability
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
   const [isAccessDialogOpen, setIsAccessDialogOpen] = useState(false);
+  const intent = new URLSearchParams(location.search).get('intent');
+
+  useEffect(() => {
+    if (!['booking', 'favorite'].includes(intent)) return;
+
+    if (!isCustomer) {
+      setIsAccessDialogOpen(true);
+      return;
+    }
+
+    if (intent === 'favorite') {
+      if (!isInWishlist('designer', designer.id)) {
+        toggleWishlist('designer', designer.id, {
+          name: designer.name,
+          title: designer.title,
+          city: designer.city || designer.location,
+          avatar: designer.avatar,
+        }).then((saved) => {
+          if (saved) addToast(`Saved ${designer.name} to wishlist`, 'info');
+        });
+      }
+    } else {
+      setIsBookingModalOpen(true);
+    }
+
+    navigate(location.pathname, { replace: true });
+  }, [addToast, designer, intent, isCustomer, isInWishlist, location.pathname, navigate, toggleWishlist]);
 
   useLayoutEffect(() => {
     const html = document.documentElement;
@@ -107,7 +140,7 @@ export default function PublicDesignerProfile({ role = 'public' }) {
   }, [currentId]);
 
   if (isDatabaseId && !serverProfile) {
-    return <div className="zorevi-designer-profile container" role={profileLoadError ? 'alert' : 'status'}>{profileLoadError || 'Loading designer profile…'}</div>;
+    return <div className="zorevi-designer-profile container" role={profileLoadError ? 'alert' : 'status'}>{profileLoadError || 'Loading personal stylist profile…'}</div>;
   }
 
   const isSaved = isInWishlist('designer', designer.id);
@@ -133,12 +166,25 @@ export default function PublicDesignerProfile({ role = 'public' }) {
     setIsBookingModalOpen(true);
   };
 
+  if (role === 'public' && !isCustomer) {
+    return (
+      <main className="discovery-page discovery-empty">
+        <CustomerAccessDialog
+          designer={designer}
+          intent="details"
+          isOpen
+          onClose={() => navigate('/personal-stylists', { replace: true })}
+        />
+      </main>
+    );
+  }
+
   return (
     <div className="zorevi-designer-profile container">
       {/* Back button */}
       <div className="zorevi-profile-back-bar">
-        <Link to={role === 'customer' ? '/customer/designers' : '/'} className="zorevi-profile-back-link">
-          <ChevronLeft size={16} /> Back to Designers
+        <Link to={role === 'customer' ? '/customer/designers' : '/personal-stylists'} className="zorevi-profile-back-link">
+          <ChevronLeft size={16} /> Back to Personal Stylists
         </Link>
       </div>
 
@@ -152,13 +198,22 @@ export default function PublicDesignerProfile({ role = 'public' }) {
               className="zorevi-profile-avatar-lg"
               fallbackType="designer"
             />
+            {designer.isVerified && (
+              <span
+                className="zorevi-profile-avatar-verified"
+                title="Verified Personal Stylist"
+                aria-label="Verified Personal Stylist"
+              >
+                <Check size={14} strokeWidth={3} />
+              </span>
+            )}
           </div>
 
           <div className="zorevi-profile-info-col">
             <div className="zorevi-profile-name-row">
               <h1 className="zorevi-profile-name">{designer.name}</h1>
               {designer.isVerified && (
-                <CheckCircle2 size={24} className="zorevi-verified-blue" title="Verified Designer" />
+                <CheckCircle2 size={24} className="zorevi-verified-blue" title="Verified Personal Stylist" />
               )}
             </div>
 
@@ -180,21 +235,14 @@ export default function PublicDesignerProfile({ role = 'public' }) {
 
             {/* Badges strip */}
             <div className="zorevi-profile-badges-row">
-              <span className="zorevi-badge zorevi-badge--verified">
-                <CheckCircle2 size={13} /> Verified Designer
-              </span>
-              <span className="zorevi-badge zorevi-badge--top-rated">
-                <Award size={13} /> Top Rated
-              </span>
-              <span className="zorevi-badge zorevi-badge--default">
-                <Sparkles size={13} /> Wedding Specialist
-              </span>
-              <span className="zorevi-badge zorevi-badge--default">
-                <Sparkles size={13} /> Custom Designs
-              </span>
+              {(designer.specializations || []).slice(0, 2).map((spec) => (
+                <span key={spec} className="zorevi-badge zorevi-badge--default">
+                  <Sparkles size={13} /> {spec}
+                </span>
+              ))}
             </div>
             <div className="zorevi-profile-social-row">
-              <span>Follow designer</span>
+              <span>Follow personal stylist</span>
               <SocialProfileLinks accounts={designer.socialAccounts} owner={designer.name} />
             </div>
           </div>

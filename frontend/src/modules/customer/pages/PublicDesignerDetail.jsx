@@ -53,9 +53,9 @@ export default function PublicDesignerDetail() {
   if (!designer) {
     return (
       <main className="discovery-page discovery-empty">
-        <h1>Designer profile not found</h1>
+        <h1>Personal stylist profile not found</h1>
         <p>This sample profile may have been removed.</p>
-        <Link className="zorevi-btn zorevi-btn--outline" to="/explore/designers">Back to designers</Link>
+        <Link className="zorevi-btn zorevi-btn--outline" to="/explore/designers">Back to personal stylists</Link>
       </main>
     );
   }
@@ -82,7 +82,7 @@ export default function PublicDesignerDetail() {
 
   return (
     <main className="discovery-page public-profile-page">
-      <Link to="/explore/designers" className="discovery-back-link"><ArrowLeft size={16} /> Back to designers</Link>
+      <Link to="/explore/designers" className="discovery-back-link"><ArrowLeft size={16} /> Back to personal stylists</Link>
       <p className="discovery-demo-notice" role="note">{discoveryDemoNotice}</p>
 
       <section className="public-profile-hero">
@@ -100,7 +100,7 @@ export default function PublicDesignerDetail() {
           </div>
           <div className="public-profile-actions">
             <button type="button" className="zorevi-btn zorevi-btn--outline" onClick={handleFavorite} aria-pressed={isSaved}>
-              <Heart size={16} fill={isSaved ? 'currentColor' : 'none'} /> {isSaved ? 'Saved' : 'Save designer'}
+              <Heart size={16} fill={isSaved ? 'currentColor' : 'none'} /> {isSaved ? 'Saved' : 'Save personal stylist'}
             </button>
             <button type="button" className="zorevi-btn zorevi-btn--primary public-book-button" onClick={handleBook}>
               <CalendarDays size={16} /> Book now

@@ -50,7 +50,7 @@ export default function BookingCard({
 
           <div className="zorevi-booking-card__meta">
             <span>
-              <strong>{isCustomer ? 'Designer:' : 'Customer:'}</strong> {personName}
+              <strong>{isCustomer ? 'Personal Stylist:' : 'Customer:'}</strong> {personName}
             </span>
             <span>•</span>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>

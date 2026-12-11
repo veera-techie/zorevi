@@ -1,12 +1,27 @@
 package com.zorevi.user.repository;
 
 import java.util.Optional;
+import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 
 import com.zorevi.user.entity.UserEntity;
+import com.zorevi.user.entity.UserRole;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface UserRepository extends JpaRepository<UserEntity, UUID> {
+    interface PublicDesignerIdentity {
+        UUID getId();
+        String getDesignerCode();
+    }
+
+    @Query("select u.id as id, u.designerCode as designerCode from UserEntity u join u.roles role where u.id in :ids and role = :role")
+    List<PublicDesignerIdentity> findPublicDesignerIdentities(
+            @Param("ids") Collection<UUID> ids,
+            @Param("role") UserRole role);
+
     @org.springframework.data.jpa.repository.Query("select count(distinct u) from UserEntity u join u.roles role where role = :role")
     long countByRolesContaining(@org.springframework.data.repository.query.Param("role") com.zorevi.user.entity.UserRole role);
     Optional<UserEntity> findByEmail(String email);

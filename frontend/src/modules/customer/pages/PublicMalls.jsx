@@ -8,6 +8,7 @@ import {
 import { Link, useSearchParams } from 'react-router-dom';
 import { useApp } from '../../../context/AppContext';
 import apiClient from '../../../services/apiClient';
+import { resolveFashionHubImage } from '../../../utils/fashionHubImage';
 import FashionHubCard from '../../../components/cards/FashionHubCard';
 import FashionHubMap from '../../../components/common/FashionHubMap';
 import {
@@ -53,7 +54,7 @@ export default function PublicMalls({ role = 'public' }) {
     apiClient.get('/catalog/hubs').then(({ data }) => {
       if (!active) return;
       setCatalogHubs((data || []).map((hub) => ({
-        ...hub, image: hub.image || '', category: 'Fashion Hub', type: 'mall',
+        ...hub, image: resolveFashionHubImage(hub), category: 'Fashion Hub', type: 'mall',
         locality: hub.city, fashionStores: hub.fashionStores || 0,
         lat: hub.latitude ?? null, lng: hub.longitude ?? null, distance: 'Location not provided',
         directionsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${hub.name}, ${hub.address}`)}`,

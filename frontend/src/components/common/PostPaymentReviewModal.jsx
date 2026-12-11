@@ -33,7 +33,7 @@ export default function PostPaymentReviewModal({ booking, isOpen, onClose }) {
         addToast('Both reviews have been submitted. Thank you!', 'success');
       } else {
         setStep('website');
-        addToast('Designer review submitted. Next, share feedback about Zorevi.', 'success');
+        addToast('Personal stylist review submitted. Next, share feedback about Zorevi.', 'success');
       }
     } catch (error) {
       addToast(error.message || 'Could not submit your review.', 'error');
@@ -43,7 +43,7 @@ export default function PostPaymentReviewModal({ booking, isOpen, onClose }) {
   };
 
   const title = step === 'designer'
-    ? `Review ${booking?.designerName || 'your designer'}`
+    ? `Review ${booking?.designerName || 'your personal stylist'}`
     : step === 'website' ? 'Review your Zorevi experience' : 'Thank you for sharing';
 
   return (
@@ -53,7 +53,7 @@ export default function PostPaymentReviewModal({ booking, isOpen, onClose }) {
           <CheckCircle2 size={48} color="#059669" style={{ marginBottom: 12 }} />
           <h3 style={{ margin: '0 0 8px', color: '#1E1B4B' }}>Your feedback helps us do better</h3>
           <p style={{ color: '#6B7280', margin: '0 0 22px' }}>
-            Your designer review is attached to {booking?.designerName || 'the designer'}, and your website review is waiting for admin approval before appearing publicly.
+            Your personal stylist review is attached to {booking?.designerName || 'the personal stylist'}, and your website review is waiting for admin approval before appearing publicly.
           </p>
           <button type="button" className="zorevi-btn zorevi-btn--primary" onClick={onClose}>Back to my bookings</button>
         </div>
@@ -74,14 +74,14 @@ export default function PostPaymentReviewModal({ booking, isOpen, onClose }) {
                   fontWeight: 700,
                 }}
               >
-                {index + 1}. {reviewStep === 'designer' ? 'Designer' : 'Website'}
+                {index + 1}. {reviewStep === 'designer' ? 'Personal Stylist' : 'Website'}
               </span>
             ))}
           </div>
           <p style={{ color: '#6B7280', fontSize: '0.88rem', margin: '0 0 14px' }}>
             {step === 'designer'
-              ? `How was your completed styling session with ${booking?.designerName || 'your designer'}?`
-              : 'How was your experience using Zorevi to find and work with a designer?'}
+              ? `How was your completed styling session with ${booking?.designerName || 'your personal stylist'}?`
+              : 'How was your experience using Zorevi to find and work with a personal stylist?'}
           </p>
           <div role="radiogroup" aria-label="Rating" style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
             {[1, 2, 3, 4, 5].map((value) => (

@@ -31,11 +31,11 @@ export default function BookingConfirmationModal() {
         <h3 className="zorevi-status-title">Your Booking Request Has Been Submitted!</h3>
 
         <span className="zorevi-status-badge pending">
-          Current Status: Pending Designer Approval
+          Current Status: Pending Personal Stylist Approval
         </span>
 
         <p className="zorevi-status-lead">
-          Your request has been successfully sent to the designer. Please wait while the designer reviews and accepts your request. You will receive an update through notifications.
+          Your request has been sent to the personal stylist. You will receive an update when they review it.
         </p>
 
         <div className="zorevi-status-info-card">
@@ -44,7 +44,7 @@ export default function BookingConfirmationModal() {
             <strong>#{bookingConfirmation.id}</strong>
           </div>
           <div className="status-row">
-            <span>Designer:</span>
+            <span>Personal Stylist:</span>
             <strong>{bookingConfirmation.designerName}</strong>
           </div>
           <div className="status-row">

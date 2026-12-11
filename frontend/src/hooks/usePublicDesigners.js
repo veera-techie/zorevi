@@ -23,7 +23,7 @@ export default function usePublicDesigners(city) {
           setError('');
         }
       } catch (requestError) {
-        if (active) setError(requestError.message || 'Could not load active designer profiles.');
+        if (active) setError(requestError.message || 'Could not load active personal stylist profiles.');
       } finally {
         fetching = false;
         if (active) setLoading(false);

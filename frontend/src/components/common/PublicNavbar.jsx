@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Search, Heart, Bell, ShoppingBag, Menu, X, ChevronDown, LogOut, User, Settings, Calendar } from 'lucide-react';
+import {
+  Heart, Bell, Menu, X, ChevronDown, LogOut, User, Settings, Calendar, Sparkles, Tag, Info,
+} from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import HeaderLocationSelector from './HeaderLocationSelector';
@@ -9,153 +11,197 @@ import './Navbar.css';
 
 export default function PublicNavbar() {
   const { user, isAuthenticated, logout } = useAuth();
-  const { getUnreadCount, selectedCity, setSelectedCity } = useApp();
+  const { getUnreadCount, wishlist, addToast } = useApp();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [showCityDropdown, setShowCityDropdown] = useState(false);
   const [showUserDropdown, setShowUserDropdown] = useState(false);
+  const [showNotifPreview, setShowNotifPreview] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
-  const cityRef = useRef(null);
   const userRef = useRef(null);
+  const notifRef = useRef(null);
 
-  useEffect(() => { setMobileMenuOpen(false); }, [location.pathname]);
+  useEffect(() => {
+    setMobileMenuOpen(false);
+    setShowUserDropdown(false);
+    setShowNotifPreview(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    const onScroll = () => setIsScrolled(window.scrollY > 8);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     function handleClickOutside(e) {
-      if (cityRef.current && !cityRef.current.contains(e.target)) setShowCityDropdown(false);
       if (userRef.current && !userRef.current.contains(e.target)) setShowUserDropdown(false);
+      if (notifRef.current && !notifRef.current.contains(e.target)) setShowNotifPreview(false);
     }
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const handleSearch = (e) => {
-    e.preventDefault();
-    const query = searchQuery.trim();
-    if (!query) return;
+  const role = user?.role || 'customer';
+  const unreadCount = isAuthenticated ? getUnreadCount(role) : 0;
+  const wishlistCount = isAuthenticated && role === 'customer' ? (wishlist?.length || 0) : 0;
 
-    const lower = query.toLowerCase();
-    const isFashionHubSearch = [
-      'mall', 'hub', 'boutique', 'store', 'shop', 'outlet',
-      'ethnic', 'bridal', 'saree', 'jewelry', 'footwear', 'fashion',
-      'zara', 'h&m', 'sarath', 'inorbit', 'nexus', 'forum', 'manyavar',
-      'fabindia', 'neeru', 'mugadha', 'aldo', 'steve madden', 'lulu', 'gvk'
-    ].some((k) => lower.includes(k));
+  const isStylistsActive = location.pathname.startsWith('/personal-stylists')
+    || location.pathname.startsWith('/explore/designers')
+    || location.pathname.startsWith('/designers');
+  const isHubsActive = location.pathname.startsWith('/explore/fashion-hubs')
+    || location.pathname.startsWith('/fashion-hubs')
+    || location.pathname.startsWith('/malls');
 
-    const isCurrentOnHubs = location.pathname.includes('mall') || location.pathname.includes('fashion-hub');
-
-    if (isCurrentOnHubs || isFashionHubSearch) {
-      navigate(`/explore/fashion-hubs?search=${encodeURIComponent(query)}`);
-    } else {
-      navigate(`/explore/designers?search=${encodeURIComponent(query)}`);
+  const handleWishlistClick = () => {
+    if (isAuthenticated) {
+      navigate(role === 'customer' ? '/customer/wishlist' : `/${role}`);
+      return;
     }
+    addToast('Sign in as a customer to save and view your personal stylist wishlist.', 'info');
+    navigate('/customer/login?returnTo=%2Fcustomer%2Fwishlist');
   };
 
-  const unreadCount = isAuthenticated ? getUnreadCount(user?.role) : 0;
+  const handleNotifClick = () => {
+    if (isAuthenticated) {
+      navigate(`/${role}/notifications`);
+      return;
+    }
+    setShowNotifPreview((prev) => !prev);
+  };
 
   return (
-    <header className="navbar">
+    <header className={`navbar ${isScrolled ? 'is-scrolled' : ''}`}>
       <div className="navbar__inner">
         <Link to="/" className="navbar__logo" aria-label="Zorevi Homepage">
           <img
             src="/images/zorevi-logo.png"
-            alt="Zorevi – Shopping | Happy | Stylish"
+            alt="Zorevi – Your Personal Stylist"
             className="navbar__logo-img"
           />
         </Link>
 
-        <div className="navbar__center">
-          <HeaderLocationSelector />
-
-          <form className="navbar__search" onSubmit={handleSearch} role="search">
-            <Search size={18} className="navbar__search-icon" aria-hidden="true" />
-            <input
-              type="text"
-              placeholder="Search designers, fashion hubs, styles..."
-              aria-label="Search designers, fashion hubs, styles"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </form>
-        </div>
+        <nav className="navbar__public-links" aria-label="Main navigation">
+          <Link to="/" className={location.pathname === '/' ? 'active' : ''}>
+            Home
+          </Link>
+          <Link to="/personal-stylists" className={isStylistsActive ? 'active' : ''}>
+            Personal Stylists
+          </Link>
+          <Link to="/explore/fashion-hubs" className={isHubsActive ? 'active' : ''}>
+            Fashion Hubs
+          </Link>
+          <Link to="/offers" className={location.pathname.startsWith('/offers') ? 'active' : ''}>
+            Offers
+          </Link>
+          <Link to="/about" className={location.pathname === '/about' ? 'active' : ''}>
+            About
+          </Link>
+        </nav>
 
         <div className="navbar__right">
-          <nav className="navbar__public-links" aria-label="Main navigation">
-            <Link
-              to="/explore/designers"
-              className={location.pathname.startsWith('/explore/designers') ? 'active' : ''}
-            >
-              Explore Designers
-            </Link>
-            <Link
-              to="/explore/fashion-hubs"
-              className={location.pathname.startsWith('/explore/fashion-hubs') ? 'active' : ''}
-            >
-              Fashion Hubs
-            </Link>
-          </nav>
+          <HeaderLocationSelector />
 
           <div className="navbar__actions">
-            {isAuthenticated ? (
-              <>
-                {user?.role === 'customer' && (
-                  <Link
-                    to="/customer/bookings"
-                    className="navbar__action-btn"
-                    title="My Bookings"
-                    aria-label="My Bookings"
-                  >
-                    <Calendar size={20} />
+            <button
+              type="button"
+              onClick={handleWishlistClick}
+              className="navbar__action-btn"
+              title="Wishlist"
+              aria-label="Wishlist"
+            >
+              <Heart size={19} />
+              {wishlistCount > 0 && <span className="navbar__badge navbar__badge--purple">{wishlistCount}</span>}
+            </button>
+
+            <div className="navbar__notif-wrap" ref={notifRef}>
+              <button
+                type="button"
+                onClick={handleNotifClick}
+                className="navbar__action-btn navbar__notif-btn"
+                title="Notifications"
+                aria-label="Notifications"
+                aria-expanded={showNotifPreview}
+              >
+                <Bell size={19} />
+                {unreadCount > 0 && <span className="navbar__badge">{unreadCount}</span>}
+              </button>
+
+              {!isAuthenticated && showNotifPreview && (
+                <div className="navbar__notif-popover" role="dialog" aria-label="Notifications preview">
+                  <div className="navbar__notif-popover-head">
+                    <strong>Notifications</strong>
+                    <Sparkles size={14} color="#7C3AED" />
+                  </div>
+                  <p>Sign in to view booking updates, stylist confirmations, and exclusive offer alerts.</p>
+                  <Link to="/customer/login" className="zorevi-btn zorevi-btn--primary zorevi-btn--sm" style={{ width: '100%' }}>
+                    Sign in to view alerts
                   </Link>
-                )}
-                <Link to={`/${user.role}/wishlist`} className="navbar__action-btn" title="Wishlist" aria-label="Wishlist">
-                  <Heart size={20} />
-                </Link>
-                <Link to={`/${user.role}/notifications`} className="navbar__action-btn navbar__notif-btn" title="Notifications" aria-label="Notifications">
-                  <Bell size={20} />
-                  {unreadCount > 0 && <span className="navbar__badge">{unreadCount}</span>}
-                </Link>
-                <div className="navbar__user-menu" ref={userRef}>
-                  <button className="navbar__user-btn" onClick={() => setShowUserDropdown(!showUserDropdown)}>
-                    <img src={user.avatar} alt={user.name} className="navbar__avatar"
-                      onError={(e) => { e.target.onerror = null; e.target.src = user.role === 'designer' ? AAROHI_PROFILE_IMAGE : '/images/customer-praveen.png'; }} />
-                    <span className="navbar__username">Hi, {user.name.split(' ')[0]}</span>
-                    <ChevronDown size={14} />
-                  </button>
-                  {showUserDropdown && (
-                    <div className="navbar__user-dropdown">
-                      <div className="navbar__user-info">
-                        <strong>{user.name}</strong>
-                        <span>{user.email}</span>
-                      </div>
-                      {user.role === 'customer' && (
-                        <Link to="/customer/bookings" className="navbar__dropdown-item" onClick={() => setShowUserDropdown(false)}>
-                          <Calendar size={16} /> My Bookings
-                        </Link>
-                      )}
-                      <Link to={`/${user.role}/profile`} className="navbar__dropdown-item" onClick={() => setShowUserDropdown(false)}>
-                        <User size={16} /> My Profile
-                      </Link>
-                      <Link to={`/${user.role}/settings`} className="navbar__dropdown-item" onClick={() => setShowUserDropdown(false)}>
-                        <Settings size={16} /> Settings
-                      </Link>
-                      <button className="navbar__dropdown-item navbar__logout" onClick={() => { logout(); setShowUserDropdown(false); navigate('/'); }}>
-                        <LogOut size={16} /> Logout
-                      </button>
-                    </div>
-                  )}
                 </div>
-              </>
-            ) : (
-              <div className="navbar__auth-btns">
-                <Link to="/for-designers" className="navbar__btn-designer">
-                  For Designers
-                </Link>
-                <Link to="/customer/login" className="navbar__login-btn">
-                  Login
-                </Link>
+              )}
+            </div>
+
+            <Link
+              to="/for-personal-stylists"
+              className={`navbar__btn-designer ${location.pathname === '/for-personal-stylists' || location.pathname === '/for-designers' ? 'is-active' : ''}`}
+            >
+              For Personal Stylists
+            </Link>
+
+            {isAuthenticated ? (
+              <div className="navbar__user-menu" ref={userRef}>
+                <button
+                  type="button"
+                  className="navbar__user-btn"
+                  onClick={() => setShowUserDropdown(!showUserDropdown)}
+                  aria-expanded={showUserDropdown}
+                >
+                  <img
+                    src={user.avatar}
+                    alt={user.name}
+                    className="navbar__avatar"
+                    onError={(e) => {
+                      e.target.onerror = null;
+                      e.target.src = role === 'designer' ? AAROHI_PROFILE_IMAGE : '/images/customer-praveen.png';
+                    }}
+                  />
+                  <span className="navbar__username">Hi, {user.name?.split(' ')[0]}</span>
+                  <ChevronDown size={14} />
+                </button>
+                {showUserDropdown && (
+                  <div className="navbar__user-dropdown">
+                    <div className="navbar__user-info">
+                      <strong>{user.name}</strong>
+                      <span>{user.email}</span>
+                    </div>
+                    <Link to={`/${role}`} className="navbar__dropdown-item" onClick={() => setShowUserDropdown(false)}>
+                      <Sparkles size={16} /> Dashboard
+                    </Link>
+                    {role === 'customer' && (
+                      <Link to="/customer/bookings" className="navbar__dropdown-item" onClick={() => setShowUserDropdown(false)}>
+                        <Calendar size={16} /> My Bookings
+                      </Link>
+                    )}
+                    <Link to={`/${role}/profile`} className="navbar__dropdown-item" onClick={() => setShowUserDropdown(false)}>
+                      <User size={16} /> My Profile
+                    </Link>
+                    <Link to={`/${role}/settings`} className="navbar__dropdown-item" onClick={() => setShowUserDropdown(false)}>
+                      <Settings size={16} /> Settings
+                    </Link>
+                    <button
+                      type="button"
+                      className="navbar__dropdown-item navbar__logout"
+                      onClick={() => { logout(); setShowUserDropdown(false); navigate('/'); }}
+                    >
+                      <LogOut size={16} /> Logout
+                    </button>
+                  </div>
+                )}
               </div>
+            ) : (
+              <Link to="/customer/login" className="navbar__login-btn">
+                Login / Sign Up
+              </Link>
             )}
           </div>
         </div>
@@ -174,38 +220,46 @@ export default function PublicNavbar() {
 
       {mobileMenuOpen && (
         <div className="navbar__mobile-menu" id="navbar-mobile-menu">
-          <form className="navbar__mobile-search" onSubmit={handleSearch} role="search">
-            <Search size={18} aria-hidden="true" />
-            <input
-              type="text"
-              placeholder="Search designers, fashion hubs, styles..."
-              aria-label="Search designers, fashion hubs, styles"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </form>
-          <div style={{ marginBottom: '14px' }}>
+          <div className="navbar__mobile-loc">
             <HeaderLocationSelector isMobile={true} />
           </div>
-          <nav className="navbar__mobile-nav">
+          <nav className="navbar__mobile-nav" aria-label="Mobile navigation">
             <Link to="/">Home</Link>
-            <Link to="/explore/designers">Explore Designers</Link>
+            <Link to="/personal-stylists">Personal Stylists</Link>
             <Link to="/explore/fashion-hubs">Fashion Hubs</Link>
-            {isAuthenticated && user?.role === 'customer' && (
-              <Link to="/customer/bookings">My Bookings</Link>
-            )}
-            <Link to="/categories">Fashion Categories</Link>
-            <Link to="/for-designers">For Designers</Link>
-            <Link to="/help">Help & Support</Link>
+            <Link to="/offers"><Tag size={15} style={{ marginRight: 6, verticalAlign: 'text-bottom' }} />Offers</Link>
+            <Link to="/about"><Info size={15} style={{ marginRight: 6, verticalAlign: 'text-bottom' }} />About</Link>
+            <Link to="/for-personal-stylists" className="is-highlight">For Personal Stylists</Link>
+            <Link to="/partners">Become a Partner</Link>
           </nav>
-          {!isAuthenticated && (
-            <div className="navbar__mobile-auth">
-              <Link to="/customer/login" className="navbar__login-btn navbar__login-btn--mobile">Login</Link>
-            </div>
-          )}
+          <div className="navbar__mobile-auth">
+            {isAuthenticated ? (
+              <div className="navbar__mobile-user-actions">
+                <Link to={`/${role}`} className="navbar__login-btn navbar__login-btn--mobile">
+                  Open My Dashboard
+                </Link>
+                <button
+                  type="button"
+                  className="zorevi-btn zorevi-btn--outline"
+                  style={{ width: '100%' }}
+                  onClick={() => { logout(); setMobileMenuOpen(false); navigate('/'); }}
+                >
+                  Logout
+                </button>
+              </div>
+            ) : (
+              <div className="navbar__mobile-user-actions">
+                <Link to="/customer/login" className="navbar__login-btn navbar__login-btn--mobile">
+                  Login / Sign Up
+                </Link>
+                <Link to="/customer/register" className="zorevi-btn zorevi-btn--outline" style={{ width: '100%' }}>
+                  Create Free Account
+                </Link>
+              </div>
+            )}
+          </div>
         </div>
       )}
     </header>
   );
 }
-

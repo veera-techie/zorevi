@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ImageWithFallback from '../../components/common/ImageWithFallback';
 import ToastContainer from '../../components/common/ToastContainer';
@@ -7,6 +8,8 @@ import './Auth.css';
 export function AuthShell({
   children,
   image = '/images/family-shopping-fashion.jpg',
+  images,
+  imagePosition = 'afterCopy',
   className = '',
   eyebrow = 'Fashion for Everyone',
   title = (
@@ -24,6 +27,34 @@ export function AuthShell({
   ),
   tagline = 'Fashion for Everyone',
 }) {
+  const slides = images?.length ? images : [{ src: image, alt: 'Visual showcase' }];
+  const isSlideshow = slides.length > 1;
+  const [activeSlide, setActiveSlide] = useState(0);
+
+  useEffect(() => {
+    if (!isSlideshow || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const timer = window.setInterval(() => {
+      setActiveSlide((current) => (current + 1) % slides.length);
+    }, 5500);
+    return () => window.clearInterval(timer);
+  }, [isSlideshow, slides.length]);
+
+  const heroImage = (
+    <div className={`zorevi-auth-hero__img-container${imagePosition === 'top' ? ' zorevi-auth-hero__img-container--top' : ''}`}>
+      {slides.map((slide, index) => (
+        <ImageWithFallback
+          key={slide.src}
+          src={slide.src}
+          alt={index === activeSlide ? slide.alt : ''}
+          aria-hidden={isSlideshow && index !== activeSlide}
+          className={`zorevi-auth-hero__img${isSlideshow ? ' zorevi-auth-hero__img--slide' : ''}${index === activeSlide ? ' is-active' : ''}`}
+          fallbackType="hero"
+          loading="eager"
+        />
+      ))}
+    </div>
+  );
+
   return (
     <div className={`zorevi-auth-page ${className}`}>
       <section className="zorevi-auth-hero" aria-label="About Zorevi">
@@ -35,18 +66,13 @@ export function AuthShell({
           />
         </Link>
 
-        <div className="zorevi-auth-hero__content">
+        {imagePosition === 'top' && heroImage}
+
+        <div className={`zorevi-auth-hero__content${imagePosition === 'top' ? ' zorevi-auth-hero__content--after-top-image' : ''}`}>
           <p className="zorevi-auth-eyebrow">{eyebrow}</p>
           <h1 className="zorevi-auth-hero__title">{title}</h1>
           <p className="zorevi-auth-hero__desc">{description}</p>
-          <div className="zorevi-auth-hero__img-container">
-            <ImageWithFallback
-              src={image}
-              alt="Visual showcase"
-              className="zorevi-auth-hero__img"
-              fallbackType="hero"
-            />
-          </div>
+          {imagePosition !== 'top' && heroImage}
         </div>
 
         <p className="zorevi-auth-hero__motto">{motto}</p>

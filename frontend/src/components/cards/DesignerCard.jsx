@@ -3,6 +3,7 @@ import { Heart, Star, MapPin, CheckCircle2, Check, Briefcase, Shirt, Sparkles } 
 import { useApp } from '../../context/AppContext';
 import ImageWithFallback from '../common/ImageWithFallback';
 import SocialProfileLinks from '../common/SocialProfileLinks';
+import { resolveStylistImage } from '../../utils/stylistImage';
 import './Cards.css';
 
 function getSpecializationIcon(title) {
@@ -62,7 +63,7 @@ export default function DesignerCard({
   const handleWishlistClick = async (e) => {
     e.preventDefault();
     e.stopPropagation();
-    const saved = await toggleWishlist('designer', designer.id, { name: designer.name, title: designer.title, city: designer.city || designer.location, avatar: designer.avatar, rating: designer.rating, reviewCount: designer.reviewCount });
+    const saved = await toggleWishlist('designer', designer.id, { name: designer.name, title: designer.title, city: designer.city || designer.location, avatar: designer.cardImage || resolveStylistImage(designer), rating: designer.rating, reviewCount: designer.reviewCount });
     if (!saved) return;
     addToast(
       isSaved ? `Removed ${designer.name} from wishlist` : `Saved ${designer.name} to wishlist`,
@@ -80,15 +81,19 @@ export default function DesignerCard({
         <div className="zorevi-designer-card__img-wrap">
           <Link to={profileUrl} onClick={handleScrollTop} tabIndex={-1}>
             <ImageWithFallback
-              src={designer.avatar || designer.image}
+              src={designer.cardImage || resolveStylistImage(designer)}
               alt={designer.name}
               className="zorevi-designer-card__img"
               fallbackType="designer"
             />
           </Link>
           {designer.isVerified && (
-            <span className="zorevi-designer-card__verified-pill">
-              <Check size={12} strokeWidth={3} /> Verified
+            <span
+              className="zorevi-designer-card__verified-badge"
+              title="Verified Personal Stylist"
+              aria-label="Verified Personal Stylist"
+            >
+              <Check size={13} strokeWidth={3} />
             </span>
           )}
         </div>
@@ -149,15 +154,19 @@ export default function DesignerCard({
       <div className="zorevi-designer-card__img-wrap">
         <Link to={profileUrl} onClick={handleScrollTop}>
           <ImageWithFallback
-            src={designer.avatar || designer.image}
+            src={designer.cardImage || resolveStylistImage(designer)}
             alt={designer.name}
             className="zorevi-designer-card__img"
             fallbackType="designer"
           />
         </Link>
         {designer.isVerified && (
-          <span className="zorevi-designer-card__badge-tag">
-            <Check size={11} strokeWidth={3} /> Verified
+          <span
+            className="zorevi-designer-card__verified-badge zorevi-designer-card__verified-badge--with-wishlist"
+            title="Verified Personal Stylist"
+            aria-label="Verified Personal Stylist"
+          >
+            <Check size={13} strokeWidth={3} />
           </span>
         )}
         <button
@@ -177,7 +186,7 @@ export default function DesignerCard({
               {designer.name}
             </Link>
             {designer.isVerified && (
-              <CheckCircle2 size={15} className="zorevi-designer-card__verified-icon" title="Verified Designer" />
+              <CheckCircle2 size={15} className="zorevi-designer-card__verified-icon" title="Verified Personal Stylist" />
             )}
           </div>
 

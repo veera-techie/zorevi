@@ -15,7 +15,7 @@ export default function PublicMallCard({ mall, title = 'Fashion Malls' }) {
         <h3><Link to={detailsUrl}>{title}</Link></h3>
         <p><MapPin size={15} /> {mall.location}</p>
         <div className="public-mall-card__actions">
-          <Link className="zorevi-btn zorevi-btn--outline" to="/explore/designers">Explore designers</Link>
+          <Link className="zorevi-btn zorevi-btn--outline" to="/explore/designers">Explore personal stylists</Link>
           <Link className="public-mall-card__map-link" to={mallsUrl}>
             View Fashion Malls <ArrowUpRight size={14} />
           </Link>

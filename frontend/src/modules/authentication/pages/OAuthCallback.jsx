@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
+import { getSafeReturnTo } from '../../../utils/authNavigation';
 import { AuthShell } from '../AuthShell';
 
 export default function OAuthCallback() {
@@ -38,7 +39,8 @@ export default function OAuthCallback() {
   useEffect(() => {
     if (isLoading || failed) return;
     if (!user) return;
-    const destination = user.role === 'admin' ? '/admin' : user.role === 'designer' ? '/designer' : '/customer';
+    const returnTo = getSafeReturnTo(`?${params.toString()}`);
+    const destination = returnTo || (user.role === 'admin' ? '/admin' : user.role === 'designer' ? '/designer' : '/customer');
     navigate(destination, { replace: true });
   }, [failed, isLoading, navigate, user]);
 

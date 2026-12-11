@@ -1,4 +1,8 @@
+import { ensureUniqueStylistImages } from '../utils/stylistImage';
+
 const image = (name) => `/assets/images/${name}`;
+
+export { ensureUniqueStylistImages };
 
 export const discoveryCategories = [
   { id: 'all', label: 'All Stylists', title: 'Everyday style', description: 'Find a point of view for your everyday wardrobe.', image: image('category-western.jpg'), terms: [] },
@@ -32,7 +36,7 @@ export const publicDesigners = [
     services: [{ name: 'Personal styling', price: 799, duration: '2 hours' }, { name: 'Occasion consultation', price: 1299, duration: 'Custom' }],
   },
   {
-    id: 'des-002', name: 'Sneha Kapoor', title: 'Fashion Designer', experience: '8 years', yearsExperience: 8,
+    id: 'des-002', name: 'Sneha Kapoor', title: 'Personal Stylist', experience: '8 years', yearsExperience: 8,
     location: 'Hyderabad', area: 'Gachibowli', distance: '4.1 km', rating: 4.9, reviewCount: 94, startingPrice: 699,
     isVerified: true, image: image('designer-sneha.jpg'),
     specializations: ["Women's Fashion", "Kids' Fashion", 'Traditional'],
@@ -77,7 +81,7 @@ export const publicDesigners = [
     services: [{ name: 'Menswear styling', price: 649, duration: '2 hours' }, { name: 'Formal wardrobe edit', price: 1099, duration: 'Custom' }],
   },
   {
-    id: 'des-007', name: 'Meera Iyer', title: 'Bridal & Occasion Designer', experience: '10 years', yearsExperience: 10,
+    id: 'des-007', name: 'Meera Iyer', title: 'Bridal & Occasion Personal Stylist', experience: '10 years', yearsExperience: 10,
     location: 'Hyderabad', area: 'Secunderabad', distance: '7.4 km', rating: 4.9, reviewCount: 137, startingPrice: 999,
     isVerified: true, image: image('designer-meera.jpg'),
     specializations: ['Bridal & Groom', 'Traditional', "Women's Fashion"],

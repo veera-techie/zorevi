@@ -23,6 +23,10 @@ export default function CustomerCheckout() {
   const balanceDue = booking
     ? Math.max(0, Number(booking.remainingAmount || booking.balanceAmount || 0) - Number(booking.paidBalanceAmount || 0))
     : 0;
+  const sessionTotal = Number(booking?.designerFee || booking?.amount || 0);
+  const advancePaid = Number(booking?.paidAdvanceAmount || 0);
+  const balancePaid = Number(booking?.paidBalanceAmount || 0);
+  const paymentAmount = paymentStage === 'BALANCE' ? balanceDue : Number(booking?.advanceAmount || 0);
 
   useEffect(() => {
     let active = true;
@@ -114,18 +118,64 @@ export default function CustomerCheckout() {
     } finally { setProcessing(false); }
   };
 
-  return <main style={{ maxWidth: 680, margin: '48px auto', padding: 24, background: '#fff', borderRadius: 20 }}>
-    <h1>{paymentStage === 'BALANCE' ? 'Booking balance payment' : 'Booking advance payment'}</h1>
-    {loading ? <p><Loader2 size={16} /> Loading booking…</p> : null}
+  return <main style={{ maxWidth: 760, margin: '48px auto', padding: 28, background: '#fff', border: '1px solid #EDE9FE', borderRadius: 24, boxShadow: '0 12px 36px rgba(76, 29, 149, 0.08)' }}>
+    <header style={{ marginBottom: 24 }}>
+      <p style={{ margin: '0 0 8px', color: '#7C3AED', fontSize: '0.75rem', fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase' }}>Zorevi · Secure checkout</p>
+      <h1 style={{ margin: '0 0 8px', color: '#1E1B4B', fontSize: '1.8rem' }}>
+        {paymentStage === 'BALANCE' ? 'Pay your remaining balance' : 'Pay your booking advance'}
+      </h1>
+      <p style={{ margin: 0, color: '#6B7280' }}>
+        {booking ? `Styling session with ${booking.designerName || 'your personal stylist'}` : 'Review your booking payment.'}
+      </p>
+    </header>
+    {loading ? <p role="status"><Loader2 size={16} /> Loading booking…</p> : null}
     {error ? <p role="alert" style={{ color: '#b91c1c' }}>{error}</p> : null}
-    {booking && <>
-      <p>Booking <strong>{booking.bookingReference || bookingReference}</strong></p>
-      <p>Status: {booking.status}</p>
-      <p>{paymentStage === 'BALANCE' ? 'Balance due' : 'Advance due'}: <strong>₹{paymentStage === 'BALANCE' ? balanceDue : booking.advanceAmount}</strong></p>
-      <button className="zorevi-btn zorevi-btn--primary" onClick={startPayment} disabled={processing || loading}>
-        {processing ? 'Starting payment…' : 'Continue to secure payment'} <CreditCard size={16} /> <ArrowRight size={16} />
-      </button>
-    </>}
-    <p style={{ marginTop: 20 }}><Link to="/customer/bookings">Return to bookings</Link></p>
+    {booking && (
+      <>
+        <section style={{ padding: 22, marginBottom: 20, borderRadius: 18, background: '#FAF7FF', border: '1px solid #E9DDF8' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', gap: 16, flexWrap: 'wrap' }}>
+            <div>
+              <span style={{ display: 'block', marginBottom: 5, color: '#6B7280', fontSize: '0.78rem' }}>Booking #{booking.bookingReference || bookingReference}</span>
+              <strong style={{ color: '#1E1B4B' }}>{booking.service || booking.occasion || 'Personal styling session'}</strong>
+            </div>
+            <span style={{ padding: '5px 10px', borderRadius: 999, background: '#fff', color: '#5B21B6', fontSize: '0.78rem', fontWeight: 700 }}>{booking.status}</span>
+          </div>
+          <div style={{ height: 1, margin: '18px 0', background: '#E9DDF8' }} />
+          <div style={{ display: 'grid', gap: 10 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, color: '#5B5568' }}>
+              <span>Styling session total</span><strong>₹{sessionTotal.toLocaleString('en-IN')}</strong>
+            </div>
+            {paymentStage === 'BALANCE' && (
+              <>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, color: '#5B5568' }}>
+                  <span>Advance paid</span><strong>− ₹{advancePaid.toLocaleString('en-IN')}</strong>
+                </div>
+                {balancePaid > 0 && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, color: '#5B5568' }}>
+                    <span>Balance already paid</span><strong>− ₹{balancePaid.toLocaleString('en-IN')}</strong>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, marginTop: 18, paddingTop: 16, borderTop: '1px solid #E9DDF8' }}>
+            <strong style={{ color: '#1E1B4B' }}>{paymentStage === 'BALANCE' ? 'Remaining balance due' : 'Advance due'}</strong>
+            <strong style={{ color: '#6D28D9', fontSize: '1.55rem' }}>₹{paymentAmount.toLocaleString('en-IN')}</strong>
+          </div>
+        </section>
+        <button
+          type="button"
+          className="zorevi-btn zorevi-btn--primary"
+          style={{ width: '100%', justifyContent: 'center', minHeight: 50 }}
+          onClick={startPayment}
+          disabled={processing || loading || paymentAmount <= 0}
+        >
+          {processing ? 'Starting payment…' : `Pay ₹${paymentAmount.toLocaleString('en-IN')} securely`}
+          <CreditCard size={16} /> <ArrowRight size={16} />
+        </button>
+        {paymentAmount <= 0 && !loading && <p role="status" style={{ color: '#047857', marginBottom: 0 }}>There is no outstanding amount for this booking.</p>}
+      </>
+    )}
+    <p style={{ margin: '22px 0 0' }}><Link to="/customer/bookings">Return to bookings</Link></p>
   </main>;
 }

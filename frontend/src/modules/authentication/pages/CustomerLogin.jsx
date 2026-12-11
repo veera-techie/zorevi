@@ -4,7 +4,7 @@ import { Mail } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { useApp } from '../../../context/AppContext';
 import apiClient from '../../../services/apiClient';
-import { getSafeReturnTo } from '../../../utils/authNavigation';
+import { getSafeReturnTo, withReturnTo } from '../../../utils/authNavigation';
 import {
   AuthField,
   AuthPasswordField,
@@ -13,6 +13,13 @@ import {
   GoogleDemoButton,
   AuthShell,
 } from '../AuthShell';
+
+const customerLoginSlides = [
+  { src: '/assets/images/carousel-female-stylist-1.jpg', alt: 'Personal stylist helping a customer pick curated outfits in a boutique' },
+  { src: '/assets/images/customer-login-bridal-couture.jpg', alt: 'Vibrant Indian bridal lehenga and embroidered sherwani styling' },
+  { src: '/assets/images/designer-aarohi.jpg', alt: 'Traditional pastel embroidered organza saree fashion look' },
+  { src: '/assets/images/customer-login-urban-style.jpg', alt: 'Contemporary tailored coat and trouser street fashion look' },
+];
 
 export default function CustomerLogin() {
   const [identifier, setIdentifier] = useState('');
@@ -75,7 +82,7 @@ export default function CustomerLogin() {
 
   const handleGoogleLogin = async () => {
     try {
-      const result = await loginWithGoogle('customer');
+      const result = await loginWithGoogle('customer', { returnTo });
       if (result.success && !result.redirecting) {
         addToast('Welcome back to Zorevi! Signed in with Google.', 'success');
         navigate(continuePath);
@@ -88,7 +95,11 @@ export default function CustomerLogin() {
   };
 
   return (
-    <AuthShell image="/images/family-shopping-fashion.jpg">
+    <AuthShell
+      images={customerLoginSlides}
+      imagePosition="top"
+      description="Discover talented personal stylists and create your perfect look."
+    >
       <header className="zorevi-auth-form-header">
         <h2 className="zorevi-auth-form-title">{applicationId ? 'Sign in to link your application' : continueToApply ? 'Sign in to continue your designer application' : 'Welcome Back!'}</h2>
         <p className="zorevi-auth-form-sub">{applicationId
@@ -106,7 +117,7 @@ export default function CustomerLogin() {
           type="text"
           autoComplete="username"
           inputMode="text"
-          placeholder="Enter your username or email address"
+          placeholder="Username or email"
           value={identifier}
           onChange={(event) => setIdentifier(event.target.value)}
           error={errors.identifier}
@@ -118,7 +129,7 @@ export default function CustomerLogin() {
           id="customer-password"
           label="Password"
           autoComplete="current-password"
-          placeholder="Enter your password"
+          placeholder="Enter password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           showPassword={showPassword}
@@ -156,7 +167,11 @@ export default function CustomerLogin() {
 
       <p className="zorevi-auth-footer-prompt">
         {continueToApply && !applicationId ? 'New designer applicant? ' : 'New to Zorevi? '}
-        <Link to={applicationId ? `/designer/register?applicationId=${encodeURIComponent(applicationId)}` : continueToApply ? '/designer/apply' : '/customer/register'} className="zorevi-auth-link">
+        <Link to={applicationId
+          ? `/designer/register?applicationId=${encodeURIComponent(applicationId)}`
+          : continueToApply
+            ? '/designer/apply'
+            : withReturnTo('/customer/register', returnTo)} className="zorevi-auth-link">
           {applicationId ? 'Create an account for your designer application' : continueToApply ? 'Start your application' : 'Create a customer account'}
         </Link>
       </p>

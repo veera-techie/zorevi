@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Star, MapPin, Navigation, ShoppingBag, ArrowUpRight, Clock, Sparkles } from 'lucide-react';
+import { Star, MapPin, Navigation, ShoppingBag, ArrowUpRight } from 'lucide-react';
 import ImageWithFallback from '../common/ImageWithFallback';
 import { useApp } from '../../context/AppContext';
-import { calculateHaversineDistance, formatDistance, isCurrentlyOpen } from '../../services/locationService';
+import { calculateHaversineDistance, formatDistance } from '../../services/locationService';
 import './Cards.css';
 
 export default function FashionHubCard({
@@ -21,11 +21,6 @@ export default function FashionHubCard({
   const directionsUrl = hub.lat != null && hub.lng != null
     ? `https://www.google.com/maps/dir/?api=1&destination=${hub.lat},${hub.lng}`
     : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${hub.name}, ${hub.address || hub.city || ''}`)}`;
-
-  // Dynamic open/closed status check
-  const openStatus = useMemo(() => {
-    return isCurrentlyOpen(hub.openingHours);
-  }, [hub.openingHours]);
 
   // Dynamic distance calculation from user's current GPS location
   const distanceFormatted = useMemo(() => {
@@ -55,53 +50,11 @@ export default function FashionHubCard({
         <Link to={detailsUrl} onClick={handleScrollTop} aria-label={`View details for ${hub.name}`}>
           <ImageWithFallback
             src={hub.image}
-            alt={hub.name}
+            alt={hub.imageAlt || hub.name}
             className="zorevi-mall-card__img"
             fallbackType="mall"
           />
         </Link>
-
-        {/* Live Status Badge */}
-        <span
-          className="zorevi-mall-card__status-open"
-          style={{
-            background: openStatus.isOpen ? 'rgba(255, 255, 255, 0.96)' : 'rgba(254, 242, 242, 0.96)',
-            color: openStatus.isOpen ? '#059669' : '#DC2626',
-          }}
-        >
-          <span
-            style={{
-              width: 6,
-              height: 6,
-              borderRadius: '50%',
-              background: openStatus.isOpen ? '#10B981' : '#EF4444',
-              display: 'inline-block',
-            }}
-          />
-          {openStatus.statusText}
-        </span>
-
-        {/* Category Badge on top-left of image */}
-        <span
-          style={{
-            position: 'absolute',
-            top: 10,
-            left: 10,
-            background: 'linear-gradient(135deg, rgba(124, 58, 237, 0.92) 0%, rgba(147, 51, 234, 0.92) 100%)',
-            backdropFilter: 'blur(4px)',
-            color: '#FFFFFF',
-            fontSize: '0.7rem',
-            fontWeight: 700,
-            padding: '3px 8px',
-            borderRadius: '6px',
-            boxShadow: '0 2px 6px rgba(0,0,0,0.15)',
-            textTransform: 'uppercase',
-            letterSpacing: '0.04em',
-            zIndex: 2,
-          }}
-        >
-          {hub.category || 'Fashion Hub'}
-        </span>
       </div>
 
       <div className="zorevi-mall-card__body">

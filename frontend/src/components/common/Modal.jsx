@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import './Modal.css';
 
@@ -56,7 +57,7 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = '56
 
   if (!isOpen) return null;
 
-  return (
+  return createPortal(
     <div className="zorevi-modal-overlay" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div
         ref={modalRef}
@@ -81,7 +82,8 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = '56
         </div>
         <div className="zorevi-modal-body">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

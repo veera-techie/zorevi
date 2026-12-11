@@ -21,7 +21,7 @@ export default function CategoriesPage() {
               <h2>{category.title}</h2>
               <p>{category.description}</p>
               <Link to={`/explore/designers?category=${encodeURIComponent(category.id)}`} className="public-section-link">
-                Explore sample designers <ArrowRight size={15} />
+                Explore sample personal stylists <ArrowRight size={15} />
               </Link>
             </div>
           </article>

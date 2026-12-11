@@ -7,10 +7,11 @@ import { mockMalls } from '../../../services/mockData';
 import usePublicDesigners from '../../../hooks/usePublicDesigners';
 import { SPECIALIZATIONS, OCCASIONS } from '../../../constants';
 import { useApp } from '../../../context/AppContext';
+import { ensureUniqueStylistImages } from '../../../services/publicDiscoveryData';
 import './PublicDesigners.css';
 
 const CATEGORY_TABS = [
-  { id: 'all', label: 'All Designers' },
+  { id: 'all', label: 'All Personal Stylists' },
   { id: 'women', label: "Women's Fashion" },
   { id: 'men', label: "Men's Fashion" },
   { id: 'kids', label: "Kids' Fashion" },
@@ -120,9 +121,9 @@ export default function PublicDesigners({ role = 'public', isCustomerView = fals
       {/* Page Header */}
       <div className="zorevi-designers-header">
         <div>
-          <h1 className="zorevi-designers-title">Find Fashion Designers & Stylists</h1>
+          <h1 className="zorevi-designers-title">Personal Fashion Stylists</h1>
           <p className="zorevi-designers-subtitle">
-            Book verified personal stylists in {selectedCity} for weddings, festivities, office wardrobes, and mall shopping.
+            Book verified personal stylists in {selectedCity} for weddings, festivities, corporate wardrobes, and mall shopping.
           </p>
         </div>
       </div>
@@ -160,7 +161,7 @@ export default function PublicDesigners({ role = 'public', isCustomerView = fals
             <Search size={18} className="zorevi-filter-icon" />
             <input
               type="text"
-              placeholder="Search by designer name, style, or specialty..."
+              placeholder="Search by personal stylist name, style, or specialty..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -235,12 +236,12 @@ export default function PublicDesigners({ role = 'public', isCustomerView = fals
         </div>
       </div>
 
-      {/* Designers Grid */}
-      {loadingDesigners && <p role="status">Loading designers…</p>}
+      {/* Personal Stylists Grid */}
+      {loadingDesigners && <p role="status">Loading personal stylists…</p>}
       {designerLoadError && <p role="alert">{designerLoadError}</p>}
       {!loadingDesigners && filteredDesigners.length > 0 ? (
         <div className="zorevi-designers-grid" style={{ marginTop: '24px' }}>
-          {filteredDesigners.map((designer) => (
+          {ensureUniqueStylistImages(filteredDesigners).map((designer) => (
             <DesignerCard
               key={designer.id}
               designer={designer}
@@ -252,7 +253,7 @@ export default function PublicDesigners({ role = 'public', isCustomerView = fals
         </div>
       ) : !loadingDesigners && !designerLoadError && (
         <div className="zorevi-empty-state">
-          <h3>No designers match your active filters</h3>
+          <h3>No personal stylists match your active filters</h3>
           <p>Try adjusting your category, city, or search filters.</p>
           <button type="button" className="zorevi-btn zorevi-btn--primary" onClick={clearFilters}>
             Reset All Filters

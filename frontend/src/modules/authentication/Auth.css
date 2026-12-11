@@ -100,6 +100,17 @@
   margin: clamp(30px, 5vh, 58px) auto 0;
 }
 
+.zorevi-auth-hero__content--after-top-image {
+  margin-top: clamp(16px, 2.5vh, 28px);
+}
+
+.zorevi-auth-hero__img-container--top {
+  width: 100%;
+  max-width: 670px;
+  margin: clamp(20px, 3vh, 36px) auto 0;
+  flex: none;
+}
+
 .zorevi-auth-eyebrow {
   margin-bottom: 10px;
   color: #684493;
@@ -154,6 +165,23 @@
   height: 100%;
   object-fit: cover;
   object-position: center 20%;
+}
+
+.zorevi-auth-hero__img--slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 850ms ease-in-out;
+}
+
+.zorevi-auth-hero__img--slide.is-active {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zorevi-auth-hero__img--slide {
+    transition: none;
+  }
 }
 
 .zorevi-auth-hero__motto {
@@ -742,6 +770,14 @@
     margin: 20px auto 16px;
   }
 
+  .zorevi-auth-hero__content--after-top-image {
+    margin: 16px auto;
+  }
+
+  .zorevi-auth-hero__img-container--top {
+    margin-top: 18px;
+  }
+
   .zorevi-auth-hero__title {
     font-size: clamp(2.4rem, 5vw, 3.2rem);
   }
@@ -768,21 +804,49 @@
 
 @media (max-width: 760px) {
   .zorevi-auth-page {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr);
+    row-gap: 12px;
+    min-height: 100vh;
+    min-height: 100svh;
+    padding: max(16px, env(safe-area-inset-top)) 0 max(16px, env(safe-area-inset-bottom));
     overflow: visible;
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(230, 216, 255, 0.62), transparent 42%),
+      #faf8fd;
   }
 
   .zorevi-auth-hero {
+    grid-row: 2;
+    width: 100%;
     min-height: 0;
-    padding: max(18px, env(safe-area-inset-top)) 20px 18px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 18px;
+    background: transparent;
+  }
+
+  .zorevi-auth-hero::before,
+  .zorevi-auth-hero::after {
+    display: none;
+  }
+
+  .zorevi-auth-hero__content,
+  .zorevi-auth-hero__motto {
+    display: none;
   }
 
   .zorevi-auth-hero__logo img {
-    height: 38px;
+    height: 42px;
     width: auto;
-    max-width: 140px;
+    max-width: 160px;
     object-fit: contain;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
   }
 
   .zorevi-auth-hero__brand {
@@ -795,6 +859,14 @@
 
   .zorevi-auth-hero__content {
     margin: 16px 0 0;
+  }
+
+  .zorevi-auth-hero__content--after-top-image {
+    margin: 12px 0 0;
+  }
+
+  .zorevi-auth-hero__img-container--top {
+    margin-top: 12px;
   }
 
   .zorevi-auth-eyebrow {
@@ -823,18 +895,56 @@
     padding-top: 9px;
     font-size: 0.67rem;
   }
-
   .zorevi-auth-form-wrap {
+    grid-row: 3;
+    min-height: auto;
     max-height: none;
     overflow: visible;
     align-items: flex-start;
-    padding: 18px 16px max(24px, env(safe-area-inset-bottom));
+    padding: 0 14px;
+    background: transparent;
   }
 
   .zorevi-auth-card {
-    max-width: none;
-    padding: 23px 20px;
-    border-radius: 20px;
+    max-width: 520px;
+    padding: 21px 18px;
+    border-radius: 18px;
+  }
+
+  .zorevi-auth-form-header {
+    margin-bottom: 20px;
+  }
+
+  .zorevi-auth-field {
+    margin-bottom: 14px;
+  }
+
+  .zorevi-auth-input-wrap input,
+  .zorevi-auth-input-wrap select,
+  .zorevi-auth-textarea {
+    font-size: 16px;
+  }
+
+  .zorevi-auth-row-between {
+    margin-bottom: 16px;
+  }
+
+  .zorevi-auth-divider {
+    margin: 16px 0;
+  }
+
+  .zorevi-auth-footer-prompt {
+    margin-top: 14px;
+  }
+
+  .zorevi-auth-designer-cta {
+    margin-top: 10px;
+    padding: 10px 12px;
+  }
+
+  .zorevi-auth-legal {
+    margin-top: 16px;
+    padding-top: 12px;
   }
 }
 

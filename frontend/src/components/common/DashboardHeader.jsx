@@ -107,14 +107,12 @@ export default function DashboardHeader({ onToggleSidebar, profileDrawerOpen = f
             >
               <Calendar size={18} /> <span>My Bookings</span>
             </Link>
-            <div className="zorevi-dash-header__location-wrap">
-              <HeaderLocationSelector />
-            </div>
           </>
         )}
       </div>
 
       <div className="zorevi-dash-header__center">
+        {role === 'customer' && <HeaderLocationSelector />}
         {role !== 'customer' && (
           <div className="zorevi-dash-header__city" ref={cityRef}>
             <button
@@ -155,7 +153,7 @@ export default function DashboardHeader({ onToggleSidebar, profileDrawerOpen = f
                 ? 'Search bookings, services or customers...'
                 : role === 'admin'
                   ? 'Search customers, designers, bookings...'
-                  : 'Search designers, malls, services or occasions...'
+                  : 'Search personal stylists, malls, services or occasions...'
             }
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}

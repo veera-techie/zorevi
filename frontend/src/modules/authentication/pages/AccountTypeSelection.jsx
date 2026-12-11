@@ -22,10 +22,10 @@ export default function AccountTypeSelection() {
 
         <Link to="/designer/apply" className="zorevi-auth-role-card">
           <span className="zorevi-auth-role-icon"><Palette size={21} aria-hidden="true" /></span>
-          <span className="zorevi-auth-role-kicker">For designers</span>
+          <span className="zorevi-auth-role-kicker">For personal stylists</span>
           <h3>Share your craft</h3>
           <p>Apply to join Zorevi, showcase your work, and connect with clients.</p>
-          <span className="zorevi-auth-role-action">Apply as a designer <ArrowRight size={16} aria-hidden="true" /></span>
+          <span className="zorevi-auth-role-action">Apply as a personal stylist <ArrowRight size={16} aria-hidden="true" /></span>
         </Link>
       </div>
 
