@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PayFlow | Payment Dashboard</title>
+    <link rel="stylesheet" href="/style.css">
+    <script src="/script.js" defer></script>
+</head>
+<body>
+
+<div class="app">
+    <aside class="sidebar">
+        <div class="brand">
+            <span class="brand-icon">P</span>
+            <span>PayFlow<small>PAYMENT OPERATIONS</small></span>
+        </div>
+
+        <p class="nav-heading">WORKSPACE</p>
+
+        <nav>
+            <a class="nav-link active" href="#overview">▦ Dashboard Overview</a>
+            <a class="nav-link" href="#history-section">▤ Payment History</a>
+        </nav>
+
+        <div class="sidebar-note">
+            <strong>Demo environment</strong>
+            <p>Payments are simulated. No real money is transferred.</p>
+        </div>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            <div>
+                <p class="eyebrow">PAYMENT OPERATIONS</p>
+                <h1>Payment Dashboard</h1>
+            </div>
+
+            <div class="topbar-actions">
+                <span class="environment-badge">● DEMO MODE</span>
+                <button type="button" id="openPaymentModal"
+                        class="btn btn-primary">
+                    + Add Payment
+                </button>
+            </div>
+        </header>
+
+        <section id="overview">
+            <div class="welcome-banner">
+                <div>
+                    <p class="eyebrow light">PAYFLOW WORKSPACE</p>
+                    <h2>Payment operations, made simple.</h2>
+                    <p>
+                        Register customers, verify their details, and manage
+                        demo payments from one guided workflow.
+                    </p>
+                </div>
+                <div class="banner-symbol">₹</div>
+            </div>
+
+            <div class="stats-grid">
+                <article class="stat-card">
+                    <span>Total payments</span>
+                    <strong id="totalPayments">0</strong>
+                    <small>All payment records</small>
+                </article>
+
+                <article class="stat-card">
+                    <span>Successful payments</span>
+                    <strong id="successfulPayments">0</strong>
+                    <small>Payments marked successful</small>
+                </article>
+
+                <article class="stat-card">
+                    <span>Other payments</span>
+                    <strong id="otherPayments">0</strong>
+                    <small>Pending, failed or other statuses</small>
+                </article>
+
+                <article class="stat-card">
+                    <span>Successful amount</span>
+                    <strong id="successfulAmount">₹0.00</strong>
+                    <small>Total successful payment value</small>
+                </article>
+            </div>
+        </section>
+
+        <!-- Receipt panel remains on the dashboard -->
+        <section id="receiptPanel" class="panel hidden">
+            <div class="section-title">
+                <div>
+                    <p class="eyebrow">PAYMENT DOCUMENT</p>
+                    <h2>Payment Receipt</h2>
+                    <p>Receipt for a successful demo payment.</p>
+                </div>
+
+                <div class="button-row">
+                    <button type="button" id="printReceiptButton"
+                            class="btn btn-primary">Print receipt</button>
+                    <button type="button" id="closeReceiptButton"
+                            class="btn btn-secondary">Close</button>
+                </div>
+            </div>
+
+            <div id="receiptContent" class="receipt-content"></div>
+        </section>
+
+        <!-- Payment History stays on the dashboard -->
+        <section id="history-section" class="panel">
+            <div class="section-title">
+                <div>
+                    <p class="eyebrow">PAYMENT RECORDS</p>
+                    <h2>Payment History</h2>
+                    <p>Review payment status and open available receipts.</p>
+                </div>
+
+                <button type="button" id="refreshPaymentsButton"
+                        class="btn btn-secondary">↻ Refresh</button>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Payment ID</th>
+                        <th>Customer ID</th>
+                        <th>Method</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Clearance</th>
+                        <th>Created</th>
+                        <th>Receipt</th>
+                    </tr>
+                    </thead>
+                    <tbody id="paymentsTableBody">
+                    <tr>
+                        <td colspan="8" class="empty-state">
+                            Loading payments...
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="table-footer">
+                <span id="historyCount">0 payments</span>
+                <span id="historyMessage" class="message" role="status"></span>
+            </div>
+        </section>
+
+        <footer>
+            <strong>PayFlow Demo</strong>
+            <p>This dashboard is for development and testing only.</p>
+        </footer>
+    </main>
+</div>
+
+<!-- Add Payment popup -->
+<div id="paymentModal" class="payment-modal hidden"
+     aria-hidden="true">
+
+    <div class="modal-backdrop" data-close-modal="true"></div>
+
+    <section class="payment-modal-content"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="paymentModalTitle">
+
+        <div class="modal-header">
+            <div>
+                <p class="eyebrow">GUIDED CHECKOUT</p>
+                <h2 id="paymentModalTitle">Add Payment</h2>
+                <p class="modal-subtitle">
+                    Complete each step to create a demo payment.
+                </p>
+            </div>
+
+            <button type="button" id="closePaymentModal"
+                    class="modal-close" aria-label="Close">×</button>
+        </div>
+
+
+		<div class="wizard-progress">
+		    <div class="wizard-progress-step active" data-progress-step="1">
+		        <span>1</span><small>Customer</small>
+		    </div>
+		    <div class="wizard-progress-line"></div>
+		    <div class="wizard-progress-step" data-progress-step="2">
+		        <span>2</span><small>Checkout</small>
+		    </div>
+		    <div class="wizard-progress-line"></div>
+		    <div class="wizard-progress-step" data-progress-step="3">
+		        <span>3</span><small>Receipt</small>
+		    </div>
+		</div>
+
+
+        <!-- STEP 1: Customer Registration -->
+        <div class="wizard-step active" data-wizard-step="1">
+            <div id="customer-information">
+                <div class="section-title">
+                    <div>
+                        <p class="eyebrow">STEP 1 OF 3</p>
+                        <h2>Customer Registration</h2>
+                        <p>Enter customer details and payment amount.</p>
+                    </div>
+                </div>
+
+                <form id="customerForm">
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="fullName">Full name *</label>
+                            <input id="fullName" name="fullName"
+                                   required autocomplete="name">
+                        </div>
+
+                        <div class="field">
+                            <label for="email">Email address *</label>
+                            <input id="email" name="email" type="email"
+                                   required autocomplete="email">
+                        </div>
+
+                        <div class="field">
+                            <label for="mobileNumber">Mobile number *</label>
+                            <input id="mobileNumber" name="mobileNumber"
+                                   type="tel" inputmode="numeric"
+                                   pattern="[0-9]{10}" maxlength="10" required>
+                        </div>
+
+                        <div class="field">
+                            <label for="paymentAmount">Payment amount (₹) *</label>
+                            <input id="paymentAmount" name="paymentAmount"
+                                   type="number" min="0.01" step="0.01" required>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button id="registerButton" type="submit"
+                                class="btn btn-primary">
+                            Register customer
+                        </button>
+                        <p id="customerMessage" class="message"
+                           role="status"></p>
+                    </div>
+                </form>
+
+                <div id="customerSummary" class="customer-summary hidden"></div>
+            </div>
+        </div>
+
+        <!-- STEP 2: Checkout -->
+        <div class="wizard-step" data-wizard-step="2">
+            <div id="checkout-section">
+                <div class="section-title">
+                    <div>
+                        <p class="eyebrow">STEP 2 OF 3</p>
+                        <h2>Checkout &amp; Payment</h2>
+                        <p>Choose a payment method to continue.</p>
+                    </div>
+                </div>
+
+                <div class="checkout-summary">
+                    <div>
+                        <span>Customer</span>
+                        <strong id="checkoutCustomer">—</strong>
+                    </div>
+                    <div>
+                        <span>Amount due</span>
+                        <strong id="checkoutAmount">₹0.00</strong>
+                    </div>
+                </div>
+
+                <h3 class="subheading">Choose payment method</h3>
+
+                <div id="paymentMethodSection" class="method-grid">
+                    <label class="method-card">
+                        <input type="radio" name="paymentMethod" value="UPI">
+                        <strong>UPI</strong>
+                        <small>UPI payment demo</small>
+                    </label>
+
+                    <label class="method-card">
+                        <input type="radio" name="paymentMethod" value="QR_CODE">
+                        <strong>QR Code</strong>
+                        <small>QR payment simulation</small>
+                    </label>
+
+                    <label class="method-card">
+                        <input type="radio" name="paymentMethod" value="NET_BANKING">
+                        <strong>Net Banking</strong>
+                        <small>Bank authorization demo</small>
+                    </label>
+
+                    <label class="method-card">
+                        <input type="radio" name="paymentMethod" value="DEBIT_CARD">
+                        <strong>Debit Card</strong>
+                        <small>Sample card details</small>
+                    </label>
+
+                    <label class="method-card">
+                        <input type="radio" name="paymentMethod" value="CREDIT_CARD">
+                        <strong>Credit Card</strong>
+                        <small>Sample card details</small>
+                    </label>
+
+                    <label class="method-card">
+                        <input type="radio" name="paymentMethod" value="CASH">
+                        <strong>Cash</strong>
+                        <small>Cash payment record</small>
+                    </label>
+
+                    <label class="method-card">
+                        <input type="radio" name="paymentMethod" value="CHEQUE_DD">
+                        <strong>Cheque / DD</strong>
+                        <small>Instrument clearance demo</small>
+                    </label>
+                </div>
+
+                <div id="methodFormPanel" class="method-form-panel hidden">
+                    <div class="method-form-heading">
+                        <h3 id="methodFormTitle">Payment details</h3>
+                        <button type="button" id="changeMethodButton"
+                                class="btn btn-text">Change method</button>
+                    </div>
+
+                    <p id="methodDescription" class="muted"></p>
+
+                    <form id="methodForm">
+                        <div id="methodFields" class="form-grid"></div>
+                        <div id="bankAuthorization"
+                             class="bank-authorization hidden"></div>
+
+                        <div class="form-actions">
+                            <button type="submit" id="createPaymentButton"
+                                    class="btn btn-primary" disabled>
+                                Create demo payment
+                            </button>
+                            <p id="paymentMessage" class="message"
+                               role="status"></p>
+                        </div>
+                    </form>
+
+                    <div class="demo-notice">
+                        <strong>Demo only</strong>
+                        <p>No real payment is initiated. Never enter real
+                           card, banking, UPI PIN or OTP details.</p>
+                    </div>
+                </div>
+
+                <div id="activePayment" class="result-panel hidden">
+                    <div class="result-header">
+                        <div>
+                            <p class="eyebrow">PAYMENT RESULT</p>
+                            <h3 id="activePaymentTitle">Payment result</h3>
+                        </div>
+                        <span id="activePaymentStatus" class="status-badge">
+                            PENDING
+                        </span>
+                    </div>
+
+                    <div id="activePaymentDetails" class="result-details"></div>
+
+                    <div id="simulationControls" class="simulation-controls hidden">
+                        <p>Choose a simulated payment outcome.</p>
+                        <button type="button" id="simulateSuccessButton"
+                                class="btn btn-success">Simulate success</button>
+                        <button type="button" id="simulateFailureButton"
+                                class="btn btn-danger">Simulate failure</button>
+                    </div>
+
+                    <div id="clearanceArea" class="simulation-controls hidden">
+                        <p>Choose a demo cheque/DD clearance result.</p>
+                        <button type="button" id="clearChequeButton"
+                                class="btn btn-success">Mark cleared</button>
+                        <button type="button" id="rejectChequeButton"
+                                class="btn btn-danger">Reject cheque/DD</button>
+                    </div>
+
+                    <p id="resultMessage" class="message" role="status"></p>
+                </div>
+            </div>
+        </div>
+
+		<!-- STEP 3: Payment Receipt -->
+		<div class="wizard-step" data-wizard-step="3">
+		    <div class="section-title">
+		        <div>
+		            <p class="eyebrow">STEP 3 OF 3</p>
+		            <h2>Payment Receipt</h2>
+		            <p>Your demo payment was successful. Your receipt is ready.</p>
+		        </div>
+		    </div>
+
+		    <div id="checkoutReceiptContent" class="receipt-content"></div>
+
+		    <div class="button-row" style="margin-top: 20px;">
+		        <button type="button" id="checkoutPrintReceiptButton"
+		                class="btn btn-primary">
+		            Print receipt
+		        </button>
+		        <button type="button" id="checkoutCloseReceiptButton"
+		                class="btn btn-secondary">
+		            Close and return to dashboard
+		        </button>
+		    </div>
+		</div>
+
+
+        <!-- Wizard navigation -->
+        <div class="wizard-footer">
+            <button type="button" id="wizardBackButton"
+                    class="btn btn-secondary hidden">← Back</button>
+
+            <span id="wizardFooterMessage" class="muted">
+                Step 1: register the customer to continue.
+            </span>
+
+            <button type="button" id="wizardNextButton"
+                    class="btn btn-primary">
+                Continue to payment →
+            </button>
+        </div>
+    </section>
+</div>
+
+</body>
+</html>
