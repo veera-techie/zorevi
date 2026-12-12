@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Eye, EyeOff } from 'lucide-react';
 import ImageWithFallback from '../../components/common/ImageWithFallback';
 import ToastContainer from '../../components/common/ToastContainer';
 import { useApp } from '../../context/AppContext';
@@ -10,6 +11,11 @@ export function AuthShell({
   image = '/images/family-shopping-fashion.jpg',
   images,
   imagePosition = 'afterCopy',
+  imageAlt = 'Fashion styling and shopping experience',
+  features = [],
+  heroDecorations = null,
+  visualDecorations = null,
+  pageRef = null,
   className = '',
   eyebrow = 'Fashion for Everyone',
   title = (
@@ -40,23 +46,30 @@ export function AuthShell({
   }, [isSlideshow, slides.length]);
 
   const heroImage = (
-    <div className={`zorevi-auth-hero__img-container${imagePosition === 'top' ? ' zorevi-auth-hero__img-container--top' : ''}`}>
-      {slides.map((slide, index) => (
-        <ImageWithFallback
-          key={slide.src}
-          src={slide.src}
-          alt={index === activeSlide ? slide.alt : ''}
-          aria-hidden={isSlideshow && index !== activeSlide}
-          className={`zorevi-auth-hero__img${isSlideshow ? ' zorevi-auth-hero__img--slide' : ''}${index === activeSlide ? ' is-active' : ''}`}
-          fallbackType="hero"
-          loading="eager"
-        />
-      ))}
+    <div className={`zorevi-auth-hero__visual${imagePosition === 'top' ? ' zorevi-auth-hero__visual--top' : ''}`}>
+      <div className={`zorevi-auth-hero__img-container${imagePosition === 'top' ? ' zorevi-auth-hero__img-container--top' : ''}`}>
+        {slides.map((slide, index) => (
+          <ImageWithFallback
+            key={slide.src}
+            src={slide.src}
+            alt={index === activeSlide ? (slide.alt || imageAlt) : ''}
+            aria-hidden={isSlideshow && index !== activeSlide}
+            className={`zorevi-auth-hero__img${isSlideshow ? ' zorevi-auth-hero__img--slide' : ''}${index === activeSlide ? ' is-active' : ''}`}
+            fallbackType="hero"
+            loading="eager"
+          />
+        ))}
+      </div>
+      {visualDecorations && (
+        <div className="zorevi-auth-hero__visual-decorations" aria-hidden="true">
+          {visualDecorations}
+        </div>
+      )}
     </div>
   );
 
   return (
-    <div className={`zorevi-auth-page ${className}`}>
+    <div ref={pageRef} className={`zorevi-auth-page ${className}`}>
       <section className="zorevi-auth-hero" aria-label="About Zorevi">
         <Link to="/" className="zorevi-auth-hero__logo" aria-label="Zorevi Homepage">
           <img
@@ -66,6 +79,12 @@ export function AuthShell({
           />
         </Link>
 
+        {heroDecorations && (
+          <div className="zorevi-auth-hero__decorations" aria-hidden="true">
+            {heroDecorations}
+          </div>
+        )}
+
         {imagePosition === 'top' && heroImage}
 
         <div className={`zorevi-auth-hero__content${imagePosition === 'top' ? ' zorevi-auth-hero__content--after-top-image' : ''}`}>
@@ -73,9 +92,21 @@ export function AuthShell({
           <h1 className="zorevi-auth-hero__title">{title}</h1>
           <p className="zorevi-auth-hero__desc">{description}</p>
           {imagePosition !== 'top' && heroImage}
+          {features.length > 0 && (
+            <ul className="zorevi-auth-features" aria-label="Zorevi features">
+              {features.map(({ icon: Icon, label }) => (
+                <li className="zorevi-auth-features__item" key={label}>
+                  <span className="zorevi-auth-features__icon" aria-hidden="true">
+                    <Icon size={20} strokeWidth={2.2} />
+                  </span>
+                  <span>{label}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
-        <p className="zorevi-auth-hero__motto">{motto}</p>
+        {motto && <p className="zorevi-auth-hero__motto">{motto}</p>}
       </section>
 
       <main className="zorevi-auth-form-wrap">
@@ -115,6 +146,7 @@ export function AuthPasswordField({
   className = '',
   showPassword,
   onTogglePassword,
+  useEyeIcon = false,
   ...inputProps
 }) {
   return (
@@ -134,12 +166,16 @@ export function AuthPasswordField({
         />
         <button
           type="button"
-          className="zorevi-auth-toggle-pwd"
+          className={`zorevi-auth-toggle-pwd${useEyeIcon ? ' zorevi-auth-toggle-pwd--icon' : ''}`}
           onClick={onTogglePassword}
           aria-label={showPassword ? 'Hide password' : 'Show password'}
           aria-pressed={showPassword}
         >
-          <span aria-hidden="true">{showPassword ? 'Hide' : 'Show'}</span>
+          {useEyeIcon ? (
+            showPassword ? <Eye size={18} aria-hidden="true" /> : <EyeOff size={18} aria-hidden="true" />
+          ) : (
+            <span aria-hidden="true">{showPassword ? 'Hide' : 'Show'}</span>
+          )}
         </button>
       </div>
       {error && <span className="zorevi-auth-error" id={`${id}-error`}>{error}</span>}

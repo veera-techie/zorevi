@@ -1155,8 +1155,8 @@ export default function LandingPage() {
         >
           <div className="public-section-heading">
             <div>
-              <p className="discovery-eyebrow">PARTNER WITH ZOREVI</p>
-              <h2 id="public-partners-title">Apply to Zorevi</h2>
+              <p className="discovery-eyebrow">Explore ZOREVI</p>
+              <h2 id="public-partners-title">Collaborate with Zorevi</h2>
               <p className="public-section-subtitle">
                 Bring more customers to your store or mall with personal stylist
                 services, exclusive offers and greater visibility on Zorevi.

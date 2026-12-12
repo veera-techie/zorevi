@@ -117,6 +117,11 @@ public class DesignerProfileEntity {
         this.updatedAt = now;
     }
 
+    public void updateProfileImagePath(String profileImagePath, Instant now) {
+        this.profileImagePath = profileImagePath;
+        this.updatedAt = now;
+    }
+
     public void seedDevelopmentMetadata(String title, String city, String experience, String bio,
             String skillsJson, String specializationsJson, BigDecimal startingPrice,
             String profileImagePath, Instant now) {

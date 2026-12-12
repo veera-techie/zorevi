@@ -1,4 +1,5 @@
 export const AAROHI_PROFILE_IMAGE = '/images/aarohi-portrait.png';
+export const DESIGNER_PROFILE_PHOTO_UPDATED_EVENT = 'zorevi:designer-profile-photo-updated';
 
 const PROFILE_PHOTO_KEY = 'zorevi-designer-profile-photo';
 const PROFILE_PHOTO_MIGRATION_KEY = 'zorevi-aarohi-original-photo-migrated-v1';
@@ -29,9 +30,13 @@ export function loadCustomDesignerProfileImage(userId) {
 }
 
 export function saveDesignerProfileImage(userId, photo) {
-  if (!userId) return;
-  try { localStorage.setItem(`zorevi-designer-profile-photo:${userId}`, photo); }
-  catch { /* Keep the preview in component state if browser storage is unavailable. */ }
+  if (!userId) return false;
+  try {
+    localStorage.setItem(`zorevi-designer-profile-photo:${userId}`, photo);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function loadAarohiProfileImage() {

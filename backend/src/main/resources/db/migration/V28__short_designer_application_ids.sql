@@ -1,0 +1,7 @@
+CREATE SEQUENCE IF NOT EXISTS designer_application_short_id_seq
+    AS BIGINT
+    START WITH 0
+    INCREMENT BY 1
+    MINVALUE 0
+    MAXVALUE 1679615
+    NO CYCLE;

@@ -12,14 +12,14 @@ import com.zorevi.user.service.UserAccountService;
 
 import java.io.IOException;
 import java.time.Instant;
-import java.time.Year;
 import java.util.List;
-import java.util.UUID;
+import java.util.Locale;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -35,16 +35,19 @@ public class DesignerApplicationService {
 	private final DesignerApplicationAccountLinkRepository accountLinks;
 	private final DesignerApplicationFileStorage fileStorage;
 	private final JsonMapper objectMapper;
+	private final JdbcTemplate jdbcTemplate;
 
 	public DesignerApplicationService(
 			DesignerApplicationRepository repository,
 			DesignerApplicationAccountLinkRepository accountLinks,
 			DesignerApplicationFileStorage fileStorage,
-			JsonMapper objectMapper) {
+			JsonMapper objectMapper,
+			JdbcTemplate jdbcTemplate) {
 		this.repository = repository;
 		this.accountLinks = accountLinks;
 		this.fileStorage = fileStorage;
 		this.objectMapper = objectMapper;
+		this.jdbcTemplate = jdbcTemplate;
 	}
 
 	@Transactional(transactionManager = "transactionManager")
@@ -189,8 +192,17 @@ public class DesignerApplicationService {
 				entity.getSubmittedAt());
 	}
 
-	private String newApplicationId() {
-		return "DSN-" + Year.now() + "-" + UUID.randomUUID().toString().toUpperCase();
+	String newApplicationId() {
+		while (true) {
+			Long sequenceValue = jdbcTemplate.queryForObject(
+					"SELECT nextval('designer_application_short_id_seq')", Long.class);
+			if (sequenceValue == null || sequenceValue < 0 || sequenceValue > 1_679_615L) {
+				throw new IllegalStateException("The designer application ID sequence returned an invalid value.");
+			}
+			String suffix = Long.toString(sequenceValue, 36).toUpperCase(Locale.ROOT);
+			String applicationId = "DSN-" + "0".repeat(4 - suffix.length()) + suffix;
+			if (!repository.existsById(applicationId)) return applicationId;
+		}
 	}
 
 	private String writeJson(Object value) {

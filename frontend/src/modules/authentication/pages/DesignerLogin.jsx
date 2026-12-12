@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Mail, Sparkles, ArrowRight } from 'lucide-react';
+import { CalendarDays, Diamond, Mail, Shirt, ShoppingBag, Sparkles, UsersRound } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { useApp } from '../../../context/AppContext';
 import apiClient from '../../../services/apiClient';
@@ -8,8 +8,11 @@ import {
   AuthField,
   AuthPasswordField,
   AuthSubmit,
+  AuthDivider,
+  GoogleDemoButton,
   AuthShell,
 } from '../AuthShell';
+import './DesignerLogin.css';
 
 export default function DesignerLogin() {
   const [email, setEmail] = useState('');
@@ -18,15 +21,59 @@ export default function DesignerLogin() {
   const [rememberMe, setRememberMe] = useState(true);
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
-  const { login, isLoading } = useAuth();
+  const { login, loginWithGoogle, isLoading } = useAuth();
   const { addToast } = useApp();
   const navigate = useNavigate();
+  const pageRef = useRef(null);
+
+  useEffect(() => {
+    const page = pageRef.current;
+    if (!page || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+
+    let frameId = 0;
+    let pointerX = 0;
+    let pointerY = 0;
+    const resetParallax = () => {
+      if (frameId) cancelAnimationFrame(frameId);
+      frameId = 0;
+      page.style.setProperty('--hero-parallax-x', '0px');
+      page.style.setProperty('--hero-parallax-y', '0px');
+      page.style.setProperty('--decor-parallax-x', '0px');
+      page.style.setProperty('--decor-parallax-y', '0px');
+    };
+    const handlePointerMove = (event) => {
+      if (event.pointerType === 'touch' || window.innerWidth < 1024) {
+        resetParallax();
+        return;
+      }
+
+      const bounds = page.getBoundingClientRect();
+      pointerX = ((event.clientX - bounds.left) / bounds.width - 0.5) * 2;
+      pointerY = ((event.clientY - bounds.top) / bounds.height - 0.5) * 2;
+      if (frameId) return;
+      frameId = requestAnimationFrame(() => {
+        page.style.setProperty('--hero-parallax-x', `${pointerX * 5}px`);
+        page.style.setProperty('--hero-parallax-y', `${pointerY * 4}px`);
+        page.style.setProperty('--decor-parallax-x', `${pointerX * -4}px`);
+        page.style.setProperty('--decor-parallax-y', `${pointerY * -3}px`);
+        frameId = 0;
+      });
+    };
+
+    page.addEventListener('pointermove', handlePointerMove, { passive: true });
+    page.addEventListener('pointerleave', resetParallax);
+    return () => {
+      page.removeEventListener('pointermove', handlePointerMove);
+      page.removeEventListener('pointerleave', resetParallax);
+      resetParallax();
+    };
+  }, []);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
     const nextErrors = {};
 
-    if (!email.trim()) nextErrors.email = 'Please enter your username or registered email.';
+    if (!email.trim()) nextErrors.email = 'Please enter your registered email.';
 
     if (!password) {
       nextErrors.password = 'Please enter your password.';
@@ -47,7 +94,7 @@ export default function DesignerLogin() {
         }
       }
       if (res.success && activeRole === 'designer') {
-        addToast('Welcome back to your Designer Studio!', 'success');
+        addToast('Welcome back to your Personal Stylist Studio!', 'success');
         navigate('/designer');
       } else if (res.success) {
         try {
@@ -69,55 +116,86 @@ export default function DesignerLogin() {
     }
   };
 
+  const handleGoogleLogin = async () => {
+    try {
+      const res = await loginWithGoogle('designer');
+      if (res.success && !res.redirecting) {
+        addToast('Welcome back to your Personal Stylist Studio! Signed in with Google.', 'success');
+        navigate('/designer');
+      } else if (!res.success) {
+        setSubmitError(res.error || 'Google sign-in is not configured yet.');
+      }
+    } catch (error) {
+      addToast('Google sign-in could not be completed.', 'error');
+    }
+  };
+
   return (
     <AuthShell
-      image="/images/slide-fashion-design.jpg"
-      eyebrow="Designer Partner Studio"
-      tagline="Designer Studio Portal"
+      pageRef={pageRef}
+      className="zorevi-designer-login"
+      image="/images/Stylish%20login.png"
+      imageAlt="Fashion styling in the Zorevi Personal Stylist Studio"
+      eyebrow=""
+      tagline="Your Creative Studio"
       title={
         <>
-          Grow Your
+          Your Style.
           <br />
-          <span>Design Studio.</span>
+          Your Story.
+          <br />
+          <span>Your Creative Studio.</span>
         </>
       }
-      description="Manage your fashion bookings, collaborate with clients in malls, showcase your portfolio, and track your styling revenue."
+      description="Design • Showcase • Inspire"
+      heroDecorations={
+        <>
+          <span className="zorevi-studio-float zorevi-studio-float--hanger"><Shirt size={29} /></span>
+          <span className="zorevi-studio-float zorevi-studio-float--dress"><Shirt size={27} /></span>
+          <span className="zorevi-studio-float zorevi-studio-float--diamond"><Diamond size={24} /></span>
+          <span className="zorevi-studio-float zorevi-studio-float--bag"><ShoppingBag size={25} /></span>
+          <span className="zorevi-studio-float zorevi-studio-float--sparkle"><Sparkles size={20} /></span>
+        </>
+      }
+      features={[
+        { icon: CalendarDays, label: 'Upcoming Styling Sessions' },
+        { icon: UsersRound, label: 'Client Connections' },
+        { icon: Diamond, label: 'Creative Portfolio' },
+      ]}
       motto={
         <>
-          Trusted by 1,200+ Verified Stylists &amp; <span>Fashion Designers across India</span>
+          Unleash Your Creativity with Zorevi <span>♡</span>
         </>
       }
     >
       <header className="zorevi-auth-form-header">
         <div className="zorevi-auth-badge">
-          <Sparkles size={13} /> DESIGNER PARTNER PORTAL
+          <Sparkles size={13} /> PERSONAL STYLIST STUDIO
         </div>
-        <h2 className="zorevi-auth-form-title">Designer Sign In</h2>
-        <p className="zorevi-auth-form-sub">Sign in to access your studio dashboard and booking requests.</p>
+        <h2 className="zorevi-auth-form-title">Welcome Back! ✨</h2>
+        <p className="zorevi-auth-form-sub">Your styling journey continues here.</p>
       </header>
 
       <form onSubmit={handleSubmit} noValidate>
-        {/* Email or Gmail */}
         <AuthField
           id="designer-email"
-          label="Username or registered email"
+          label="Email Address"
           icon={Mail}
-          type="text"
-          autoComplete="username"
-          inputMode="text"
-          placeholder="Username or email"
+          type="email"
+          autoComplete="email"
+          inputMode="email"
+          placeholder="Enter your registered email"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           error={errors.email}
           required
         />
 
-        {/* Password */}
         <AuthPasswordField
           id="designer-password"
           label="Password"
           autoComplete="current-password"
-          placeholder="Enter password"
+          placeholder="Enter your password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           showPassword={showPassword}
@@ -142,25 +220,29 @@ export default function DesignerLogin() {
 
         {submitError && <p className="zorevi-auth-error" role="alert">{submitError}</p>}
 
-        <AuthSubmit loading={isLoading}>Sign In to Studio</AuthSubmit>
+        <AuthSubmit loading={isLoading}>Sign In to Your Studio →</AuthSubmit>
       </form>
+
+      <AuthDivider />
+
+      <GoogleDemoButton action="sign in" onClick={handleGoogleLogin} />
+
       <p className="zorevi-auth-footer-prompt">
-        Not yet a verified designer?{' '}
+        New to Zorevi?{' '}
         <Link to="/designer/apply" className="zorevi-auth-link">
-          Apply now to become a partner <ArrowRight size={13} style={{ display: 'inline', verticalAlign: 'middle' }} />
+          Become a Partner →
         </Link>
       </p>
 
       <div className="zorevi-auth-status-cta">
         <Link to="/designer/application-status" className="zorevi-auth-status-link">
-          Check Application Status
+          Track Application Status
         </Link>
       </div>
 
       <div className="zorevi-auth-designer-cta">
-        Looking for customer account?{' '}
-        <Link to="/customer/login" className="zorevi-auth-link">
-          Customer sign in →
+        <Link to="/customer/login" className="zorevi-auth-customer-link">
+          Customer Login →
         </Link>
       </div>
 

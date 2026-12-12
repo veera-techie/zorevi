@@ -24,27 +24,6 @@ public class DesignerCatalogService {
  private final DesignerServiceRepository services; private final DesignerPortfolioItemRepository portfolio; private final DesignerProfileRepository profiles; private final DesignerPortfolioFileStorage files;
  public DesignerCatalogService(DesignerServiceRepository services,DesignerPortfolioItemRepository portfolio,DesignerProfileRepository profiles,DesignerPortfolioFileStorage files){this.services=services;this.portfolio=portfolio;this.profiles=profiles;this.files=files;}
  @Transactional(transactionManager="transactionManager",readOnly=true) public List<ServiceResponse> services(UserEntity user){requireDesigner(user);return services.findAllByDesignerIdOrderByCreatedAtDesc(user.getId()).stream().map(this::serviceResponse).toList();}
- @Transactional(transactionManager="transactionManager",readOnly=true)
- public List<AdminDesignerServiceResponse> adminServices(UserEntity user){
-     if(user==null||!user.getRoles().contains(UserRole.ADMIN)){
-         throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Admin access is required.");
-     }
-     return services.findAll(org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC,"createdAt"))
-             .stream()
-             .map(service -> new AdminDesignerServiceResponse(
-                     service.getId(),
-                     service.getDesignerId(),
-                     profiles.findById(service.getDesignerId()).map(com.zorevi.designer.entity.DesignerProfileEntity::getDisplayName).orElse("Unknown designer"),
-                     service.getName(),
-                     service.getCategoryName(),
-                     service.getDescription(),
-                     service.getPrice(),
-                     service.getDurationMinutes(),
-                     service.isActive(),
-                     service.getCreatedAt(),
-                     service.getUpdatedAt()))
-             .toList();
- }
  @Transactional(transactionManager="transactionManager") public ServiceResponse createService(UserEntity user,ServiceRequest request){requireProfile(user);return serviceResponse(services.save(new DesignerServiceEntity(user.getId(),request.name().trim(),clean(request.categoryId()),request.categoryName().trim(),clean(request.description()),request.price(),request.durationMinutes(),request.active())));}
  @Transactional(transactionManager="transactionManager") public ServiceResponse updateService(UserEntity user,UUID id,ServiceRequest request){requireProfile(user);DesignerServiceEntity entity=services.findByIdAndDesignerId(id,user.getId()).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Service not found."));entity.update(request.name().trim(),clean(request.categoryId()),request.categoryName().trim(),clean(request.description()),request.price(),request.durationMinutes(),request.active());return serviceResponse(entity);}
  @Transactional(transactionManager="transactionManager") public void deleteService(UserEntity user,UUID id){requireProfile(user);DesignerServiceEntity entity=services.findByIdAndDesignerId(id,user.getId()).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Service not found."));services.delete(entity);}

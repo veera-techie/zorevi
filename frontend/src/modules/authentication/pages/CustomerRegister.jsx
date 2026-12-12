@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Mail, User } from 'lucide-react';
+import { CalendarDays, Heart, Mail, Sparkles, User, UserPlus, Users } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { useApp } from '../../../context/AppContext';
-import { getSafeReturnTo } from '../../../utils/authNavigation';
+import { getSafeReturnTo, withReturnTo } from '../../../utils/authNavigation';
 import {
   AuthField,
   AuthPasswordField,
@@ -12,8 +12,36 @@ import {
   GoogleDemoButton,
   AuthShell,
 } from '../AuthShell';
+import './CustomerAuth.css';
 
 const emailIsValid = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+
+const customerRegisterSlides = [
+  {
+    src: '/assets/images/customer-login-family-lavender.jpg',
+    alt: 'Stylish family enjoying a personalized Zorevi shopping experience',
+  },
+];
+
+function HangerIcon({ size = 24 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 7a2.2 2.2 0 1 0-2.2-2.2" />
+      <path d="M12 7v2.1" />
+      <path d="M12 9.1 3.4 15.1A1.6 1.6 0 0 0 4.3 18h15.4a1.6 1.6 0 0 0 .9-2.9L12 9.1Z" />
+    </svg>
+  );
+}
 
 export default function CustomerRegister() {
   const [fullName, setFullName] = useState('');
@@ -30,6 +58,42 @@ export default function CustomerRegister() {
   const location = useLocation();
   const navigate = useNavigate();
   const returnTo = getSafeReturnTo(location.search);
+  const pageRef = useRef(null);
+
+  useEffect(() => {
+    const page = pageRef.current;
+    if (!page || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    let frameId = 0;
+    const reset = () => {
+      if (frameId) cancelAnimationFrame(frameId);
+      frameId = 0;
+      page.style.setProperty('--customer-hero-x', '0px');
+      page.style.setProperty('--customer-hero-y', '0px');
+      page.style.setProperty('--customer-decor-x', '0px');
+      page.style.setProperty('--customer-decor-y', '0px');
+    };
+    const move = (event) => {
+      if (event.pointerType === 'touch' || window.innerWidth < 1024) return reset();
+      const bounds = page.getBoundingClientRect();
+      const x = ((event.clientX - bounds.left) / bounds.width - 0.5) * 2;
+      const y = ((event.clientY - bounds.top) / bounds.height - 0.5) * 2;
+      if (frameId) return;
+      frameId = requestAnimationFrame(() => {
+        page.style.setProperty('--customer-hero-x', `${x * 5}px`);
+        page.style.setProperty('--customer-hero-y', `${y * 4}px`);
+        page.style.setProperty('--customer-decor-x', `${x * -4}px`);
+        page.style.setProperty('--customer-decor-y', `${y * -3}px`);
+        frameId = 0;
+      });
+    };
+    page.addEventListener('pointermove', move, { passive: true });
+    page.addEventListener('pointerleave', reset);
+    return () => {
+      page.removeEventListener('pointermove', move);
+      page.removeEventListener('pointerleave', reset);
+      reset();
+    };
+  }, []);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -101,9 +165,43 @@ export default function CustomerRegister() {
   };
 
   return (
-    <AuthShell image="/images/family-shopping-fashion.jpg">
+    <AuthShell
+      pageRef={pageRef}
+      className="zorevi-customer-auth zorevi-customer-register zorevi-customer-flow"
+      images={customerRegisterSlides}
+      imageAlt="A stylish family enjoying a personalized Zorevi shopping experience"
+      imagePosition="afterCopy"
+      eyebrow=""
+      tagline="Style starts here"
+      title={
+        <>
+          Create Your{' '}
+          <br />
+          Style.{' '}
+          <span className="zorevi-login-headline-accent">Own Your Story.</span>
+        </>
+      }
+      description="Join Zorevi to discover stylists, plan occasions, and build a wardrobe that feels uniquely yours."
+      visualDecorations={
+        <>
+          <span className="zorevi-customer-float zorevi-customer-float--hanger">
+            <HangerIcon size={24} />
+          </span>
+          <span className="zorevi-customer-float zorevi-customer-float--heart">
+            <Heart size={22} />
+          </span>
+        </>
+      }
+      features={[
+        { icon: Sparkles, label: 'Find Your Stylist' },
+        { icon: CalendarDays, label: 'Plan Occasions' },
+        { icon: Heart, label: 'Save Favourites' },
+      ]}
+      motto={null}
+    >
       <header className="zorevi-auth-form-header">
-        <h2 className="zorevi-auth-form-title">Create Your Zorevi Account</h2>
+        <div className="zorevi-auth-badge"><Users size={13} aria-hidden="true" /> CUSTOMER STUDIO</div>
+        <h2 className="zorevi-auth-form-title">Create Your Account</h2>
         <p className="zorevi-auth-form-sub">It takes less than a minute to get started.</p>
       </header>
 
@@ -158,6 +256,7 @@ export default function CustomerRegister() {
           onChange={(event) => setPassword(event.target.value)}
           showPassword={showPassword}
           onTogglePassword={() => setShowPassword((visible) => !visible)}
+          useEyeIcon={true}
           error={errors.password}
           required
         />
@@ -172,12 +271,13 @@ export default function CustomerRegister() {
           onChange={(event) => setConfirmPassword(event.target.value)}
           showPassword={showPassword}
           onTogglePassword={() => setShowPassword((visible) => !visible)}
+          useEyeIcon={true}
           error={errors.confirmPassword}
           required
         />
 
         {/* Terms agreement */}
-        <div className="zorevi-auth-field" style={{ marginTop: '16px' }}>
+        <div className="zorevi-auth-field zorevi-register-terms">
           <label className="zorevi-auth-checkbox-label">
             <input
               type="checkbox"
@@ -194,7 +294,10 @@ export default function CustomerRegister() {
 
         {errors.form && <p className="zorevi-auth-error" role="alert">{errors.form}</p>}
 
-        <AuthSubmit loading={loading}>Create Account</AuthSubmit>
+        <AuthSubmit loading={loading}>
+          <UserPlus size={17} aria-hidden="true" />
+          <span>Create Account</span>
+        </AuthSubmit>
       </form>
 
       <AuthDivider />
@@ -203,8 +306,21 @@ export default function CustomerRegister() {
       <GoogleDemoButton action="sign up" onClick={handleGoogleSignup} />
 
       <p className="zorevi-auth-footer-prompt">
-        Already have an account? <Link to="/customer/login" className="zorevi-auth-link">Sign in</Link>
+        Already have an account? <Link to={withReturnTo('/customer/login', returnTo)} className="zorevi-auth-link">Sign in</Link>
       </p>
+
+      <Link to="/designer/apply" className="zorevi-auth-designer-cta zorevi-auth-stylist-cta">
+        <Sparkles size={15} aria-hidden="true" />
+        <span>Personal Stylist? Join Zorevi →</span>
+      </Link>
+
+      <nav className="zorevi-auth-legal" aria-label="Legal and support">
+        <Link to="/terms">Terms &amp; Conditions</Link>
+        <span aria-hidden="true">|</span>
+        <Link to="/privacy">Privacy Policy</Link>
+        <span aria-hidden="true">|</span>
+        <Link to="/help">Help &amp; Support</Link>
+      </nav>
     </AuthShell>
   );
 }

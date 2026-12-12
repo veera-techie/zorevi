@@ -2,16 +2,23 @@ import { useEffect, useRef, useState } from 'react';
 import { UploadCloud, Plus, Trash2, Image as ImageIcon, Sparkles } from 'lucide-react';
 import ImageWithFallback from '../../../components/common/ImageWithFallback';
 import Modal from '../../../components/common/Modal';
+import ImageCropEditor, { isSupportedCropImageFile } from '../../../components/common/ImageCropEditor';
 import { useApp } from '../../../context/AppContext';
 import apiClient from '../../../services/apiClient';
 
 const mapPortfolioItem = (item) => ({ ...item, category: item.categoryName, image: item.fileUrl });
+const PORTFOLIO_CROP_RATIOS = [
+  { label: '1:1', value: 1 },
+  { label: '4:5', value: 4 / 5 },
+  { label: '16:9', value: 16 / 9 },
+];
 
 export default function DesignerPortfolio() {
   const fileInputRef = useRef(null);
   const [portfolio, setPortfolio] = useState([]);
   const [categories, setCategories] = useState([]);
   const [selectedFile, setSelectedFile] = useState(null);
+  const [cropFile, setCropFile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
@@ -52,6 +59,13 @@ export default function DesignerPortfolio() {
       addToast('Project uploaded to your portfolio.', 'success');
     } catch (error) { addToast(error.message || 'Could not upload this project.', 'error'); }
     finally { setSaving(false); }
+  };
+
+  const handlePortfolioCropDone = (blob) => {
+    if (!cropFile) return;
+    const baseName = cropFile.name.replace(/\.[^.]+$/, '');
+    setSelectedFile(new File([blob], `${baseName}-cropped.jpg`, { type: 'image/jpeg' }));
+    setCropFile(null);
   };
 
   const handleDelete = async (id) => {
@@ -155,11 +169,14 @@ export default function DesignerPortfolio() {
               <UploadCloud size={32} color="#7C3AED" style={{ margin: '0 auto 8px' }} />
               <strong style={{ fontSize: '0.85rem', color: '#1E1B4B', display: 'block' }}>{selectedFile?.name || 'Choose a project image'}</strong>
               <small style={{ color: '#6B7280', fontSize: '0.72rem', display: 'block', margin: '5px 0 12px' }}>JPG, PNG, or WEBP up to 10 MB</small>
-              <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => {
+              <input ref={fileInputRef} type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onChange={(event) => {
                 const file = event.target.files?.[0];
                 if (!file) return;
+                if (!isSupportedCropImageFile(file)) { addToast('Choose a JPG, PNG, or WEBP image.', 'error'); event.target.value = ''; return; }
                 if (file.size > 10 * 1024 * 1024) { addToast('Choose an image 10 MB or smaller.', 'error'); event.target.value = ''; return; }
-                setSelectedFile(file);
+                setSelectedFile(null);
+                setCropFile(file);
+                event.target.value = '';
               }} />
             </div>
 
@@ -174,6 +191,14 @@ export default function DesignerPortfolio() {
           </form>
         </Modal>
       )}
+      <ImageCropEditor
+        isOpen={Boolean(cropFile)}
+        file={cropFile}
+        aspectRatios={PORTFOLIO_CROP_RATIOS}
+        title="Crop portfolio image"
+        onCancel={() => setCropFile(null)}
+        onDone={handlePortfolioCropDone}
+      />
     </div>
   );
 }

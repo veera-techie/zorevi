@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowRight, BadgeCheck, Banknote, Briefcase, CalendarDays, CheckCircle2,
-  Clock3, Eye, Heart, LockKeyhole, MapPin, Pencil, ShieldCheck, Star,
-  TrendingUp, Users,
+  ArrowRight, BadgeCheck, Banknote, CalendarDays, Camera,
+  CheckCircle2, Clock3, Eye, Heart, LockKeyhole, MapPin, MessageCircle,
+  PackagePlus, Pencil, ShieldCheck, Sparkles, Star, TrendingUp, Users,
 } from 'lucide-react';
 import { mockDesigners, mockMalls } from '../../../services/mockData';
 import { useAuth } from '../../../context/AuthContext';
@@ -26,6 +26,20 @@ const loadStoredJson = (key, fallback) => {
   try { return JSON.parse(localStorage.getItem(key) || 'null') || fallback; }
   catch { return fallback; }
 };
+
+function SpotlightCard({ className = '', children }) {
+  const trackPointer = (event) => {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    event.currentTarget.style.setProperty('--spotlight-x', `${event.clientX - bounds.left}px`);
+    event.currentTarget.style.setProperty('--spotlight-y', `${event.clientY - bounds.top}px`);
+  };
+
+  return (
+    <article className={`studio-spotlight ${className}`} onPointerMove={trackPointer}>
+      {children}
+    </article>
+  );
+}
 
 export default function DesignerDashboard() {
   const { bookings: appBookings, addToast, acceptBookingRequest } = useApp();
@@ -125,82 +139,132 @@ export default function DesignerDashboard() {
   const completedBookings = sharedBookings.filter((b) => normalizeBookingStatusKey(b.status) === 'completed');
   const verifiedEarnings = sharedBookings.reduce((sum, booking) => sum + Number(booking.paidAdvanceAmount || 0) + Number(booking.paidBalanceAmount || 0), 0);
   const averageRating = dashboardReviews.length ? (dashboardReviews.reduce((sum, review) => sum + Number(review.rating || 0), 0) / dashboardReviews.length).toFixed(1) : '—';
-
-  const photos = [
-    { title: 'Bridal Elegance', image: '/images/portfolio-bridal-hd.jpg' },
-    { title: 'Modern Classics', image: '/images/portfolio-classics-hd.jpg' },
-    { title: 'Family Styling', image: '/images/portfolio-family-hd.jpg' },
-  ];
+  const profileCompletion = Math.min(100, Math.max(0, Number(designer.profileCompletion) || 0));
+  const topServices = Object.values(sharedBookings.reduce((totals, booking) => {
+    const name = booking.service || booking.occasion || 'Styling session';
+    totals[name] = totals[name] || { name, amount: 0, count: 0 };
+    totals[name].amount += Number(booking.designerFee || booking.amount || 0);
+    totals[name].count += 1;
+    return totals;
+  }, {})).sort((first, second) => second.amount - first.amount).slice(0, 3);
+  const earningsHistory = sharedBookings
+    .map((booking) => ({
+      date: booking.date || booking.createdAt || '',
+      paid: Number(booking.paidAdvanceAmount || 0) + Number(booking.paidBalanceAmount || 0),
+    }))
+    .filter((booking) => booking.paid > 0)
+    .sort((first, second) => new Date(first.date) - new Date(second.date));
+  let runningEarnings = 0;
+  const trendValues = [0, ...earningsHistory.map((booking) => {
+    runningEarnings += booking.paid;
+    return runningEarnings;
+  })];
+  const trendMaximum = Math.max(...trendValues, 1);
+  const trendPoints = trendValues.map((value, index) => {
+    const x = trendValues.length === 1 ? 0 : (index / (trendValues.length - 1)) * 100;
+    const y = 42 - (value / trendMaximum) * 36;
+    return `${x},${y}`;
+  }).join(' ');
 
   const metrics = [
-    { label: 'Pending Requests', value: String(pendingRequests.length).padStart(2, '0'), note: `${awaitingAdvance.length} awaiting advance`, icon: CalendarDays },
-    { label: 'Upcoming Bookings', value: String(upcomingBookings.length).padStart(2, '0'), note: 'Confirmed sessions', icon: Clock3 },
-    { label: 'Completed Bookings', value: String(completedBookings.length), icon: CheckCircle2 },
-    { label: 'Verified Earnings', value: money(verifiedEarnings), icon: Banknote },
-    { label: 'Average Rating', value: `${averageRating}/5`, rating: true, icon: Star },
-    { label: 'Profile Views', value: '—', note: 'Not tracked yet', icon: Eye },
+    { label: 'Pending', value: String(pendingRequests.length).padStart(2, '0'), note: `${awaitingAdvance.length} awaiting advance`, icon: CalendarDays },
+    { label: 'Upcoming', value: String(upcomingBookings.length).padStart(2, '0'), note: 'Confirmed sessions', icon: Clock3 },
+    { label: 'Completed', value: String(completedBookings.length).padStart(2, '0'), note: 'Finished sessions', icon: CheckCircle2 },
+    { label: 'Earnings', value: money(verifiedEarnings), note: 'Verified payments', icon: Banknote },
+    { label: 'Rating', value: `${averageRating}/5`, rating: true, icon: Star },
+    { label: 'Views', value: Number.isFinite(Number(savedProfile.profileViews)) ? Number(savedProfile.profileViews).toLocaleString('en-IN') : '—', note: savedProfile.profileViews ? 'Profile views' : 'Not tracked yet', icon: Eye },
   ];
 
   return (
     <div className="zorevi-designer-dash">
+      <div className="studio-atmosphere" aria-hidden="true">
+        <span className="studio-bubble studio-bubble--one" />
+        <span className="studio-bubble studio-bubble--two" />
+        <span className="studio-bubble studio-bubble--three" />
+        <span className="studio-sparkle studio-sparkle--one">✦</span>
+        <span className="studio-sparkle studio-sparkle--two">✧</span>
+        <span className="studio-sparkle studio-sparkle--three">✦</span>
+        <span className="studio-sparkle studio-sparkle--four">✧</span>
+      </div>
       <section className="studio-hero" aria-label="Welcome banner">
         <div className="studio-hero__copy">
-          <span className="studio-eyebrow">YOUR CREATIVE STUDIO</span>
-          <h1>Welcome back, {designer.name.split(' ')[0]}</h1>
-          <p>Your fashion studio, clients, and bookings at a glance.</p>
-          <Link to="/designer/services" className="studio-hero__button">Manage your services <ArrowRight size={15} /></Link>
+          <span className="studio-eyebrow">YOUR CREATIVE MAGIC <Sparkles size={13} /></span>
+          <h1>Welcome back, {designer.name.split(' ')[0]}!</h1>
+          <p>Design dreams <i>•</i> Style clients <i>•</i> Grow earnings</p>
+          <div className="studio-hero__actions">
+            <Link to="/designer/services" className="studio-hero__button">Manage Services <ArrowRight size={15} /></Link>
+            <Link to="/designer/messages" className="studio-hero__button studio-hero__button--glass"><MessageCircle size={15} /> View Messages</Link>
+          </div>
         </div>
-        <img src="/images/hero-banner-group-generated.png" alt="Models in festive Indian fashion" />
+        <img src="/images/designer.webp" alt="Stylists at work in a fashion studio" />
       </section>
 
       <section className="studio-metrics" aria-label="Performance metrics">
-        {metrics.map(({ label, value, change, note, rating, icon: Icon }) => (
-          <article className="studio-metric" key={label}>
+        {metrics.map(({ label, value, note, rating, icon: Icon }) => (
+          <SpotlightCard className="studio-metric" key={label}>
             <div className="studio-metric__top"><span className="studio-icon"><Icon size={17} /></span>
-              {change && <span className="studio-growth"><TrendingUp size={12} />{change}</span>}
+              <span className="studio-metric__spark" aria-hidden="true"><TrendingUp size={13} /></span>
             </div>
             <span className="studio-metric__label">{label}</span>
             <strong className="studio-metric__value">{value}</strong>
-            {rating ? <span className="studio-stars" aria-label="5 star rating">{Array.from({ length: 5 }, (_, i) => <Star key={i} size={11} fill="currentColor" />)}</span> : note && <span className="studio-metric__note">{note}</span>}
-          </article>
+            {rating ? <span className="studio-stars" aria-label={`${averageRating} out of 5 stars`}>{Array.from({ length: 5 }, (_, i) => <Star key={i} size={11} fill="currentColor" />)}</span> : note && <span className="studio-metric__note">{note}</span>}
+          </SpotlightCard>
         ))}
       </section>
 
-      <section className="studio-overview" aria-label="Designer studio overview">
-        <article className="studio-card studio-profile">
+      <section className="studio-workspace" aria-label="Stylist workspace">
+        <SpotlightCard className="studio-card studio-profile studio-workspace__profile">
+          <div className="studio-section-title"><div><span className="studio-kicker">YOUR STUDIO</span><h2>Profile & quick actions <Sparkles size={15} /></h2></div><Link to="/designer/profile" aria-label="Edit profile"><ArrowRight size={16} /></Link></div>
           <div className="studio-profile__identity">
             {profilePhoto
               ? <img src={profilePhoto} alt={designer.name} onError={(e) => { e.currentTarget.onerror = null; if (isDemoDesignerAccount(user?.email)) e.currentTarget.src = AAROHI_PROFILE_IMAGE; else e.currentTarget.remove(); }} />
-              : <div role="img" aria-label={`${designer.name} has not added a profile photo`} style={{ width: 76, height: 76, borderRadius: '50%', display: 'grid', placeItems: 'center', flexShrink: 0, background: '#F3F0FA', color: '#7043C5', fontSize: '1.4rem', fontWeight: 700 }}>{(designer.name || 'D').trim().charAt(0).toUpperCase()}</div>}
-            <div><h2>{designer.name} <BadgeCheck size={16} /></h2><p>{designer.title}</p><span><MapPin size={13} /> {designer.location} · {designer.serviceRadius}</span><span><Briefcase size={13} /> {designer.experience} experience</span><span><Star size={13} fill="currentColor" /> {averageRating}/5 <small>({dashboardReviews.length} reviews)</small></span></div>
+              : <div role="img" aria-label={`${designer.name} has not added a profile photo`} className="studio-profile__placeholder">{(designer.name || 'D').trim().charAt(0).toUpperCase()}</div>}
+            <div><h2>{designer.name} <BadgeCheck size={16} /></h2><p>{designer.title || 'Personal Stylist'}</p><span><MapPin size={13} /> {designer.location || 'Location not set'}</span><span><Star size={13} fill="currentColor" /> {averageRating}/5 <small>({dashboardReviews.length} reviews)</small></span></div>
           </div>
+          <div className="studio-profile__tags">
+            {designer.specializations.slice(0, 3).map((item) => <span key={item}>{item}</span>)}
+            {designer.isVerified && <span className="is-verified"><ShieldCheck size={12} /> Verified Pro</span>}
+          </div>
+          <div className="studio-profile__availability"><i className={designer.isOnline ? 'online' : ''} />{designer.isOnline ? 'Available for bookings' : 'Currently unavailable'}{selectedMalls.length > 0 && <small>{selectedMalls.length} studio location{selectedMalls.length === 1 ? '' : 's'}</small>}</div>
           {designer.bio && <p className="studio-profile__bio">{designer.bio}</p>}
-          {selectedMalls.length > 0 && <div className="studio-profile__mall-list"><small>Available at</small>{selectedMalls.slice(0, 2).map((mall) => <span key={mall.id}><img src={storeImages[mall.id] || SAMPLE_DESIGNER_STORES[mall.id]?.image || '/images/boutique-interior-minimal.jpg'} alt="" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = '/images/boutique-interior-minimal.jpg'; }} /><small>{storeNames[mall.id] || mall.name}</small></span>)}{selectedMalls.length > 2 && <b>+{selectedMalls.length - 2}</b>}</div>}
-          <div className="studio-progress-label"><strong>Profile completion</strong><b>{designer.profileCompletion}%</b></div>
-          <div className="studio-progress"><span style={{ width: `${designer.profileCompletion}%` }} /></div>
-          <div className="studio-tags">{designer.specializations.slice(0, 3).map((item) => <span key={item}>{item}</span>)}</div>
+          <div className="studio-progress-label"><strong>Profile completion</strong><b>{profileCompletion}%</b></div>
+          <div className="studio-progress"><span style={{ width: `${profileCompletion}%` }} /></div>
+          <div className="studio-quick-actions">
+            <Link to="/designer/messages"><MessageCircle size={14} /> Open client chats</Link>
+            <Link to="/designer/portfolio"><Camera size={14} /> Update portfolio</Link>
+          </div>
           <SocialProfileLinks className="studio-social-links" accounts={savedProfile.socialAccounts} owner={designer.name} />
-          <Link to="/designer/profile" className="studio-outline-button">Edit profile <ArrowRight size={14} /></Link>
-        </article>
+        </SpotlightCard>
 
-        <article className="studio-card studio-earnings">
-          <div className="studio-card__heading"><div><span className="studio-kicker">PAYMENTS</span><h2>Verified earnings</h2></div><span className="studio-period">All bookings</span></div>
-          <div className="studio-earnings__total">{money(verifiedEarnings)}</div>
-          <p className="studio-muted">Totals include payments verified and recorded against your bookings.</p>
-          <p className="studio-muted">Monthly history and payout trends are not available yet.</p>
-          <div className="studio-status"><span><i className={designer.isOnline ? 'online' : ''} />Studio status</span><button onClick={() => addToast('Studio availability can be updated in your availability settings.', 'info')}>{designer.isOnline ? 'Online · accepting bookings' : 'Offline'}</button></div>
-        </article>
+        <SpotlightCard className="studio-card studio-requests">
+          <div className="studio-section-title"><div><span className="studio-kicker">CLIENT CONNECTIONS</span><h2>Live client requests <Sparkles size={15} /></h2></div><Link to="/designer/booking-requests" aria-label="View all client requests"><ArrowRight size={16} /></Link></div>
+          {pendingRequests.length ? <div className="studio-request-list">
+            {pendingRequests.slice(0, 3).map((booking) => (
+              <Link to="/designer/booking-requests" className="studio-request" key={booking.id}>
+                <span className="studio-request__avatar">{(booking.customerName || 'C').trim().charAt(0).toUpperCase()}</span>
+                <span className="studio-request__details"><strong>{booking.customerName || 'New client'}</strong><small>{booking.occasion || booking.service || 'Styling request'}</small><small>{booking.date || 'Date to be confirmed'}{booking.time || booking.startTime ? ` · ${booking.time || booking.startTime}` : ''}</small></span>
+                <span className="studio-request__amount">{money(booking.designerFee || booking.amount)}<small>requested</small></span>
+                <ArrowRight size={15} />
+              </Link>
+            ))}
+          </div> : <div className="studio-empty-state"><CalendarDays size={21} /><p>No new client requests just yet.</p><span>New inquiries will appear here when they arrive.</span></div>}
+          <div className="studio-rating-strip"><Star size={15} fill="currentColor" /><strong>{averageRating}/5</strong><span>from {dashboardReviews.length} client reviews</span><Link to="/designer/reviews">View reviews</Link></div>
+        </SpotlightCard>
 
-        <div className="studio-side-stack">
-          <article className="studio-promo">
-            <div className="studio-promo__copy"><span>YOUR STARTING PRICE</span><h2>Style starts at <strong>{money(designer.startingPrice)}</strong></h2><p>Set your packages and session rates in your services.</p><Link to="/designer/services">Manage package rates <ArrowRight size={14} /></Link></div>
-            <img src="/images/promo-model.png" alt="Fashion model wearing a festive outfit" />
-          </article>
-          <article className="studio-card studio-portfolio">
-            <div className="studio-card__heading"><div><span className="studio-kicker">YOUR LATEST WORK</span><h2>Portfolio highlights</h2></div><Link to="/designer/portfolio" aria-label="View portfolio"><ArrowRight size={16} /></Link></div>
-            <div className="studio-portfolio__items">{photos.map((photo) => <Link to="/designer/portfolio" key={photo.title}><img src={photo.image} alt={photo.title} /><span>{photo.title}</span></Link>)}</div>
-          </article>
-        </div>
+        <SpotlightCard className="studio-card studio-boosters">
+          <div className="studio-section-title"><div><span className="studio-kicker">GROW YOUR STUDIO</span><h2>Earning boosters <Sparkles size={15} /></h2></div><Banknote size={19} /></div>
+          <div className="studio-boosters__balance"><span>Verified earnings</span><strong>{money(verifiedEarnings)}</strong><small>Payments confirmed against your bookings</small></div>
+          <div className="studio-boosters__progress"><div><strong>Studio profile</strong><span>{profileCompletion}% complete</span></div><div className="studio-progress"><span style={{ width: `${profileCompletion}%` }} /></div></div>
+          <div className="studio-top-services">
+            <div className="studio-subheading"><strong>Top services</strong><Link to="/designer/services">Manage <ArrowRight size={12} /></Link></div>
+            {topServices.length ? topServices.map((service) => <div className="studio-service-row" key={service.name}><span>{service.name}<small>{service.count} booking{service.count === 1 ? '' : 's'}</small></span><strong>{money(service.amount)}</strong></div>) : <p className="studio-muted">Service activity will appear here as bookings come in.</p>}
+          </div>
+          <div className="studio-earnings-trend">
+            <div><span>Earnings trend</span><strong>{money(verifiedEarnings)}</strong></div>
+            {earningsHistory.length ? <svg viewBox="0 0 100 46" preserveAspectRatio="none" role="img" aria-label="Cumulative verified earnings trend"><polyline points={trendPoints} /></svg> : <span className="studio-earnings-trend__empty">Your trend will appear as payments are recorded.</span>}
+          </div>
+          <Link to="/designer/services" className="studio-create-package"><PackagePlus size={14} /> Create a package <ArrowRight size={14} /></Link>
+        </SpotlightCard>
       </section>
 
       <section className="studio-card studio-malls" aria-label="Designer mall locations">

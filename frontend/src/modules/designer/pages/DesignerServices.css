@@ -1,0 +1,84 @@
+.designer-create-package-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+  padding: 9px 16px;
+  border: none;
+  border-radius: 8px;
+  background: #7543C6;
+  color: #FFFFFF;
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: 0 3px 10px rgba(117, 67, 198, 0.18);
+  cursor: pointer;
+  transition: background-color 0.2s ease-in-out, transform 0.2s ease-in-out;
+}
+
+.designer-create-package-button:hover:not(:disabled) {
+  background: #6535B2;
+  transform: translateY(-1px);
+}
+
+.designer-create-package-button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.designer-create-package-button:disabled {
+  cursor: not-allowed;
+}
+
+.designer-create-package-button__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #FFFFFF;
+}
+
+.designer-service-cancel-button,
+.designer-service-submit-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 40px;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 0.2s ease-in-out;
+}
+
+.designer-service-cancel-button {
+  padding: 10px 18px;
+  background: #F0EDF4;
+  color: #554C60;
+  font-weight: 500;
+}
+
+.designer-service-cancel-button:hover {
+  background: #E7E2ED;
+}
+
+.designer-service-submit-button {
+  gap: 8px;
+  padding: 10px 20px;
+  background: #7543C6;
+  color: #FFFFFF;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.designer-service-submit-button:hover:not(:disabled) {
+  background: #6535B2;
+}
+
+.designer-service-submit-button:disabled {
+  cursor: wait;
+}

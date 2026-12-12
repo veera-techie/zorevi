@@ -14,7 +14,6 @@ import java.util.List;
 public interface DesignerProfileRepository extends JpaRepository<DesignerProfileEntity, UUID> {
     Optional<DesignerProfileEntity> findByApplicationId(String applicationId);
     List<DesignerProfileEntity> findAllByActiveTrueOrderByDisplayNameAsc();
-    List<DesignerProfileEntity> findAllByActiveTrueAndCityIgnoreCaseOrderByDisplayNameAsc(String city);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select profile from DesignerProfileEntity profile where profile.userId = :userId")

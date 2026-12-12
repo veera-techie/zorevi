@@ -6,5 +6,4 @@ public final class DesignerCatalogDtos {
  public record ServiceRequest(@NotBlank @Size(max=180) String name,@Size(max=80) String categoryId,@NotBlank @Size(max=160) String categoryName,@Size(max=2000) String description,@NotNull @DecimalMin("0.00") BigDecimal price,@Min(1) int durationMinutes,boolean active){}
  public record ServiceResponse(UUID id,String name,String categoryId,String categoryName,String description,BigDecimal price,int durationMinutes,boolean active,Instant createdAt,Instant updatedAt){}
  public record PortfolioResponse(UUID id,String title,String categoryId,String categoryName,String description,String fileUrl,String originalFilename,String contentType,long fileSize,int displayOrder,Instant createdAt){}
- public record AdminDesignerServiceResponse(UUID id,UUID designerId,String designerName,String name,String categoryName,String description,BigDecimal price,int durationMinutes,boolean active,Instant createdAt,Instant updatedAt){}
 }

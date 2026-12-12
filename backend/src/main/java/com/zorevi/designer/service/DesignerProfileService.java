@@ -1,6 +1,7 @@
 package com.zorevi.designer.service;
 
 import java.math.BigDecimal;
+import java.io.IOException;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -14,12 +15,18 @@ import com.zorevi.designer.dto.DesignerProfileDtos.UpdateProfileRequest;
 import com.zorevi.designer.entity.DesignerApplicationEntity;
 import com.zorevi.designer.entity.DesignerProfileEntity;
 import com.zorevi.designer.repository.DesignerProfileRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import com.zorevi.user.entity.UserEntity;
 import com.zorevi.user.entity.UserRole;
 import org.springframework.http.HttpStatus;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.StringUtils;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
@@ -27,6 +34,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 @Service
 public class DesignerProfileService {
+    private static final Logger LOGGER = LoggerFactory.getLogger(DesignerProfileService.class);
     private static final BigDecimal DEFAULT_DEVELOPMENT_STARTING_PRICE = new BigDecimal("999.00");
     private static final TypeReference<List<String>> STRINGS_TYPE = new TypeReference<>() {};
     private static final TypeReference<Map<String, String>> SOCIALS_TYPE = new TypeReference<>() {};
@@ -35,12 +43,20 @@ public class DesignerProfileService {
     private final DesignerProfileRepository profiles;
     private final JsonMapper jsonMapper;
     private final DesignerAvailabilityService availability;
+    private final DesignerProfilePhotoStorage profilePhotos;
 
+    @Autowired
     public DesignerProfileService(DesignerProfileRepository profiles, JsonMapper jsonMapper,
-            DesignerAvailabilityService availability) {
+            DesignerAvailabilityService availability, DesignerProfilePhotoStorage profilePhotos) {
         this.profiles = profiles;
         this.jsonMapper = jsonMapper;
         this.availability = availability;
+        this.profilePhotos = profilePhotos;
+    }
+
+    DesignerProfileService(DesignerProfileRepository profiles, JsonMapper jsonMapper,
+            DesignerAvailabilityService availability) {
+        this(profiles, jsonMapper, availability, new DesignerProfilePhotoStorage("./data/designer-applications"));
     }
 
     @Transactional(transactionManager = "transactionManager", readOnly = true)
@@ -63,6 +79,36 @@ public class DesignerProfileService {
                 writeJson(request.specializations().stream().map(String::trim).distinct().toList()),
                 request.startingPrice(), clean(request.portfolioLink()), writeJson(socials), Instant.now());
         return toResponse(user, profiles.save(profile));
+    }
+
+    @Transactional(transactionManager = "transactionManager")
+    public ProfileResponse uploadProfilePhoto(UserEntity user, MultipartFile upload) throws IOException {
+        requireDesigner(user);
+        DesignerProfileEntity profile = profiles.findById(user.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Designer profile not found."));
+        String oldPath = profile.getProfileImagePath();
+        String newPath = profilePhotos.save(user.getId(), upload);
+        profile.updateProfileImagePath(newPath, Instant.now());
+        try {
+            profiles.saveAndFlush(profile);
+        } catch (RuntimeException exception) {
+            deleteManagedPhoto(user.getId(), newPath);
+            throw exception;
+        }
+        replacePhotoAfterCommit(user.getId(), oldPath, newPath);
+        return toResponse(user, profile);
+    }
+
+    @Transactional(transactionManager = "transactionManager")
+    public ProfileResponse deleteProfilePhoto(UserEntity user) {
+        requireDesigner(user);
+        DesignerProfileEntity profile = profiles.findById(user.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Designer profile not found."));
+        String oldPath = profile.getProfileImagePath();
+        profile.updateProfileImagePath(null, Instant.now());
+        profiles.saveAndFlush(profile);
+        deletePhotoAfterCommit(user.getId(), oldPath);
+        return toResponse(user, profile);
     }
 
     /** Called from application approval inside the same database transaction. */
@@ -137,8 +183,50 @@ public class DesignerProfileService {
                 profile.getTitle(), user.getEmail(), profile.getPhone(), profile.getAddress(), profile.getCity(),
                 profile.getServiceRadius(), profile.getExperience(), profile.getBio(), readJson(profile.getSkillsJson(), STRINGS_TYPE),
                 readJson(profile.getSpecializationsJson(), STRINGS_TYPE), profile.getStartingPrice(), profile.getPortfolioLink(),
-                readJson(profile.getSocialAccountsJson(), SOCIALS_TYPE), profile.getProfileImagePath(), profile.isActive(),
+                readJson(profile.getSocialAccountsJson(), SOCIALS_TYPE),
+                DesignerProfilePhotoStorage.publicUrl(profile.getUserId(), profile.getProfileImagePath()), profile.isActive(),
                 profile.getCreatedAt(), profile.getUpdatedAt());
+    }
+
+    private void deleteManagedPhoto(UUID owner, String storageKey) {
+        if (!profilePhotos.isManagedKey(storageKey, owner)) return;
+        try {
+            profilePhotos.delete(storageKey, owner);
+        } catch (IOException exception) {
+            LOGGER.error("Could not clean up replaced profile photo for designer {}.", owner, exception);
+        }
+    }
+
+    private void deletePhotoAfterCommit(UUID owner, String storageKey) {
+        if (!profilePhotos.isManagedKey(storageKey, owner)) return;
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            deleteManagedPhoto(owner, storageKey);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                deleteManagedPhoto(owner, storageKey);
+            }
+        });
+    }
+
+    private void replacePhotoAfterCommit(UUID owner, String oldPath, String newPath) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            deleteManagedPhoto(owner, oldPath);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                deleteManagedPhoto(owner, oldPath);
+            }
+
+            @Override
+            public void afterCompletion(int status) {
+                if (status != STATUS_COMMITTED) deleteManagedPhoto(owner, newPath);
+            }
+        });
     }
 
     private String writeJson(Object value) {

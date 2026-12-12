@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
-  ArrowDown, ArrowRight, BadgeCheck, BarChart3, Building2, CheckCircle2,
-  ChevronDown, ClipboardCheck, FileText, Globe, Megaphone, Search,
-  ShieldCheck, ShoppingBag, Sparkles, Store, Tag, Ticket, Upload, Users,
+  ArrowDown, ArrowLeft, ArrowRight, BadgeCheck, BarChart3, Building2,
+  CheckCircle2, ChevronDown, ClipboardCheck, Globe, MapPin, Megaphone,
+  Search, ShieldCheck, Sparkles, Store, Tag, Ticket, Upload, Users, X,
 } from 'lucide-react';
 import apiClient from '../../../services/apiClient';
 import { useApp } from '../../../context/AppContext';
@@ -15,6 +16,9 @@ const WHO_CAN_PARTNER = [
     id: 'SHOPPING_MALL',
     icon: Building2,
     title: 'Shopping Malls',
+    subtitle: 'Destination-wide footfall & stylist lounges',
+    image: '/assets/images/mall-dest-1.jpg',
+    imageAlt: 'Modern multi-level Indian shopping mall interior illuminated in soft natural light',
     bullets: [
       'Promote mall destinations to high-intent shoppers',
       'Highlight participating fashion & lifestyle stores',
@@ -26,6 +30,9 @@ const WHO_CAN_PARTNER = [
     id: 'FASHION_BRAND',
     icon: Sparkles,
     title: 'Fashion Brands',
+    subtitle: 'Curated collections & campaign privileges',
+    image: '/assets/images/promo-offer-1.jpg',
+    imageAlt: 'Fashion customer and personal stylist reviewing curated occasion wear at a brand boutique',
     bullets: [
       'Promote new seasonal & occasion collections',
       'Advertise store-specific offers and privileges',
@@ -37,6 +44,9 @@ const WHO_CAN_PARTNER = [
     id: 'RETAIL_STORE',
     icon: Store,
     title: 'Retail Stores',
+    subtitle: 'Local visibility & 1-on-1 wardrobe trials',
+    image: '/assets/images/customer-dashboard-mall-interior.jpg',
+    imageAlt: 'Contemporary fashion retail boutique interior with curated racks and warm lighting',
     bullets: [
       'Increase neighborhood and mall store visibility',
       'Attract new style-conscious shoppers',
@@ -47,11 +57,51 @@ const WHO_CAN_PARTNER = [
 ];
 
 const PARTNERSHIP_STEPS = [
-  { num: '01', title: 'Submit Partnership Request', text: 'Share your mall, brand, or retail store profile, city, and styling goals.' },
-  { num: '02', title: 'Zorevi Reviews Your Application', text: 'Our partner team verifies business details and store locations.' },
-  { num: '03', title: 'Complete Verification & Onboarding', text: 'Confirm meeting points, timings, and partner program setup.' },
-  { num: '04', title: 'Add Stores, Offers & Stylist Availability', text: 'Configure active coupons, store directories, and stylist hours.' },
-  { num: '05', title: 'Go Live on Zorevi', text: 'Appear across Zorevi discovery, destinations, and offer carousels.' },
+  {
+    num: '01',
+    title: 'Submit Partnership Request',
+    text: 'Share your mall, brand, or retail store profile, city, and styling goals.',
+    detail: 'Tell us your retail format, contact details, and how you plan to welcome Zorevi shoppers and stylists in just three quick form steps.',
+    highlight: 'Receives instant Reference ID (PRT-...) upon submission',
+    image: '/assets/images/mall-dest-2.jpg',
+    alt: 'Retail promenade and fashion storefront welcoming shoppers',
+  },
+  {
+    num: '02',
+    title: 'Zorevi Reviews Your Application',
+    text: 'Our partner team verifies business details and store locations.',
+    detail: 'Track live review progress anytime in our Status Tracker as our partnership team validates store details and city coverage.',
+    highlight: 'Transparent review notes & live status updates',
+    image: '/assets/images/how-step-2.jpg',
+    alt: 'Editorial fashion moodboard and curated swatches prepared for verification',
+  },
+  {
+    num: '03',
+    title: 'Complete Verification & Onboarding',
+    text: 'Confirm meeting points, timings, and partner program setup.',
+    detail: 'Align on designated stylist meeting lounges, store check-in touchpoints, and brand visual assets for your city.',
+    highlight: 'Smooth store directory & meeting hub alignment',
+    image: '/assets/images/how-step-3.jpg',
+    alt: 'Personal stylist meeting a shopper at a curated fashion boutique',
+  },
+  {
+    num: '04',
+    title: 'Add Stores, Offers & Stylist Availability',
+    text: 'Configure active coupons, store directories, and stylist hours.',
+    detail: 'Showcase exact stylist floor timings (e.g., 11:00 AM – 6:00 PM), redeemable session offers, and seasonal lookbooks.',
+    highlight: 'Structured offers, validity dates & coupon codes',
+    image: '/assets/images/promo-offer-2.jpg',
+    alt: 'Stylish retail store presentation showcasing seasonal collection offers',
+  },
+  {
+    num: '05',
+    title: 'Go Live on Zorevi',
+    text: 'Appear across Zorevi discovery, destinations, and offer carousels.',
+    detail: 'Get discovered by shoppers searching for verified stylists, wedding & festive shopping hubs, and active brand privileges.',
+    highlight: 'Featured across Fashion Hubs, Offers & Landing discovery',
+    image: '/assets/images/mall-dest-3.jpg',
+    alt: 'Bustling luxury shopping destination featuring fashion outlets and concierge service',
+  },
 ];
 
 const BENEFITS = [
@@ -65,13 +115,74 @@ const BENEFITS = [
   { icon: BarChart3, title: 'Actionable Insights', desc: 'Track campaign visibility and partnership activity across supported programs.' },
 ];
 
+const CAMPAIGN_CATEGORIES = [
+  { id: 'ALL', label: 'All Formats' },
+  { id: 'STYLIST', label: 'Stylist Sessions' },
+  { id: 'DISCOUNTS', label: 'Store Discounts' },
+  { id: 'SEASONAL', label: 'Mall & Seasonal' },
+];
+
 const EXAMPLE_CAMPAIGNS = [
-  { badge: 'Illustrative Example', tag: 'Stylist Available Today', brand: 'Inorbit Flagship', offer: 'Personal Stylist On-Site · 11 AM – 5 PM', detail: 'Walk-in and pre-booked styling lounge for festive and corporate looks.' },
-  { badge: 'Illustrative Example', tag: 'Free Styling Consultation', brand: 'Weekend Wardrobe Edit', offer: 'Complimentary 45-Min Style Session', detail: 'Offered with minimum store purchase during weekend brand showcases.' },
-  { badge: 'Illustrative Example', tag: 'Discount with Stylist Booking', brand: 'Seasonal Collection', offer: 'Flat 10% OFF with Zorevi Booking', detail: 'Exclusive privilege unlocked when customers book a personal stylist.' },
-  { badge: 'Illustrative Example', tag: 'Festival Shopping Offer', brand: 'Diwali & Wedding Edit', offer: '₹1,000 Privilege on Ethnic Wear', detail: 'Curated bridal, groom, and family shopping packages across partner stores.' },
-  { badge: 'Illustrative Example', tag: 'New Collection Promo', brand: 'Autumn / Winter Drop', offer: 'Early Access + Styling Preview', detail: 'Invite Zorevi shoppers to preview newly arrived seasonal lines.' },
-  { badge: 'Illustrative Example', tag: 'Exclusive Mall Coupon', brand: 'Central Atrium Pass', offer: 'Multi-Store Coupon Bundle', detail: 'Single redeemable code valid across participating fashion outlets.' },
+  {
+    badge: 'Illustrative Example',
+    category: 'STYLIST',
+    tag: 'Stylist Available Today',
+    brand: 'Inorbit Flagship',
+    offer: 'Personal Stylist On-Site · 11 AM – 5 PM',
+    detail: 'Walk-in and pre-booked styling lounge for festive and corporate looks.',
+    image: '/assets/images/mall-illustrative-01.jpg',
+    alt: 'Illustrative fashion boutique display showcasing on-site stylist hours',
+  },
+  {
+    badge: 'Illustrative Example',
+    category: 'STYLIST',
+    tag: 'Free Styling Consultation',
+    brand: 'Weekend Wardrobe Edit',
+    offer: 'Complimentary 45-Min Style Session',
+    detail: 'Offered with minimum store purchase during weekend brand showcases.',
+    image: '/assets/images/promo-offer-1.jpg',
+    alt: 'Illustrative weekend wardrobe edit styling session in a boutique',
+  },
+  {
+    badge: 'Illustrative Example',
+    category: 'DISCOUNTS',
+    tag: 'Discount with Stylist Booking',
+    brand: 'Seasonal Collection',
+    offer: 'Flat 10% OFF with Zorevi Booking',
+    detail: 'Exclusive privilege unlocked when customers book a personal stylist.',
+    image: '/assets/images/promo-offer-2.jpg',
+    alt: 'Illustrative seasonal collection retail offer presentation',
+  },
+  {
+    badge: 'Illustrative Example',
+    category: 'SEASONAL',
+    tag: 'Festival Shopping Offer',
+    brand: 'Diwali & Wedding Edit',
+    offer: '₹1,000 Privilege on Ethnic Wear',
+    detail: 'Curated bridal, groom, and family shopping packages across partner stores.',
+    image: '/assets/images/promo-offer-3.jpg',
+    alt: 'Illustrative festive ethnic wear shopping offer showcase',
+  },
+  {
+    badge: 'Illustrative Example',
+    category: 'SEASONAL',
+    tag: 'New Collection Promo',
+    brand: 'Autumn / Winter Drop',
+    offer: 'Early Access + Styling Preview',
+    detail: 'Invite Zorevi shoppers to preview newly arrived seasonal lines.',
+    image: '/assets/images/mall-illustrative-02.jpg',
+    alt: 'Illustrative autumn winter retail drop display',
+  },
+  {
+    badge: 'Illustrative Example',
+    category: 'DISCOUNTS',
+    tag: 'Exclusive Mall Coupon',
+    brand: 'Central Atrium Pass',
+    offer: 'Multi-Store Coupon Bundle',
+    detail: 'Single redeemable code valid across participating fashion outlets.',
+    image: '/assets/images/mall-illustrative-03.jpg',
+    alt: 'Illustrative shopping mall multi-store coupon pass preview',
+  },
 ];
 
 const PARTNER_FAQS = [
@@ -100,11 +211,14 @@ export default function PartnersPage() {
   });
 
   const { addToast } = useApp();
+  const heroRef = useRef(null);
   const [formStep, setFormStep] = useState(1);
   const [submitting, setSubmitting] = useState(false);
   const [submittedApp, setSubmittedApp] = useState(null);
   const [supportingFiles, setSupportingFiles] = useState([]);
   const [openFaq, setOpenFaq] = useState(0);
+  const [activeJourneyIdx, setActiveJourneyIdx] = useState(0);
+  const [campaignFilter, setCampaignFilter] = useState('ALL');
 
   const [form, setForm] = useState({
     businessType: 'SHOPPING_MALL',
@@ -126,7 +240,71 @@ export default function PartnersPage() {
   const [trackedStatus, setTrackedStatus] = useState(null);
   const [trackError, setTrackError] = useState('');
 
+  // Subtle GPU-composited cursor parallax in the hero matching Zorevi's editorial pages
+  useEffect(() => {
+    const heroEl = heroRef.current;
+    if (!heroEl) return undefined;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (reduced || !finePointer) return undefined;
+
+    let rafId = 0;
+    let targetX = 0;
+    let targetY = 0;
+    let curX = 0;
+    let curY = 0;
+
+    const animate = () => {
+      curX += (targetX - curX) * 0.08;
+      curY += (targetY - curY) * 0.08;
+      heroEl.style.setProperty('--phx', `${curX.toFixed(2)}px`);
+      heroEl.style.setProperty('--phy', `${curY.toFixed(2)}px`);
+      if (Math.abs(targetX - curX) > 0.05 || Math.abs(targetY - curY) > 0.05) {
+        rafId = requestAnimationFrame(animate);
+      } else {
+        rafId = 0;
+      }
+    };
+
+    const onPointerMove = (e) => {
+      const rect = heroEl.getBoundingClientRect();
+      const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+      const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+      targetX = nx * 16;
+      targetY = ny * 12;
+      if (!rafId) rafId = requestAnimationFrame(animate);
+    };
+
+    const onPointerLeave = () => {
+      targetX = 0;
+      targetY = 0;
+      if (!rafId) rafId = requestAnimationFrame(animate);
+    };
+
+    heroEl.addEventListener('pointermove', onPointerMove, { passive: true });
+    heroEl.addEventListener('pointerleave', onPointerLeave, { passive: true });
+    return () => {
+      heroEl.removeEventListener('pointermove', onPointerMove);
+      heroEl.removeEventListener('pointerleave', onPointerLeave);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, []);
+
   const updateField = (key, value) => setForm((prev) => ({ ...prev, [key]: value }));
+
+  const selectPartnerCategory = (businessTypeId) => {
+    updateField('businessType', businessTypeId);
+    setSubmittedApp(null);
+    setFormStep(1);
+    const onboardingEl = document.getElementById('onboarding');
+    if (onboardingEl) {
+      onboardingEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const removeSupportingFile = (idxToRemove) => {
+    setSupportingFiles((prev) => prev.filter((_, idx) => idx !== idxToRemove));
+  };
 
   const handleNextStep = () => {
     if (formStep === 1) {
@@ -197,95 +375,223 @@ export default function PartnersPage() {
     }
   };
 
+  const filteredCampaigns = campaignFilter === 'ALL'
+    ? EXAMPLE_CAMPAIGNS
+    : EXAMPLE_CAMPAIGNS.filter((c) => c.category === campaignFilter);
+
+  const activeJourneyStep = PARTNERSHIP_STEPS[activeJourneyIdx] || PARTNERSHIP_STEPS[0];
+
   return (
     <main className="partners-page">
-      {/* 1. PARTNER HERO */}
-      <section className="partners-hero" aria-labelledby="partners-hero-title">
-        <div className="partners-hero__copy">
-          <span className="partners-eyebrow">
-            <Building2 size={14} /> ZOREVI RETAIL &amp; MALL PARTNERSHIPS
-          </span>
-          <h1 id="partners-hero-title">
-            Grow Your Store. Attract More Shoppers. <span>Partner with Zorevi.</span>
-          </h1>
-          <p>
-            Connect your shopping destination, fashion brand or retail store with customers looking for personalized shopping experiences.
-          </p>
-          <div className="partners-hero__actions">
-            <a href="#benefits" className="zorevi-btn zorevi-btn--outline">
-              Explore Partnership Benefits <ArrowDown size={16} />
-            </a>
-            <a href="#onboarding" className="zorevi-btn zorevi-btn--primary">
-              Become a Partner <ArrowRight size={16} />
-            </a>
-          </div>
+      {/* 1. EDITORIAL PARTNER HERO */}
+      <section ref={heroRef} className="partners-hero" aria-labelledby="partners-hero-title">
+        <div className="partners-hero__ambience" aria-hidden="true">
+          <span className="partners-hero__orb partners-hero__orb--one" />
+          <span className="partners-hero__orb partners-hero__orb--two" />
+          <Sparkles className="partners-hero__sparkle partners-hero__sparkle--one" size={18} />
+          <Sparkles className="partners-hero__sparkle partners-hero__sparkle--two" size={14} />
+          <svg
+            className="partners-hero__wave"
+            viewBox="0 0 1440 110"
+            preserveAspectRatio="none"
+            focusable="false"
+          >
+            <path
+              d="M0,44 C280,104 620,-6 980,58 C1190,94 1340,76 1440,42 L1440,110 L0,110 Z"
+              fill="#ffffff"
+            />
+          </svg>
         </div>
-        <div className="partners-hero__visual">
-          <img
-            src="/assets/images/partner-hero-mall.jpg"
-            alt="Luxury modern Indian shopping mall atrium with fashion stores, shoppers, and a personal stylist"
-          />
+
+        <div className="partners-container partners-hero__inner">
+          <div className="partners-hero__copy">
+            <span className="partners-hero__badge">
+              <Building2 size={14} aria-hidden="true" /> ZOREVI RETAIL &amp; MALL PARTNERSHIPS
+            </span>
+            <h1 id="partners-hero-title">
+              Grow Your Store. Attract More Shoppers.{' '}
+              <span className="partners-hero__accent">Partner with Zorevi.</span>
+            </h1>
+            <p className="partners-hero__subtitle">
+              Connect your shopping destination, fashion brand, or retail store with shoppers looking for guided personal styling and curated in-store experiences.
+            </p>
+
+            <div className="partners-hero__actions">
+              <a href="#onboarding" className="partners-btn partners-btn--primary">
+                Become a Partner <ArrowRight size={16} aria-hidden="true" />
+              </a>
+              <a href="#benefits" className="partners-btn partners-btn--outline">
+                Explore Partnership Benefits <ArrowDown size={16} aria-hidden="true" />
+              </a>
+            </div>
+
+            <div className="partners-hero__highlights" aria-label="Partnership highlights">
+              <span><Building2 size={15} aria-hidden="true" /> Malls, Brands &amp; Boutiques</span>
+              <span><Tag size={15} aria-hidden="true" /> Featured Offers Hub</span>
+              <span><ShieldCheck size={15} aria-hidden="true" /> Verified Lounge Timings</span>
+            </div>
+          </div>
+
+          <div className="partners-hero__stage">
+            <div className="partners-hero__frame">
+              <img
+                src="/assets/images/partner-hero-mall.jpg"
+                alt="Luxury modern Indian shopping mall atrium with fashion stores, shoppers, and a personal stylist"
+                loading="eager"
+                decoding="async"
+              />
+            </div>
+
+            <div className="partners-hero__float partners-hero__float--top">
+              <span className="partners-hero__float-icon"><Sparkles size={16} aria-hidden="true" /></span>
+              <div>
+                <strong>Stylist-Guided Footfall</strong>
+                <small>Curated trials &amp; occasion shopping</small>
+              </div>
+            </div>
+
+            <div className="partners-hero__float partners-hero__float--bottom">
+              <span className="partners-hero__float-icon"><MapPin size={16} aria-hidden="true" /></span>
+              <div>
+                <strong>Malls &amp; Flagship Lounges</strong>
+                <small>Featured across Fashion Hubs &amp; Offers</small>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
       {/* 2. WHO CAN PARTNER */}
-      <RevealSection as="section" id="who-can-partner" className="partners-section">
+      <RevealSection as="section" id="who-can-partner" className="partners-container partners-section">
         <div className="partners-section__head">
-          <p className="discovery-eyebrow">BUILT FOR RETAIL &amp; DESTINATIONS</p>
+          <p className="partners-eyebrow">BUILT FOR RETAIL &amp; DESTINATIONS</p>
           <h2>Who Can Partner with Zorevi?</h2>
           <p>Whether you manage a landmark shopping mall, a flagship fashion label, or a multi-brand store, Zorevi brings high-intent shoppers to your floor.</p>
         </div>
+
         <div className="partners-three-grid">
-          {WHO_CAN_PARTNER.map(({ id, icon: Icon, title, bullets }) => (
-            <article className="partners-type-card" key={id}>
-              <span className="partners-type-card__icon"><Icon size={22} /></span>
-              <h3>{title}</h3>
-              <ul>
-                {bullets.map((b) => (
-                  <li key={b}><CheckCircle2 size={15} /> {b}</li>
-                ))}
-              </ul>
-              <a
-                href="#onboarding"
-                className="partners-type-card__cta"
-                onClick={() => updateField('businessType', id)}
-              >
-                Apply as {title.replace(/s$/, '')} <ArrowRight size={14} />
-              </a>
-            </article>
-          ))}
+          {WHO_CAN_PARTNER.map(({ id, icon: Icon, title, subtitle, image, imageAlt, bullets }) => {
+            const isSelected = form.businessType === id;
+            return (
+              <article className={`partners-type-card ${isSelected ? 'is-selected' : ''}`} key={id}>
+                <div className="partners-type-card__media">
+                  <img src={image} alt={imageAlt} loading="lazy" decoding="async" />
+                  <span className="partners-type-card__icon" aria-hidden="true"><Icon size={20} /></span>
+                </div>
+                <div className="partners-type-card__body">
+                  <h3>{title}</h3>
+                  <small className="partners-type-card__sub">{subtitle}</small>
+                  <ul>
+                    {bullets.map((b) => (
+                      <li key={b}><CheckCircle2 size={15} aria-hidden="true" /> <span>{b}</span></li>
+                    ))}
+                  </ul>
+                  <button
+                    type="button"
+                    className="partners-type-card__cta"
+                    onClick={() => selectPartnerCategory(id)}
+                  >
+                    Apply as {title.replace(/s$/, '')} <ArrowRight size={15} aria-hidden="true" />
+                  </button>
+                </div>
+              </article>
+            );
+          })}
         </div>
       </RevealSection>
 
-      {/* 3. HOW PARTNERSHIP WORKS */}
-      <RevealSection as="section" className="partners-section partners-journey-band">
-        <div className="partners-section__head">
-          <p className="discovery-eyebrow">SIMPLE ONBOARDING JOURNEY</p>
-          <h2>How Partnership Works</h2>
-          <p>Go from partnership request to live store offers and stylist availability in five structured steps.</p>
+      {/* 3. INTERACTIVE 5-STEP PARTNERSHIP JOURNEY */}
+      <RevealSection as="section" className="partners-container partners-section">
+        <div className="partners-journey-band">
+          <div className="partners-section__head partners-section__head--center">
+            <p className="partners-eyebrow">SIMPLE ONBOARDING JOURNEY</p>
+            <h2>How Partnership Works</h2>
+            <p>Go from partnership request to live store offers and stylist availability in five structured steps.</p>
+          </div>
+
+          <div className="partners-journey-steps" role="tablist" aria-label="Five partnership onboarding steps">
+            <div
+              className="partners-journey-track"
+              aria-hidden="true"
+              style={{ '--journey-progress': `${(activeJourneyIdx / (PARTNERSHIP_STEPS.length - 1)) * 100}%` }}
+            />
+            {PARTNERSHIP_STEPS.map((s, idx) => {
+              const isActive = idx === activeJourneyIdx;
+              const isDone = idx < activeJourneyIdx;
+              return (
+                <button
+                  key={s.num}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  className={`partners-journey-tab ${isActive ? 'is-active' : ''} ${isDone ? 'is-done' : ''}`}
+                  onClick={() => setActiveJourneyIdx(idx)}
+                >
+                  <span className="partners-journey-tab__num">{s.num}</span>
+                  <strong>{s.title}</strong>
+                  <small>{s.text}</small>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="partners-journey-stage" role="tabpanel" aria-live="polite">
+            <div className="partners-journey-stage__media">
+              <img
+                key={activeJourneyStep.image}
+                src={activeJourneyStep.image}
+                alt={activeJourneyStep.alt}
+                loading="lazy"
+                decoding="async"
+              />
+            </div>
+            <div className="partners-journey-stage__copy">
+              <span className="partners-journey-stage__pill">STEP {activeJourneyStep.num} OF 05</span>
+              <h3>{activeJourneyStep.title}</h3>
+              <p>{activeJourneyStep.detail}</p>
+              <div className="partners-journey-stage__highlight">
+                <CheckCircle2 size={16} aria-hidden="true" />
+                <span>{activeJourneyStep.highlight}</span>
+              </div>
+              <div className="partners-journey-stage__nav">
+                <button
+                  type="button"
+                  className="partners-btn partners-btn--outline partners-btn--sm"
+                  disabled={activeJourneyIdx === 0}
+                  onClick={() => setActiveJourneyIdx((i) => Math.max(0, i - 1))}
+                >
+                  <ArrowLeft size={14} aria-hidden="true" /> Previous
+                </button>
+                {activeJourneyIdx < PARTNERSHIP_STEPS.length - 1 ? (
+                  <button
+                    type="button"
+                    className="partners-btn partners-btn--primary partners-btn--sm"
+                    onClick={() => setActiveJourneyIdx((i) => Math.min(PARTNERSHIP_STEPS.length - 1, i + 1))}
+                  >
+                    Next Step <ArrowRight size={14} aria-hidden="true" />
+                  </button>
+                ) : (
+                  <a href="#onboarding" className="partners-btn partners-btn--primary partners-btn--sm">
+                    Start Application <ArrowRight size={14} aria-hidden="true" />
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
-        <ol className="partners-five-grid">
-          {PARTNERSHIP_STEPS.map((s) => (
-            <li className="partners-step-card" key={s.num}>
-              <span className="partners-step-card__num">{s.num}</span>
-              <h3>{s.title}</h3>
-              <p>{s.text}</p>
-            </li>
-          ))}
-        </ol>
       </RevealSection>
 
       {/* 4. PARTNERSHIP BENEFITS */}
-      <RevealSection as="section" id="benefits" className="partners-section">
+      <RevealSection as="section" id="benefits" className="partners-container partners-section">
         <div className="partners-section__head">
-          <p className="discovery-eyebrow">WHY PARTNER WITH ZOREVI</p>
+          <p className="partners-eyebrow">WHY PARTNER WITH ZOREVI</p>
           <h2>Partnership Benefits</h2>
           <p>Turn high-intent discovery into footfall, higher conversion, and memorable personalized shopping.</p>
         </div>
         <div className="partners-benefits-grid">
           {BENEFITS.map(({ icon: Icon, title, desc }) => (
             <div className="partners-benefit-card" key={title}>
-              <span className="partners-benefit-card__icon"><Icon size={20} /></span>
+              <span className="partners-benefit-card__icon" aria-hidden="true"><Icon size={20} /></span>
               <h3>{title}</h3>
               <p>{desc}</p>
             </div>
@@ -294,32 +600,53 @@ export default function PartnersPage() {
       </RevealSection>
 
       {/* 5. PROMOTIONAL EXAMPLES (CLEARLY LABELED AS ILLUSTRATIVE) */}
-      <RevealSection as="section" className="partners-section">
-        <div className="partners-section__head">
-          <p className="discovery-eyebrow">CAMPAIGN FORMATS</p>
-          <h2>Promotional Campaign Examples</h2>
-          <p>Examples of how malls and brands showcase stylist availability, offers, and exclusive coupons on Zorevi (illustrative formats only).</p>
+      <RevealSection as="section" className="partners-container partners-section">
+        <div className="partners-section__head-row">
+          <div className="partners-section__head">
+            <p className="partners-eyebrow">CAMPAIGN FORMATS</p>
+            <h2>Promotional Campaign Examples</h2>
+            <p>Sample formats showing how malls and brands showcase stylist availability, offers, and exclusive coupons on Zorevi (illustrative formats only).</p>
+          </div>
+          <div className="partners-campaign-filters" role="group" aria-label="Filter campaign example formats">
+            {CAMPAIGN_CATEGORIES.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                className={`partners-filter-pill ${campaignFilter === cat.id ? 'is-active' : ''}`}
+                aria-pressed={campaignFilter === cat.id}
+                onClick={() => setCampaignFilter(cat.id)}
+              >
+                {cat.label}
+              </button>
+            ))}
+          </div>
         </div>
+
         <div className="partners-examples-grid">
-          {EXAMPLE_CAMPAIGNS.map((ex) => (
+          {filteredCampaigns.map((ex) => (
             <article className="partners-example-card" key={ex.tag}>
-              <div className="partners-example-card__badges">
-                <span className="is-illustrative">{ex.badge}</span>
-                <span className="is-tag">{ex.tag}</span>
+              <div className="partners-example-card__thumb">
+                <img src={ex.image} alt={ex.alt} loading="lazy" decoding="async" />
+                <div className="partners-example-card__badges">
+                  <span className="is-illustrative">{ex.badge}</span>
+                  <span className="is-tag">{ex.tag}</span>
+                </div>
               </div>
-              <small>{ex.brand}</small>
-              <h3>{ex.offer}</h3>
-              <p>{ex.detail}</p>
+              <div className="partners-example-card__body">
+                <small>{ex.brand}</small>
+                <h3>{ex.offer}</h3>
+                <p>{ex.detail}</p>
+              </div>
             </article>
           ))}
         </div>
       </RevealSection>
 
       {/* 6. PARTNER ONBOARDING MULTI-STEP FORM + STATUS TRACKER */}
-      <RevealSection as="section" id="onboarding" className="partners-section partners-onboarding-grid">
+      <RevealSection as="section" id="onboarding" className="partners-container partners-section partners-onboarding-grid">
         <div className="partners-form-card">
           <div className="partners-form-card__head">
-            <p className="discovery-eyebrow">PARTNER APPLICATION</p>
+            <p className="partners-eyebrow">PARTNER APPLICATION</p>
             <h2>Apply to Become a Zorevi Partner</h2>
             <p>Submit your mall, brand, or retail store partnership details for review by our team.</p>
           </div>
@@ -340,7 +667,7 @@ export default function PartnersPage() {
               <div className="partners-confirmation__actions">
                 <button
                   type="button"
-                  className="zorevi-btn zorevi-btn--outline"
+                  className="partners-btn partners-btn--outline"
                   onClick={() => {
                     setSubmittedApp(null);
                     setFormStep(1);
@@ -436,8 +763,8 @@ export default function PartnersPage() {
                   </div>
 
                   <div className="partners-form-nav">
-                    <button type="button" className="zorevi-btn zorevi-btn--primary" onClick={handleNextStep}>
-                      Continue to Location <ArrowRight size={15} />
+                    <button type="button" className="partners-btn partners-btn--primary" onClick={handleNextStep}>
+                      Continue to Location <ArrowRight size={15} aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -493,11 +820,11 @@ export default function PartnersPage() {
                   </div>
 
                   <div className="partners-form-nav">
-                    <button type="button" className="zorevi-btn zorevi-btn--outline" onClick={() => setFormStep(1)}>
+                    <button type="button" className="partners-btn partners-btn--outline" onClick={() => setFormStep(1)}>
                       Back
                     </button>
-                    <button type="button" className="zorevi-btn zorevi-btn--primary" onClick={handleNextStep}>
-                      Continue to Requirements <ArrowRight size={15} />
+                    <button type="button" className="partners-btn partners-btn--primary" onClick={handleNextStep}>
+                      Continue to Requirements <ArrowRight size={15} aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -543,10 +870,10 @@ export default function PartnersPage() {
                   <div className="partners-field">
                     <label htmlFor="partner-docs">Supporting Documents (Optional: PDF, JPG, PNG)</label>
                     <label className="partners-upload-box" htmlFor="partner-docs">
-                      <Upload size={18} />
+                      <Upload size={18} aria-hidden="true" />
                       <span>
                         {supportingFiles.length > 0
-                          ? `${supportingFiles.length} file(s) selected: ${supportingFiles.map((f) => f.name).join(', ')}`
+                          ? `${supportingFiles.length} file(s) attached — click to add more`
                           : 'Attach store brochure, registration proof, or campaign deck (optional)'}
                       </span>
                       <input
@@ -558,14 +885,30 @@ export default function PartnersPage() {
                         onChange={(e) => setSupportingFiles(Array.from(e.target.files || []))}
                       />
                     </label>
+                    {supportingFiles.length > 0 && (
+                      <div className="partners-file-chips">
+                        {supportingFiles.map((file, idx) => (
+                          <span className="partners-file-chip" key={`${file.name}-${idx}`}>
+                            <span>{file.name}</span>
+                            <button
+                              type="button"
+                              aria-label={`Remove ${file.name}`}
+                              onClick={() => removeSupportingFile(idx)}
+                            >
+                              <X size={13} />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   <div className="partners-form-nav">
-                    <button type="button" className="zorevi-btn zorevi-btn--outline" onClick={() => setFormStep(2)}>
+                    <button type="button" className="partners-btn partners-btn--outline" onClick={() => setFormStep(2)}>
                       Back
                     </button>
-                    <button type="submit" className="zorevi-btn zorevi-btn--primary" disabled={submitting}>
-                      {submitting ? 'Submitting Request…' : 'Submit Partnership Application'} <ArrowRight size={15} />
+                    <button type="submit" className="partners-btn partners-btn--primary" disabled={submitting}>
+                      {submitting ? 'Submitting Request…' : 'Submit Partnership Application'} <ArrowRight size={15} aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -577,7 +920,9 @@ export default function PartnersPage() {
         {/* TRACK APPLICATION STATUS SIDEBAR */}
         <aside className="partners-tracker-card">
           <div className="partners-tracker-card__head">
-            <ClipboardCheck size={20} color="#7C3AED" />
+            <span className="partners-tracker-card__icon" aria-hidden="true">
+              <ClipboardCheck size={20} />
+            </span>
             <div>
               <h3>Track Application Status</h3>
               <p>Check the live status of your submitted partnership request.</p>
@@ -593,7 +938,7 @@ export default function PartnersPage() {
               value={trackRef}
               onChange={(e) => setTrackRef(e.target.value)}
             />
-            <button type="submit" className="zorevi-btn zorevi-btn--primary" disabled={trackingLoading}>
+            <button type="submit" className="partners-btn partners-btn--primary partners-btn--full" disabled={trackingLoading}>
               {trackingLoading ? 'Checking…' : 'Check Status'}
             </button>
           </form>
@@ -621,19 +966,19 @@ export default function PartnersPage() {
           )}
 
           <div className="partners-tracker-info">
-            <ShieldCheck size={17} color="#7C3AED" />
+            <ShieldCheck size={18} aria-hidden="true" />
             <p>
               Looking to join Zorevi as an independent <strong>Personal Fashion Stylist</strong> instead?{' '}
-              <a href="/for-personal-stylists">Go to For Personal Stylists</a>.
+              <Link to="/for-personal-stylists">Go to For Personal Stylists</Link>.
             </p>
           </div>
         </aside>
       </RevealSection>
 
       {/* 7. FAQ */}
-      <RevealSection as="section" className="partners-section">
+      <RevealSection as="section" className="partners-container partners-section">
         <div className="partners-section__head">
-          <p className="discovery-eyebrow">PARTNER FAQ</p>
+          <p className="partners-eyebrow">PARTNER FAQ</p>
           <h2>Frequently Asked Questions</h2>
         </div>
         <div className="partners-faq-list">
@@ -648,7 +993,7 @@ export default function PartnersPage() {
                     onClick={() => setOpenFaq(isOpen ? -1 : idx)}
                   >
                     <span>{faq.q}</span>
-                    <ChevronDown size={18} />
+                    <ChevronDown size={18} aria-hidden="true" />
                   </button>
                 </h3>
                 {isOpen && <p>{faq.a}</p>}
@@ -659,16 +1004,18 @@ export default function PartnersPage() {
       </RevealSection>
 
       {/* 8. FINAL CTA */}
-      <section className="partners-final-cta">
-        <div>
-          <p className="discovery-eyebrow">READY TO PARTNER?</p>
-          <h2>Let&rsquo;s Make Shopping More Personal.</h2>
-          <p>Join Zorevi to connect your mall, brand, or retail store with shoppers and verified personal stylists.</p>
-        </div>
-        <a href="#onboarding" className="zorevi-btn zorevi-btn--primary">
-          Become a Partner <ArrowRight size={16} />
-        </a>
-      </section>
+      <div className="partners-container">
+        <section className="partners-final-cta">
+          <div>
+            <p className="partners-eyebrow partners-eyebrow--light">READY TO PARTNER?</p>
+            <h2>Let&rsquo;s Make Shopping More Personal.</h2>
+            <p>Join Zorevi to connect your mall, brand, or retail store with shoppers and verified personal stylists.</p>
+          </div>
+          <a href="#onboarding" className="partners-btn partners-btn--white">
+            Become a Partner <ArrowRight size={16} aria-hidden="true" />
+          </a>
+        </section>
+      </div>
     </main>
   );
 }

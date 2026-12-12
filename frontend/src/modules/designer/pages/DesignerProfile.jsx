@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { User, CheckCircle2, Award, Sparkles, MapPin, Save, Plus, Camera, Pencil, Upload, ExternalLink } from 'lucide-react';
+import { User, CheckCircle2, Award, Sparkles, MapPin, Save, Plus, Camera, Pencil, Upload, Eye, Trash2 } from 'lucide-react';
 import { mockMalls } from '../../../services/mockData';
 import { SPECIALIZATIONS } from '../../../constants';
 import { useApp } from '../../../context/AppContext';
 import { useAuth } from '../../../context/AuthContext';
 import apiClient from '../../../services/apiClient';
 import Modal from '../../../components/common/Modal';
+import ImageCropEditor, { isSupportedCropImageFile } from '../../../components/common/ImageCropEditor';
 import SocialProfileLinks, { SocialPlatformIcon } from '../../../components/common/SocialProfileLinks';
-import { AAROHI_PROFILE_IMAGE, isDemoDesignerAccount, loadAarohiProfileImage, loadCustomDesignerProfileImage, saveDesignerProfileImage } from '../../../utils/aarohiProfileImage';
+import { AAROHI_PROFILE_IMAGE, DESIGNER_PROFILE_PHOTO_UPDATED_EVENT, isDemoDesignerAccount, loadAarohiProfileImage, loadCustomDesignerProfileImage } from '../../../utils/aarohiProfileImage';
 import { SAMPLE_DESIGNER_STORES, getDesignerStoreImages, getDesignerStoreNames, loadDesignerMallIds, saveDesignerMallIds } from '../designerStoreDefaults';
 import './DesignerPages.css';
+import './ProfilePhotoManager.css';
 
 const loadSavedProfile = () => {
   try { return JSON.parse(localStorage.getItem('zorevi-designer-profile') || '{}') || {}; }
@@ -28,17 +30,34 @@ const SOCIAL_ACCOUNT_FIELDS = [
   { key: 'facebook', label: 'Facebook' },
   { key: 'pinterest', label: 'Pinterest' },
 ];
+const PROFILE_CITY_OPTIONS = [
+  'Hyderabad', 'Mumbai', 'Delhi', 'Bengaluru', 'Chennai', 'Kolkata', 'Pune',
+  'Ahmedabad', 'Jaipur', 'Lucknow', 'Kochi', 'Other',
+];
+const PROFILE_EXPERIENCE_OPTIONS = ['Fresher', '1–2 years', '3–5 years', '6–10 years', '10+ years'];
+const PROFILE_CROP_RATIOS = [{ label: '1:1', value: 1 }];
+const profilePhotoRemovedKey = (userId) => `zorevi-designer-profile-photo-removed:${userId}`;
+const hasRemovedProfilePhoto = (userId) => {
+  try { return Boolean(userId && localStorage.getItem(profilePhotoRemovedKey(userId)) === 'true'); }
+  catch { return false; }
+};
 
 export default function DesignerProfile() {
   const { addToast } = useApp();
   const { user } = useAuth();
   const photoInputRef = useRef(null);
+  const photoActionsRef = useRef(null);
   const mallPhotoInputRef = useRef(null);
   const storePhotoInputRef = useRef(null);
   const [savedProfile] = useState(loadSavedProfile);
-  const [profileImage, setProfileImage] = useState(() => isDemoDesignerAccount(user?.email)
-    ? loadAarohiProfileImage()
-    : loadCustomDesignerProfileImage(user?.id));
+  const [profileImage, setProfileImage] = useState(() => hasRemovedProfilePhoto(user?.id)
+    ? null
+    : isDemoDesignerAccount(user?.email) ? loadAarohiProfileImage() : loadCustomDesignerProfileImage(user?.id));
+  const [profileCropFile, setProfileCropFile] = useState(null);
+  const [profileCropSource, setProfileCropSource] = useState(null);
+  const [photoActionsOpen, setPhotoActionsOpen] = useState(false);
+  const [deletePhotoOpen, setDeletePhotoOpen] = useState(false);
+  const [profilePhotoSaving, setProfilePhotoSaving] = useState(false);
 
   const [profileRecord, setProfileRecord] = useState(null);
   const [profileLoading, setProfileLoading] = useState(true);
@@ -69,9 +88,9 @@ export default function DesignerProfile() {
     Promise.all([apiClient.get('/designer/profile'), apiClient.get('/designer/profile/locations')]).then(([{ data }, { data: savedLocations }]) => {
       if (!active) return;
       setProfileRecord(data);
-      setProfileImage(data.profileImagePath || (isDemoDesignerAccount(user?.email)
-        ? loadAarohiProfileImage()
-        : loadCustomDesignerProfileImage(user?.id)));
+      const localPhoto = loadCustomDesignerProfileImage(user?.id);
+      const hasDeletedPhoto = hasRemovedProfilePhoto(user?.id);
+      setProfileImage(data.profileImagePath || (!hasDeletedPhoto && (localPhoto || (isDemoDesignerAccount(user?.email) ? loadAarohiProfileImage() : null))));
       setName(data.displayName || '');
       setTitle(data.title || '');
       setLocation(data.city || '');
@@ -116,6 +135,22 @@ export default function DesignerProfile() {
     });
     return () => { active = false; };
   }, [user?.email, user?.id]);
+
+  useEffect(() => {
+    if (!photoActionsOpen) return undefined;
+    const handlePointerDown = (event) => {
+      if (!photoActionsRef.current?.contains(event.target)) setPhotoActionsOpen(false);
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setPhotoActionsOpen(false);
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [photoActionsOpen]);
 
   const malls = [...mockMalls, ...customMalls].map((mall) => ({ ...mall, ...(mallOverrides[mall.id] || {}) }));
   const availableMalls = malls.filter((mall) => mall.fashionStores > 0);
@@ -310,35 +345,96 @@ export default function DesignerProfile() {
   const handlePhotoChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      addToast('Choose an image file for your profile photo.', 'error');
+    if (!isSupportedCropImageFile(file)) {
+      addToast('Choose a JPG, PNG, or WEBP image for your profile photo.', 'error');
+      e.target.value = '';
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const image = new Image();
-      image.onload = () => {
-        const scale = Math.min(1, 640 / Math.max(image.width, image.height));
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(image.width * scale);
-        canvas.height = Math.round(image.height * scale);
-        canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-        const optimizedImage = canvas.toDataURL('image/jpeg', 0.82);
-        setProfileImage(optimizedImage);
-        try {
-          saveDesignerProfileImage(user?.id, optimizedImage);
-          if (isDemoDesignerAccount(user?.email)) localStorage.setItem('zorevi-designer-profile-photo', optimizedImage);
-          addToast('Photo preview updated in this browser. Backend photo storage is not connected yet.', 'info');
-        } catch {
-          addToast('Photo preview updated, but this browser could not store it.', 'info');
-        }
-      };
-      image.onerror = () => addToast('Could not load that image. Please try another file.', 'error');
-      image.src = reader.result;
-    };
-    reader.onerror = () => addToast('Could not load that image. Please try another file.', 'error');
-    reader.readAsDataURL(file);
+    if (file.size > 5 * 1024 * 1024) {
+      addToast('Choose a profile photo 5 MB or smaller.', 'error');
+      e.target.value = '';
+      return;
+    }
+    setProfileCropSource(null);
+    setProfileCropFile(file);
     e.target.value = '';
+  };
+
+  const openPhotoPicker = () => {
+    const input = photoInputRef.current;
+    if (!input) return;
+    input.removeAttribute('capture');
+    input.click();
+  };
+
+  const handlePhotoAction = (action) => {
+    setPhotoActionsOpen(false);
+    if (action === 'delete') setDeletePhotoOpen(true);
+    if (action === 'camera') openPhotoPicker();
+    if (action === 'edit' && profileImage) {
+      setProfileCropFile(null);
+      setProfileCropSource(profileImage);
+    }
+  };
+
+  const handleProfileCropDone = async (blob) => {
+    if (blob.size > 5 * 1024 * 1024) {
+      throw new Error('The cropped profile photo must be 5 MB or smaller.');
+    }
+    const file = new File([blob], 'profile-photo.jpg', { type: 'image/jpeg' });
+    const form = new FormData();
+    form.append('file', file);
+    setProfilePhotoSaving(true);
+    try {
+      const { data } = await apiClient.postForm('/designer/profile/photo', form);
+      if (!data?.profileImagePath) throw new Error('The profile photo was uploaded, but the updated profile was not returned.');
+      setProfileRecord(data);
+      setProfileImage(data.profileImagePath);
+      window.dispatchEvent(new CustomEvent(DESIGNER_PROFILE_PHOTO_UPDATED_EVENT, {
+        detail: { profileImagePath: data.profileImagePath },
+      }));
+      try {
+        localStorage.removeItem(`zorevi-designer-profile-photo:${user?.id}`);
+        localStorage.removeItem('zorevi-designer-profile-photo');
+        localStorage.removeItem(profilePhotoRemovedKey(user?.id));
+      } catch {
+        addToast('Photo saved, but old browser photo data could not be cleared.', 'info');
+      }
+      setProfileCropFile(null);
+      setProfileCropSource(null);
+      addToast('Profile photo updated.', 'success');
+    } catch (error) {
+      addToast(error.message || 'Could not upload this profile photo.', 'error');
+      throw error;
+    } finally {
+      setProfilePhotoSaving(false);
+    }
+  };
+
+  const removeProfilePhoto = async () => {
+    setProfilePhotoSaving(true);
+    try {
+      const { data } = await apiClient.delete('/designer/profile/photo');
+      if (!data || data.profileImagePath) throw new Error('The profile photo could not be removed.');
+      setProfileRecord(data);
+      setProfileImage(null);
+      window.dispatchEvent(new CustomEvent(DESIGNER_PROFILE_PHOTO_UPDATED_EVENT, {
+        detail: { profileImagePath: null },
+      }));
+      setDeletePhotoOpen(false);
+      try {
+        localStorage.removeItem(`zorevi-designer-profile-photo:${user?.id}`);
+        localStorage.removeItem('zorevi-designer-profile-photo');
+        localStorage.setItem(profilePhotoRemovedKey(user?.id), 'true');
+      } catch {
+        addToast('Photo deleted, but the default-avatar preference could not be saved in this browser.', 'info');
+      }
+      addToast('Profile photo deleted.', 'success');
+    } catch (error) {
+      addToast(error.message || 'Could not delete the profile photo.', 'error');
+    } finally {
+      setProfilePhotoSaving(false);
+    }
   };
 
   return (
@@ -346,7 +442,7 @@ export default function DesignerProfile() {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '24px', flexWrap: 'wrap', gap: '12px' }}>
         <div>
           <h1 style={{ fontSize: '1.85rem', fontWeight: '800', color: '#1E1B4B', margin: '0 0 4px 0' }}>
-            Profile & Credentials Management
+            My Stylist Profile
           </h1>
           <p style={{ fontSize: '0.85rem', color: '#6B7280', margin: 0 }}>
             Keep your designer bio, service radius, and fashion credentials updated for clients.
@@ -354,12 +450,9 @@ export default function DesignerProfile() {
         </div>
 
         <div style={{ display: 'flex', gap: '10px' }}>
-          <Link to="/designers/des-001" target="_blank" className="zorevi-btn zorevi-btn--outline">
-            <ExternalLink size={15} /> Preview Profile
+          <Link to="/designers/des-001" target="_blank" className="zorevi-btn zorevi-btn--outline" style={{ background: '#FFFFFF', borderColor: '#7132B5', color: '#7132B5' }}>
+            <Eye size={15} /> Preview Profile
           </Link>
-          <button type="submit" form="designer-profile-form" className="zorevi-btn zorevi-btn--primary" disabled={profileLoading || profileSaving || !profileRecord}>
-            <Save size={15} /> {profileLoading ? 'Loading profile...' : profileSaving ? 'Saving...' : 'Save Changes'}
-          </button>
         </div>
       </div>
 
@@ -368,21 +461,51 @@ export default function DesignerProfile() {
       <form id="designer-profile-form" onSubmit={handleSave}>
         {/* Profile Card */}
         <div style={{ background: '#FFFFFF', borderRadius: '24px', border: '1px solid #F3F4F6', padding: '28px', boxShadow: '0 4px 16px rgba(0,0,0,0.03)', marginBottom: '24px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '20px', marginBottom: '24px' }}>
-            <div style={{ position: 'relative', flexShrink: 0 }}>
-              {profileImage
-                ? <img src={profileImage} alt={name} onError={(e) => { e.currentTarget.onerror = null; if (isDemoDesignerAccount(user?.email)) e.currentTarget.src = AAROHI_PROFILE_IMAGE; else setProfileImage(null); }} style={{ width: '84px', height: '84px', borderRadius: '50%', objectFit: 'cover', border: '3px solid #EDE9FE' }} />
-                : <div role="img" aria-label={`${name || 'Designer'} has not added a profile photo`} style={{ width: '84px', height: '84px', borderRadius: '50%', display: 'grid', placeItems: 'center', background: '#F3F0FA', color: '#7043C5', fontSize: '1.6rem', fontWeight: 700, border: '3px solid #EDE9FE' }}>{(name || 'D').trim().charAt(0).toUpperCase()}</div>}
-              <button type="button" onClick={() => photoInputRef.current?.click()} aria-label="Edit profile photo" title="Edit profile photo" style={{ position: 'absolute', right: 0, bottom: 0, width: '30px', height: '30px', borderRadius: '50%', border: '2px solid #fff', background: '#7043C5', color: '#fff', display: 'grid', placeItems: 'center', cursor: 'pointer' }}><Camera size={14} /></button>
-              <input ref={photoInputRef} type="file" accept="image/*" onChange={handlePhotoChange} style={{ display: 'none' }} />
-            </div>
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <h3 style={{ fontSize: '1.3rem', fontWeight: '800', color: '#1E1B4B', margin: 0 }}>{name}</h3>
-                <CheckCircle2 size={18} color="#10B981" />
+          <div className="designer-profile-card__header">
+            <div className="designer-profile-card__identity">
+              <div className="designer-photo-manager" ref={photoActionsRef}>
+                <button
+                  type="button"
+                  className="designer-photo-manager__trigger"
+                  onClick={() => setPhotoActionsOpen(true)}
+                  aria-label="Manage profile photo"
+                  aria-haspopup="menu"
+                  aria-expanded={photoActionsOpen}
+                  disabled={profilePhotoSaving}
+                >
+                  {profileImage
+                    ? <img src={profileImage} alt="" onError={(e) => { e.currentTarget.onerror = null; if (isDemoDesignerAccount(user?.email)) e.currentTarget.src = AAROHI_PROFILE_IMAGE; else setProfileImage(null); }} />
+                    : <span aria-hidden="true">{(name || 'D').trim().charAt(0).toUpperCase()}</span>}
+                </button>
+                <button type="button" className="designer-photo-manager__camera" onClick={openPhotoPicker} aria-label="Upload profile photo" title="Upload profile photo" disabled={profilePhotoSaving}>
+                  <Camera size={17} />
+                </button>
+                <input ref={photoInputRef} type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onChange={handlePhotoChange} style={{ display: 'none' }} />
+                {photoActionsOpen && (
+                  <div className="designer-photo-manager__menu" role="menu" aria-label="Profile photo actions">
+                    <button type="button" role="menuitem" onClick={() => handlePhotoAction('delete')} disabled={!profileImage || profilePhotoSaving}>
+                      <Trash2 size={18} /> Delete Photo
+                    </button>
+                    <button type="button" role="menuitem" onClick={() => handlePhotoAction('camera')} disabled={profilePhotoSaving}>
+                      <Camera size={18} /> Update Photo
+                    </button>
+                    <button type="button" role="menuitem" onClick={() => handlePhotoAction('edit')} disabled={!profileImage || profilePhotoSaving}>
+                      <Pencil size={18} /> Edit Photo
+                    </button>
+                  </div>
+                )}
               </div>
-              <span style={{ fontSize: '0.85rem', color: '#6B7280' }}>Verified Fashion Designer & Stylist</span>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <h3 style={{ fontSize: '1.3rem', fontWeight: '800', color: '#1E1B4B', margin: 0 }}>{name}</h3>
+                  <CheckCircle2 size={18} color="#10B981" />
+                </div>
+                <span style={{ fontSize: '0.85rem', color: '#6B7280' }}>{title || 'Personal Stylist'}</span>
+              </div>
             </div>
+            <button type="submit" className="zorevi-btn zorevi-btn--primary designer-profile-card__save" disabled={profileLoading || profileSaving || !profileRecord}>
+              <Save size={15} /> {profileLoading ? 'Loading profile...' : profileSaving ? 'Saving...' : 'Save Changes'}
+            </button>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
@@ -392,27 +515,31 @@ export default function DesignerProfile() {
             </div>
 
             <div className="zorevi-auth-field">
-              <label>Professional Title *</label>
+              <label>Professional Role *</label>
               <input type="text" className="zorevi-input" value={title} onChange={(e) => setTitle(e.target.value)} required />
             </div>
 
             <div className="zorevi-auth-field">
-              <label>Base City *</label>
-              <input type="text" className="zorevi-input" value={location} onChange={(e) => setLocation(e.target.value)} required />
+              <label>City *</label>
+              <select className="zorevi-input" value={location} onChange={(e) => setLocation(e.target.value)} required>
+                <option value="">Select your city</option>
+                {location && !PROFILE_CITY_OPTIONS.includes(location) && <option value={location}>{location}</option>}
+                {PROFILE_CITY_OPTIONS.map((city) => <option value={city} key={city}>{city}</option>)}
+              </select>
             </div>
 
             <div className="zorevi-auth-field">
-              <label>Contact Phone *</label>
+              <label>Mobile Number *</label>
               <input type="tel" className="zorevi-input" value={phone} onChange={(e) => setPhone(e.target.value)} required />
             </div>
 
             <div className="zorevi-auth-field" style={{ gridColumn: '1 / -1' }}>
-              <label>Business Address *</label>
-              <input type="text" className="zorevi-input" value={address} onChange={(e) => setAddress(e.target.value)} required />
+              <label>Address *</label>
+              <textarea className="zorevi-textarea" rows="3" value={address} onChange={(e) => setAddress(e.target.value)} required />
             </div>
 
             <div className="zorevi-auth-field">
-              <label>Service Area Radius</label>
+              <label>Service Coverage Area</label>
               <select className="zorevi-input" value={radius} onChange={(e) => setRadius(e.target.value)}>
                 <option value="5 km">5 km radius</option>
                 <option value="10 km">10 km radius</option>
@@ -422,13 +549,17 @@ export default function DesignerProfile() {
             </div>
 
             <div className="zorevi-auth-field">
-              <label>Total Experience</label>
-              <input type="text" className="zorevi-input" value={experience} onChange={(e) => setExperience(e.target.value)} required />
+              <label>Years of Experience *</label>
+              <select className="zorevi-input" value={experience} onChange={(e) => setExperience(e.target.value)} required>
+                <option value="">Select your experience</option>
+                {experience && !PROFILE_EXPERIENCE_OPTIONS.includes(experience) && <option value={experience}>{experience}</option>}
+                {PROFILE_EXPERIENCE_OPTIONS.map((item) => <option value={item} key={item}>{item}</option>)}
+              </select>
             </div>
           </div>
 
           <div className="zorevi-auth-field" style={{ marginTop: '8px' }}>
-            <label>Professional Bio (Short)</label>
+            <label>About Me</label>
             <textarea className="zorevi-textarea" rows="4" value={bio} onChange={(e) => setBio(e.target.value)} />
           </div>
         </div>
@@ -565,10 +696,33 @@ export default function DesignerProfile() {
           </Modal>
         )}
 
-        <button type="submit" className="zorevi-btn zorevi-btn--primary zorevi-btn--lg" disabled={profileLoading || profileSaving || !profileRecord}>
-          <Save size={16} /> {profileLoading ? 'Loading profile...' : profileSaving ? 'Saving...' : 'Save Profile Changes'}
-        </button>
       </form>
+
+      <ImageCropEditor
+        isOpen={Boolean(profileCropFile || profileCropSource)}
+        file={profileCropFile}
+        source={profileCropSource}
+        aspectRatios={PROFILE_CROP_RATIOS}
+        title="Edit Profile Photo"
+        onCancel={() => { setProfileCropFile(null); setProfileCropSource(null); }}
+        onDone={handleProfileCropDone}
+      />
+      <Modal
+        isOpen={deletePhotoOpen}
+        onClose={() => { if (!profilePhotoSaving) setDeletePhotoOpen(false); }}
+        title="Are you sure you want to delete this photo?"
+        maxWidth="460px"
+      >
+        <div className="designer-photo-dialog">
+          <div className="designer-photo-dialog__icon"><Trash2 size={30} /></div>
+          <div className="designer-photo-dialog__actions">
+            <button type="button" className="designer-photo-dialog__cancel" onClick={() => setDeletePhotoOpen(false)} disabled={profilePhotoSaving}>Cancel</button>
+            <button type="button" className="designer-photo-dialog__confirm" onClick={removeProfilePhoto} disabled={profilePhotoSaving}>
+              {profilePhotoSaving ? 'Deleting…' : 'Yes, Delete'}
+            </button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

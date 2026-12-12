@@ -16,22 +16,16 @@ import com.zorevi.designer.repository.DesignerServiceRepository;
 import com.zorevi.user.entity.UserEntity;
 import com.zorevi.user.entity.UserRole;
 import com.zorevi.user.repository.UserRepository;
-import com.zorevi.wallet.service.ZorWalletService;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.time.Duration;
-import java.time.Instant;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -47,23 +41,14 @@ public class BookingService {
     private final DesignerAvailabilityService availability;
     private final UserNotificationRepository notifications;
     private final BookingRefundRepository refunds;
-    private final ZorWalletService wallet;
 
     public BookingService(BookingRepository bookings, BookingHistoryRepository history, UserRepository users,
             DesignerProfileRepository profiles, DesignerServiceRepository services,
             DesignerAvailabilityService availability, UserNotificationRepository notifications,
             BookingRefundRepository refunds) {
-        this(bookings,history,users,profiles,services,availability,notifications,refunds,null);
-    }
-    @Autowired
-    public BookingService(BookingRepository bookings, BookingHistoryRepository history, UserRepository users,
-            DesignerProfileRepository profiles, DesignerServiceRepository services,
-            DesignerAvailabilityService availability, UserNotificationRepository notifications,
-            BookingRefundRepository refunds,ZorWalletService wallet) {
         this.bookings = bookings; this.history = history; this.users = users;
         this.profiles = profiles; this.services = services; this.availability = availability;
         this.notifications = notifications; this.refunds = refunds;
-        this.wallet=wallet;
     }
 
     @Transactional(transactionManager = "transactionManager")
@@ -150,25 +135,6 @@ public class BookingService {
     }
 
     @Transactional(transactionManager = "transactionManager")
-    public BookingResponse requestReschedule(UserEntity actor, String ref, ProposeSlotRequest request) {
-        requireRole(actor,UserRole.CUSTOMER);
-        BookingEntity b=customerBookingForUpdate(actor,ref);
-        if(!List.of("CONFIRMED","AWAITING_PAYMENT").contains(b.getStatus()))conflict("This booking cannot be rescheduled now.");
-        if(b.isFreeRescheduleUsed())conflict("The free reschedule has already been used.");
-        ZonedDateTime sessionStart=ZonedDateTime.of(b.getScheduledDate(),b.getStartTime(),ZoneId.of("Asia/Kolkata"));
-        if(Duration.between(ZonedDateTime.now(ZoneId.of("Asia/Kolkata")),sessionStart).toHours()<12)conflict("Free rescheduling requires at least 12 hours before the session.");
-        LocalTime start=parseTime(request.time()), end=start.plusMinutes(b.getDurationMinutes());
-        availability.assertSlotAvailable(b.getDesignerId(),request.date(),start,end,ref);
-        b.markFreeRescheduleUsed();
-        b.propose(request.date(),start,end,clean(request.note()));
-        bookings.save(b);
-        history.save(new BookingHistoryEntity(b.getId(),actor.getId(),"CUSTOMER","CUSTOMER_RESCHEDULE_REQUESTED","CONFIRMED",b.getStatus(),clean(request.note()),
-                b.getScheduledDate(),b.getStartTime(),b.getEndTime(),request.date(),start,end));
-        notifications.save(new UserNotificationEntity(b.getDesignerId(),"BOOKING","Reschedule request","A customer requested a new time for booking "+b.getBookingReference()+".","/designer/booking-requests",b.getBookingReference()));
-        return response(b);
-    }
-
-    @Transactional(transactionManager = "transactionManager")
     public BookingResponse acceptProposal(UserEntity actor, String ref) {
         requireRole(actor, UserRole.CUSTOMER); BookingEntity b = customerBookingForUpdate(actor, ref); requireStatus(b, "ALTERNATIVE_PROPOSED");
         change(b, actor, "ALTERNATIVE_ACCEPTED", "AWAITING_PAYMENT", null, null, true); return response(b);
@@ -182,53 +148,15 @@ public class BookingService {
         change(b, actor, "CANCELLED", "CANCELLED", reason, null, false);
         BigDecimal paidAmount = b.getPaidAdvanceAmount().add(b.getPaidBalanceAmount());
         if (paidAmount.signum() > 0) {
-            BigDecimal refundPercent;
-            String policyReason;
-            boolean designerInitiated = actor.getRoles().contains(UserRole.DESIGNER);
-            ZonedDateTime sessionStart=ZonedDateTime.of(b.getScheduledDate(),b.getStartTime(),ZoneId.of("Asia/Kolkata"));
-            long hoursUntil=Duration.between(ZonedDateTime.now(ZoneId.of("Asia/Kolkata")),sessionStart).toHours();
-            boolean gracePeriod= !designerInitiated
-                    && b.getUpdatedAt()!=null
-                    && Duration.between(b.getUpdatedAt(),Instant.now()).toMinutes()<=30
-                    && Duration.between(ZonedDateTime.now(ZoneId.of("Asia/Kolkata")),sessionStart).toHours()>=4;
-            if(designerInitiated){
-                refundPercent=new BigDecimal("100");
-                policyReason="DESIGNER_CANCELLATION";
-            }else if(gracePeriod){
-                refundPercent=new BigDecimal("100");
-                policyReason="PAYMENT_GRACE_PERIOD";
-            }else if(hoursUntil>24){
-                refundPercent=new BigDecimal("100");
-                policyReason="MORE_THAN_24_HOURS";
-            }else if(hoursUntil>=6){
-                refundPercent=new BigDecimal("50");
-                policyReason="6_TO_24_HOURS";
-            }else{
-                refundPercent=BigDecimal.ZERO;
-                policyReason="LESS_THAN_6_HOURS";
-            }
-            BigDecimal refundAmount=paidAmount.multiply(refundPercent).divide(new BigDecimal("100")).setScale(2,RoundingMode.HALF_UP);
-            BigDecimal designerCompensation=paidAmount.subtract(refundAmount);
-            b.recordCancellationPolicy(refundPercent);
             b.markRefundDue();
             bookings.save(b);
-            if(refundAmount.signum()>0){
-                String refundReason = reason == null ? "Booking cancellation" : reason;
-                String method=request.refundMethod()==null?"BANK":request.refundMethod().trim().toUpperCase(Locale.ROOT);
-                if(!List.of("WALLET","BANK").contains(method))method="BANK";
-                BookingRefundEntity refund=new BookingRefundEntity(b.getId(), b.getBookingReference(), b.getCustomerId(),
-                        b.getDesignerId(), refundAmount, refundReason, null);
-                refund.setPolicy(method,policyReason,designerCompensation);
-                refunds.save(refund);
-                notifications.save(new UserNotificationEntity(b.getCustomerId(), "PAYMENT", "Refund request submitted",
-                        "Your ₹" + refundAmount.toPlainString() + " refund for booking " + b.getBookingReference()
-                                + " is awaiting processing. Policy: " + policyReason + ".",
-                        "/customer/bookings/" + b.getBookingReference(), b.getBookingReference()));
-            }else{
-                notifications.save(new UserNotificationEntity(b.getCustomerId(), "PAYMENT", "Cancellation — no refund",
-                        "No advance refund is available under the cancellation policy for booking " + b.getBookingReference() + ".",
-                        "/customer/bookings/" + b.getBookingReference(), b.getBookingReference()));
-            }
+            String refundReason = reason == null ? "Booking cancellation" : reason;
+            refunds.save(new BookingRefundEntity(b.getId(), b.getBookingReference(), b.getCustomerId(),
+                    b.getDesignerId(), paidAmount, refundReason, null));
+            notifications.save(new UserNotificationEntity(b.getCustomerId(), "PAYMENT", "Refund request submitted",
+                    "A refund request for ₹" + paidAmount.toPlainString() + " for booking " + b.getBookingReference()
+                            + " is awaiting admin review. The refund is not complete until it is marked paid.",
+                    "/customer/bookings/" + b.getBookingReference(), b.getBookingReference()));
         }
         return response(b);
     }
@@ -237,15 +165,6 @@ public class BookingService {
     public BookingResponse complete(UserEntity actor, String ref) {
         requireRole(actor, UserRole.DESIGNER); BookingEntity b = designerBookingForUpdate(actor, ref); requireStatus(b, "CONFIRMED");
         change(b, actor, "COMPLETED", "COMPLETED", null, null, false);
-        if("PAID".equals(b.getPaymentStatus())&&wallet!=null){
-            BigDecimal gross=b.getPaidAdvanceAmount().add(b.getPaidBalanceAmount());
-            BigDecimal commission=gross.multiply(new BigDecimal("0.12")).setScale(2,RoundingMode.HALF_UP);
-            BigDecimal payable=gross.subtract(commission);
-            b.setEscrowStatus("RELEASED_TO_ZORWALLET");
-            bookings.save(b);
-            wallet.credit(b.getDesignerId(),b.getBookingReference(),"ESCROW_RELEASE",payable,
-                    "Session completed; ZorWallet credit after 12% platform commission.");
-        }
         BigDecimal balanceDue = b.getBalanceAmount().subtract(b.getPaidBalanceAmount()).max(BigDecimal.ZERO);
         if (balanceDue.signum() > 0) {
             notifications.save(new UserNotificationEntity(b.getCustomerId(), "PAYMENT", "Session completed — balance due",

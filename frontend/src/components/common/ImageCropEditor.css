@@ -1,0 +1,28 @@
+.zorevi-crop-editor{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(220px,.75fr);gap:20px}
+.zorevi-crop-editor__stage{min-width:0;display:grid;align-content:center;justify-items:center;gap:10px;padding:18px;border-radius:16px;background:#1b1721}
+.zorevi-crop-editor__viewport{position:relative;width:min(100%,600px);max-height:54vh;overflow:hidden;background:#17131c;touch-action:none}
+.zorevi-crop-editor__canvas{display:block;width:100%;height:auto;max-height:54vh;object-fit:contain;touch-action:none;cursor:grab}
+.zorevi-crop-editor__canvas:active{cursor:grabbing}
+.zorevi-crop-editor__grid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);pointer-events:none;border:1px solid #fff9;box-shadow:0 0 0 1px #17131c}
+.zorevi-crop-editor__grid i{border-right:1px solid #ffffff80;border-bottom:1px solid #ffffff80}
+.zorevi-crop-editor__grid i:nth-child(3n){border-right:0}
+.zorevi-crop-editor__grid i:nth-last-child(-n+3){border-bottom:0}
+.zorevi-crop-editor__circle{position:absolute;inset:0;border:1px solid #fff9;border-radius:50%;box-shadow:0 0 0 999px #0006;pointer-events:none}
+.zorevi-crop-editor__loading{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:.9rem}
+.zorevi-crop-editor__hint{margin:0;color:#d4cedd;font-size:.75rem;text-align:center}
+.zorevi-crop-editor__tools{display:flex;flex-direction:column;justify-content:center;gap:20px;min-width:0}
+.zorevi-crop-editor__ratios{display:flex;gap:7px;flex-wrap:wrap}
+.zorevi-crop-editor__ratios button,.zorevi-crop-editor__secondary,.zorevi-crop-editor__cancel,.zorevi-crop-editor__done{min-height:40px;padding:9px 13px;border-radius:10px;font:inherit;font-size:.82rem;font-weight:700;cursor:pointer}
+.zorevi-crop-editor__ratios button{border:1px solid #e8def2;background:#fff;color:#554b60}
+.zorevi-crop-editor__ratios button.active{border-color:#7132b5;background:#f2e6ff;color:#7132b5}
+.zorevi-crop-editor__zoom{display:flex;align-items:center;gap:10px;color:#7132b5}
+.zorevi-crop-editor__zoom button{display:grid;place-items:center;flex:none;padding:4px;border:0;background:transparent;color:inherit;cursor:pointer}
+.zorevi-crop-editor__zoom button:disabled{opacity:.4;cursor:not-allowed}
+.zorevi-crop-editor__zoom input{width:100%;accent-color:#7132b5}
+.zorevi-crop-editor__buttons{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.zorevi-crop-editor__secondary,.zorevi-crop-editor__cancel{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid #e5dced;background:#fff;color:#51465c}
+.zorevi-crop-editor__button-spacer{flex:1}
+.zorevi-crop-editor__done{border:1px solid #7132b5;background:#7132b5;color:white;box-shadow:0 5px 12px #7132b52b}
+.zorevi-crop-editor__buttons button:disabled{opacity:.55;cursor:not-allowed}
+.zorevi-crop-editor__error{margin:0;color:#b42318;font-size:.82rem}
+@media(max-width:680px){.zorevi-crop-editor{grid-template-columns:1fr;gap:15px}.zorevi-crop-editor__stage{padding:10px}.zorevi-crop-editor__viewport,.zorevi-crop-editor__canvas{max-height:42vh}.zorevi-crop-editor__tools{gap:14px}.zorevi-crop-editor__buttons{gap:6px}.zorevi-crop-editor__ratios{justify-content:center}}
