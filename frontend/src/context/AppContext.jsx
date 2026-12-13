@@ -105,7 +105,7 @@ const initialNotifications = (key, fallback, roleHint) => {
 };
 
 export function AppProvider({ children }) {
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, sessionVerified } = useAuth();
   const [toasts, setToasts] = useState([]);
 
   const addToast = useCallback((message, type = 'success', duration = 4000) => {
@@ -149,7 +149,7 @@ export function AppProvider({ children }) {
 
   useEffect(() => {
     let active = true;
-    if (!isAuthenticated) return undefined;
+    if (!isAuthenticated || !sessionVerified) return undefined;
     const loadBookings = () => {
       refreshBookings().catch((error) => {
         if (active) addToast(error.message || 'Could not load bookings.', 'error');
@@ -162,11 +162,11 @@ export function AppProvider({ children }) {
       bookingRefreshRequestRef.current += 1;
       window.removeEventListener('focus', loadBookings);
     };
-  }, [isAuthenticated, user?.id, addToast, refreshBookings]);
+  }, [isAuthenticated, sessionVerified, user?.id, addToast, refreshBookings]);
 
   useEffect(() => {
     let active = true;
-    if (!isAuthenticated) return undefined;
+    if (!isAuthenticated || !sessionVerified) return undefined;
     const roles = user?.roles || (user?.role ? [user.role] : []);
     setCustomerNotifications([]);
     setDesignerNotifications([]);
@@ -185,7 +185,7 @@ export function AppProvider({ children }) {
       }).catch((error) => { if (active) addToast(error.message || 'Could not load your wishlist.', 'error'); });
     }
     return () => { active = false; };
-  }, [isAuthenticated, user?.id, addToast]);
+  }, [isAuthenticated, sessionVerified, user?.id, addToast]);
 
   const applyServerBooking = useCallback((booking) => {
     setBookings((previous) => [booking, ...previous.filter((item) => item.id !== booking.id)]);
@@ -506,6 +506,34 @@ export function AppProvider({ children }) {
     [isAuthenticated, applyServerBooking]
   );
 
+  const createGroupBookingRequests = useCallback(
+    async (draft, designerIds) => {
+      if (!isAuthenticated) {
+        throw new Error('Sign in with a customer account before requesting a booking.');
+      }
+      const selectedService = Array.isArray(draft.services) ? draft.services[0] : draft.service;
+      const response = await apiClient.post('/bookings/group', {
+        designerIds,
+        serviceName: typeof selectedService === 'string' ? selectedService : selectedService?.name,
+        date: draft.date,
+        time: draft.time || draft.startTime,
+        occasion: draft.occasion,
+        meetingType: draft.meetingType || 'Mall Styling Session',
+        hubKey: draft.hubKey || draft.mall?.id || draft.mall?.hubKey,
+        meetingLocation: draft.meetingLocation || draft.mall?.name,
+        meetingAddress: draft.meetingAddress || draft.mall?.address,
+        meetingPoint: draft.meetingPoint,
+        shoppingBudget: draft.shoppingBudget,
+        notes: draft.notes || draft.outfitRequirements,
+      });
+      const createdList = Array.isArray(response.data) ? response.data : [];
+      createdList.forEach((b) => applyServerBooking(b));
+      if (createdList[0]) setBookingConfirmation(createdList[0]);
+      return createdList;
+    },
+    [isAuthenticated, applyServerBooking]
+  );
+
   /**
    * 2. DESIGNER ACCEPTS REQUEST
    * Status changes to 'Awaiting Payment'. Makes 30% advance payable by customer.
@@ -689,10 +717,26 @@ export function AppProvider({ children }) {
    * 6. CANCEL BOOKING
    */
   const cancelBooking = useCallback(
-    async (bookingId, reason = 'Customer requested cancellation', refundMethod = 'BANK') => {
+    async (
+      bookingId,
+      reason = 'Customer requested cancellation',
+      refundMethod = 'BANK',
+      idempotencyKey = null,
+      emergencyRequest = false
+    ) => {
       if (isAuthenticated) {
-        try { const { data } = await apiClient.post(`/bookings/${encodeURIComponent(bookingId)}/cancel`, { reason, refundMethod }); return applyServerBooking(data); }
-        catch (error) { addToast(error.message || 'Could not cancel this booking.', 'error'); return null; }
+        try {
+          const headers = idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined;
+          const { data } = await apiClient.post(
+            `/bookings/${encodeURIComponent(bookingId)}/cancel`,
+            { reason, refundMethod, idempotencyKey, emergencyRequest },
+            headers ? { headers } : undefined
+          );
+          return applyServerBooking(data);
+        } catch (error) {
+          addToast(error.message || 'Could not cancel this booking.', 'error');
+          return null;
+        }
       }
       const nowIso = new Date().toISOString();
       const target = bookings.find((b) => b.id === bookingId);
@@ -805,12 +849,16 @@ export function AppProvider({ children }) {
    * 8. RESCHEDULE SESSION
    */
   const rescheduleBooking = useCallback(
-    async (bookingId, newDate, newTime) => {
+    async (bookingId, newDate, newTime, note = 'Customer requested a reschedule.') => {
       if (isAuthenticated) {
         try {
-          const { data } = await apiClient.post(`/bookings/${encodeURIComponent(bookingId)}/request-reschedule`, { date: newDate, time: newTime, note: 'Customer requested a free reschedule.' });
+          const { data } = await apiClient.post(`/bookings/${encodeURIComponent(bookingId)}/request-reschedule`, {
+            date: newDate,
+            time: newTime,
+            note,
+          });
           applyServerBooking(data);
-          addToast('Reschedule request sent to the designer.', 'success');
+          addToast('Reschedule request sent to the stylist.', 'success');
           return data;
         } catch (error) {
           addToast(error.message || 'Could not request rescheduling.', 'error');
@@ -850,6 +898,104 @@ export function AppProvider({ children }) {
     [addToast]
   );
 
+  const decideRescheduleRequest = useCallback(
+    async (bookingId, approve, note = '') => {
+      try {
+        const { data } = await apiClient.post(
+          `/bookings/${encodeURIComponent(bookingId)}/reschedule-decision`,
+          { approve, note }
+        );
+        applyServerBooking(data);
+        addToast(approve ? 'Reschedule request approved.' : 'Reschedule request declined.', 'info');
+        return data;
+      } catch (error) {
+        addToast(error.message || 'Could not process reschedule decision.', 'error');
+        return null;
+      }
+    },
+    [addToast, applyServerBooking]
+  );
+
+  const checkInBooking = useCallback(
+    async (bookingId) => {
+      try {
+        const { data } = await apiClient.post(`/bookings/${encodeURIComponent(bookingId)}/check-in`, {});
+        applyServerBooking(data);
+        addToast('Checked in at the venue. Customer notified.', 'success');
+        return data;
+      } catch (error) {
+        addToast(error.message || 'Could not record check-in.', 'error');
+        return null;
+      }
+    },
+    [addToast, applyServerBooking]
+  );
+
+  const reportBookingNoShow = useCallback(
+    async (bookingId, note = '') => {
+      try {
+        const { data } = await apiClient.post(`/bookings/${encodeURIComponent(bookingId)}/no-show-report`, { note });
+        applyServerBooking(data);
+        addToast('No-show report submitted.', 'info');
+        return data;
+      } catch (error) {
+        addToast(error.message || 'Could not submit no-show report.', 'error');
+        return null;
+      }
+    },
+    [addToast, applyServerBooking]
+  );
+
+  const selectGroupStylist = useCallback(
+    async (bookingId) => {
+      try {
+        const { data } = await apiClient.post(`/bookings/${encodeURIComponent(bookingId)}/select-stylist`, {});
+        await refreshBookings();
+        addToast('Stylist confirmed for this booking group; alternative requests released.', 'success');
+        return data;
+      } catch (error) {
+        addToast(error.message || 'Could not confirm group selection.', 'error');
+        return null;
+      }
+    },
+    [addToast, refreshBookings]
+  );
+
+  const fetchCancellationEligibility = useCallback(async (bookingId) => {
+    const { data } = await apiClient.get(`/bookings/${encodeURIComponent(bookingId)}/cancellation-eligibility`);
+    return data;
+  }, []);
+
+  const fetchBookingRefunds = useCallback(async (bookingId) => {
+    const { data } = await apiClient.get(`/bookings/${encodeURIComponent(bookingId)}/refunds`);
+    return Array.isArray(data) ? data : [];
+  }, []);
+
+  const fetchReassignmentOptions = useCallback(async (bookingId) => {
+    const { data } = await apiClient.get(`/bookings/${encodeURIComponent(bookingId)}/reassignment-options`);
+    return Array.isArray(data) ? data : [];
+  }, []);
+
+  const chooseReassignmentRecovery = useCallback(
+    async (bookingId, payload) => {
+      try {
+        const { data } = await apiClient.post(`/bookings/${encodeURIComponent(bookingId)}/reassignment-choice`, payload);
+        await refreshBookings();
+        addToast(
+          payload.choice === 'REASSIGN'
+            ? 'Free reassignment confirmed with your existing advance.'
+            : 'Full advance refund choice recorded.',
+          'success'
+        );
+        return data;
+      } catch (error) {
+        addToast(error.message || 'Could not submit recovery choice.', 'error');
+        return null;
+      }
+    },
+    [addToast, refreshBookings]
+  );
+
   return (
     <AppContext.Provider
       value={{
@@ -864,6 +1010,7 @@ export function AppProvider({ children }) {
         bookingConfirmation,
         clearBookingConfirmation,
         createBookingRequest,
+        createGroupBookingRequests,
         acceptBookingRequest,
         rejectBookingRequest,
         proposeAlternativeSlot,
@@ -872,6 +1019,14 @@ export function AppProvider({ children }) {
         cancelBooking,
         completeBooking,
         rescheduleBooking,
+        decideRescheduleRequest,
+        checkInBooking,
+        reportBookingNoShow,
+        selectGroupStylist,
+        fetchCancellationEligibility,
+        fetchBookingRefunds,
+        fetchReassignmentOptions,
+        chooseReassignmentRecovery,
         customerNotifications,
         designerNotifications,
         adminNotifications,

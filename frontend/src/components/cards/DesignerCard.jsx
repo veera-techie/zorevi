@@ -50,6 +50,8 @@ export default function DesignerCard({
     .filter((value, index, values) => value && values.indexOf(value) === index);
   const distance = designer.distance || (designer.isLive ? '' : '2.4 km');
   const locationLabel = [locationParts.join(', '), distance].filter(Boolean).join(' • ') || 'Location not specified';
+  const rawRating = Number(designer.rating || 0);
+  const formattedRating = Number.isFinite(rawRating) ? Math.round(rawRating * 10) / 10 : 0;
   const startingPriceLabel = designer.startingPrice
     ? `₹${designer.startingPrice.toLocaleString('en-IN')}`
     : designer.isLive ? 'Price on request' : '₹499';
@@ -117,7 +119,7 @@ export default function DesignerCard({
             <div className="zorevi-designer-card__dash-row">
               <Star size={14} fill="#F59E0B" color="#F59E0B" className="dash-icon" />
               <span className="rating-text">
-                <strong>{designer.rating}</strong> ({designer.reviewCount} reviews)
+                <strong>{formattedRating}</strong> ({designer.reviewCount} reviews)
               </span>
             </div>
 
@@ -190,10 +192,10 @@ export default function DesignerCard({
             )}
           </div>
 
-          <div className="zorevi-designer-card__rating-row" title={`${designer.rating} rating (${formattedReviews} reviews)`}>
+          <div className="zorevi-designer-card__rating-row" title={`${formattedRating} rating (${formattedReviews} reviews)`}>
             <div className="zorevi-designer-card__stars">
               <Star size={12} fill="#F59E0B" color="#F59E0B" />
-              <span>{designer.rating}</span>
+              <span>{formattedRating}</span>
             </div>
             <span className="zorevi-designer-card__reviews">({formattedReviews})</span>
           </div>

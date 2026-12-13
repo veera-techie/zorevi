@@ -101,6 +101,6 @@ export const CITIES = [
 
 export const PRICE_BASE = 499;
 export const PRICE_DURATION_HOURS = 2;
-export const COMMISSION_RATE = 0.12;
+export const COMMISSION_RATE = 0.05;
 export const GST_RATE = 0.18;
 

@@ -84,6 +84,20 @@ public class DesignerProfilePhotoStorage {
         }
     }
 
+    public String existingPublicUrl(UUID owner, String storageKey) {
+        if (storageKey == null || storageKey.isBlank()) {
+            return null;
+        }
+        if (isManagedKeyFormat(storageKey, owner)) {
+            if (!isManagedKey(storageKey, owner)) {
+                return null;
+            }
+            Path path = pathFor(storageKey);
+            return Files.isRegularFile(path) ? publicUrl(owner, storageKey) : null;
+        }
+        return storageKey;
+    }
+
     public static String publicUrl(UUID owner, String storageKey) {
         if (storageKey != null && isManagedKeyFormat(storageKey, owner)) {
             String filename = storageKey.substring(storageKey.lastIndexOf('/') + 1);

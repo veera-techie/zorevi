@@ -1,16 +1,25 @@
 import { useEffect, useState } from 'react';
-import { fetchPublicDesigners } from '../services/publicDesignersService';
+import { fetchPublicDesigners, getCachedPublicDesigners } from '../services/publicDesignersService';
 
 export default function usePublicDesigners(city) {
-  const [designers, setDesigners] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const initialCached = getCachedPublicDesigners(city);
+  const [designers, setDesigners] = useState(() => initialCached ?? []);
+  const [loading, setLoading] = useState(() => initialCached === null);
   const [error, setError] = useState('');
 
   useEffect(() => {
     let active = true;
     let fetching = false;
-    setDesigners([]);
-    setLoading(true);
+    const cached = getCachedPublicDesigners(city);
+    const hasCached = Array.isArray(cached);
+
+    if (hasCached) {
+      setDesigners(cached);
+      setLoading(false);
+    } else {
+      setDesigners([]);
+      setLoading(true);
+    }
     setError('');
 
     const load = async () => {

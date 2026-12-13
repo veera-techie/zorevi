@@ -10,6 +10,7 @@ import jakarta.persistence.LockModeType;
 
 public interface DesignerPayoutRepository extends JpaRepository<DesignerPayoutEntity, UUID> {
     List<DesignerPayoutEntity> findAllByOrderByCreatedAtDesc();
+    List<DesignerPayoutEntity> findAllByDesignerIdOrderByCreatedAtDesc(UUID designerId);
     Optional<DesignerPayoutEntity> findByBookingId(UUID bookingId);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @org.springframework.data.jpa.repository.Query("select p from DesignerPayoutEntity p where p.id = :id")

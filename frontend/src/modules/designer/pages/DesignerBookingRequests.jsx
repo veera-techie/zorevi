@@ -12,7 +12,13 @@ import ImageWithFallback from '../../../components/common/ImageWithFallback';
 import { formatDate, formatDateTime, normalizeBookingStatusKey } from '../../../utils';
 
 export default function DesignerBookingRequests() {
-  const { bookings, acceptBookingRequest, rejectBookingRequest, proposeAlternativeSlot, addToast } = useApp();
+  const {
+    bookings,
+    acceptBookingRequest,
+    rejectBookingRequest,
+    proposeAlternativeSlot,
+    decideRescheduleRequest,
+  } = useApp();
   const { user } = useAuth();
 
   const [activeTab, setActiveTab] = useState('pending'); // 'pending', 'all'
@@ -34,12 +40,12 @@ export default function DesignerBookingRequests() {
     user?.id ? booking.designerId === user.id : Boolean(demoDesignerId && booking.designerId === demoDesignerId));
   const pendingRequests = designerBookings.filter((b) => {
     const key = normalizeBookingStatusKey(b.status);
-    return key === 'pending' || key === 'alternative';
+    return key === 'pending' || key === 'alternative' || b.rescheduleStatus === 'REQUESTED';
   });
 
   const allRequests = designerBookings.filter((b) => {
     const key = normalizeBookingStatusKey(b.status);
-    return key === 'pending' || key === 'alternative' || key === 'rejected' || key === 'accepted';
+    return key === 'pending' || key === 'alternative' || key === 'rejected' || key === 'accepted' || b.rescheduleStatus === 'REQUESTED';
   });
 
   const displayRequests = activeTab === 'pending' ? pendingRequests : allRequests;
@@ -263,6 +269,22 @@ export default function DesignerBookingRequests() {
                 </div>
 
                 {/* Action Buttons Row */}
+                {req.rescheduleStatus === 'REQUESTED' && (
+                  <div style={{ background: '#FFFBEB', border: '1px solid #FCD34D', borderRadius: 12, padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+                    <span style={{ fontSize: '0.84rem', color: '#92400E' }}>
+                      <strong>Reschedule Request:</strong> {formatDate(req.rescheduleRequestedDate)} at {req.rescheduleRequestedTime}
+                      {req.rescheduleNote ? ` • ${req.rescheduleNote}` : ''}
+                    </span>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <button type="button" className="zorevi-btn zorevi-btn--primary zorevi-btn--sm" onClick={() => decideRescheduleRequest(req.id, true, 'Approved requested slot')}>
+                        Approve Reschedule
+                      </button>
+                      <button type="button" className="zorevi-btn zorevi-btn--outline zorevi-btn--sm" onClick={() => decideRescheduleRequest(req.id, false, 'Requested time unavailable')}>
+                        Decline
+                      </button>
+                    </div>
+                  </div>
+                )}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '14px', borderTop: '1px solid #F3F4F6', flexWrap: 'wrap', gap: '10px' }}>
                   <button
                     type="button"

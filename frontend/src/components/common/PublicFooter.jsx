@@ -121,6 +121,7 @@ export default function PublicFooter({ role }) {
               <label htmlFor="footer-newsletter-email" className="sr-only">Email address</label>
               <input
                 id="footer-newsletter-email"
+                name="newsletterEmail"
                 type="email"
                 placeholder="Enter your email"
                 value={email}
@@ -165,6 +166,14 @@ export default function PublicFooter({ role }) {
         <div className="zorevi-footer__bottom">
           <p>© {new Date().getFullYear()} Zorevi Technologies Pvt Ltd. All rights reserved.</p>
           <div className="zorevi-footer__legal">
+            <Link to="/cancellation-policy">Cancellation Policy</Link>
+            <span>•</span>
+            <Link to="/refund-policy">Refund Policy</Link>
+            <span>•</span>
+            <Link to="/stylist-terms">Stylist Terms</Link>
+            <span>•</span>
+            <Link to="/partner-terms">Partner Terms</Link>
+            <span>•</span>
             <Link to="/privacy">Privacy Policy</Link>
             <span>•</span>
             <Link to="/terms">Terms &amp; Conditions</Link>

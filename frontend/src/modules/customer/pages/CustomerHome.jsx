@@ -21,13 +21,12 @@ import {
 import DesignerCard from '../../../components/cards/DesignerCard';
 import FashionHubCard from '../../../components/cards/FashionHubCard';
 import HappyCustomersSection from '../../../components/testimonials/HappyCustomersSection';
+import { SkeletonCard } from '../../../components/common/MotionPrimitives';
 import { useApp } from '../../../context/AppContext';
 import { useAuth } from '../../../context/AuthContext';
 import { CATEGORIES, PRICE_BASE, PRICE_DURATION_HOURS } from '../../../constants';
-import { mockDesigners } from '../../../services/mockData';
 import { ensureUniqueStylistImages } from '../../../services/publicDiscoveryData';
 import usePublicDesigners from '../../../hooks/usePublicDesigners';
-import { mergeWithDemoDesigners } from '../../../services/publicDesignersService';
 import apiClient from '../../../services/apiClient';
 import { isCustomerBooking } from '../../../utils';
 import { resolveFashionHubImage } from '../../../utils/fashionHubImage';
@@ -55,6 +54,42 @@ const heroSlides = [
     objectPosition: 'center 22%',
   },
 ];
+
+const HUBS_CACHE_PREFIX = 'zorevi:customer-hubs:';
+const hubsMemoryCache = new Map();
+
+function normalizeHubCityKey(city) {
+  return String(city || '').trim().toLowerCase() || '__all__';
+}
+
+function getCachedCustomerHubs(city) {
+  const key = normalizeHubCityKey(city);
+  if (hubsMemoryCache.has(key)) {
+    return hubsMemoryCache.get(key);
+  }
+  if (typeof window === 'undefined' || !window.sessionStorage) return null;
+  try {
+    const raw = window.sessionStorage.getItem(`${HUBS_CACHE_PREFIX}${key}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return null;
+    hubsMemoryCache.set(key, parsed);
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function setCachedCustomerHubs(city, hubs) {
+  const key = normalizeHubCityKey(city);
+  hubsMemoryCache.set(key, hubs);
+  if (typeof window === 'undefined' || !window.sessionStorage) return;
+  try {
+    window.sessionStorage.setItem(`${HUBS_CACHE_PREFIX}${key}`, JSON.stringify(hubs));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 
 function mapDashboardFashionHub(hub) {
   return {
@@ -131,21 +166,24 @@ function getCategoryIcon(id) {
 
 export default function CustomerHome() {
   const { selectedCity, wishlist, userLocation, addToast } = useApp();
-  const { user } = useAuth();
+  const { user, sessionVerified } = useAuth();
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [activeHeroSlide, setActiveHeroSlide] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
-  const [displayFashionHubs, setDisplayFashionHubs] = useState([]);
+  const initialCachedHubs = getCachedCustomerHubs(selectedCity);
+  const [displayFashionHubs, setDisplayFashionHubs] = useState(() => initialCachedHubs ?? []);
+  const [loadingHubs, setLoadingHubs] = useState(() => initialCachedHubs === null);
   const timerRef = useRef(null);
   const { designers: liveDesigners, loading: loadingDesigners, error: designerLoadError } = usePublicDesigners(selectedCity);
 
-  const cityDemoDesigners = mockDesigners.filter((designer) => matchesCity(designer, selectedCity));
-  const displayDesigners = mergeWithDemoDesigners(
-    liveDesigners.filter((designer) => matchesCity(designer, selectedCity)),
-    cityDemoDesigners,
+  const displayDesigners = useMemo(
+    () => liveDesigners.filter((designer) => matchesCity(designer, selectedCity)),
+    [liveDesigners, selectedCity],
   );
-  const filteredDesigners = displayDesigners
-    .filter((designer) => matchesCategory(designer, selectedCategory));
+  const filteredDesigners = useMemo(
+    () => displayDesigners.filter((designer) => matchesCategory(designer, selectedCategory)),
+    [displayDesigners, selectedCategory],
+  );
 
   const [priorityBookings, setPriorityBookings] = useState([]);
   const [priorityBookingsLoaded, setPriorityBookingsLoaded] = useState(false);
@@ -154,15 +192,31 @@ export default function CustomerHome() {
 
   useEffect(() => {
     let active = true;
+    const cachedHubs = getCachedCustomerHubs(selectedCity);
+    if (Array.isArray(cachedHubs)) {
+      setDisplayFashionHubs(cachedHubs);
+      setLoadingHubs(false);
+    } else {
+      setDisplayFashionHubs([]);
+      setLoadingHubs(true);
+    }
+
     apiClient.get(`/catalog/hubs?city=${encodeURIComponent(selectedCity || '')}`).then(({ data }) => {
-      if (active) setDisplayFashionHubs((data || []).slice(0, 4).map(mapDashboardFashionHub));
-    }).catch((error) => { if (active) console.error('Could not load fashion hubs', error); });
+      if (!active) return;
+      const mapped = (data || []).slice(0, 4).map(mapDashboardFashionHub);
+      setCachedCustomerHubs(selectedCity, mapped);
+      setDisplayFashionHubs(mapped);
+    }).catch((error) => {
+      if (active) console.error('Could not load fashion hubs', error);
+    }).finally(() => {
+      if (active) setLoadingHubs(false);
+    });
     return () => { active = false; };
   }, [selectedCity]);
 
   useEffect(() => {
     let active = true;
-    if (!isCustomer) {
+    if (!isCustomer || !sessionVerified) {
       setPriorityBookings([]);
       setPriorityBookingsLoaded(false);
       return undefined;
@@ -189,7 +243,7 @@ export default function CustomerHome() {
       active = false;
       window.removeEventListener('focus', loadPriorityBookings);
     };
-  }, [isCustomer, user, addToast]);
+  }, [isCustomer, sessionVerified, user, addToast]);
 
   const priorityItems = useMemo(() => {
     if (!isCustomer || !priorityBookingsLoaded) return [];
@@ -452,10 +506,18 @@ export default function CustomerHome() {
           </Link>
         </div>
 
-        {loadingDesigners && <p role="status">Refreshing personal stylist profiles…</p>}
-        {designerLoadError && <p role="alert">Live personal stylist profiles could not be refreshed. Showing available profiles instead.</p>}
-
-        {filteredDesigners.length > 0 ? (
+        {loadingDesigners && displayDesigners.length === 0 ? (
+          <div className="customer-home-designers__grid" aria-busy="true" aria-label="Loading personal stylists">
+            {[0, 1, 2, 3].map((idx) => (
+              <SkeletonCard key={idx} height={410} />
+            ))}
+          </div>
+        ) : designerLoadError && displayDesigners.length === 0 ? (
+          <div className="customer-home-designers__empty" role="alert">
+            <h3>Live personal stylist profiles could not be loaded</h3>
+            <p>{designerLoadError}</p>
+          </div>
+        ) : filteredDesigners.length > 0 ? (
           <div className="customer-home-designers__grid">
             {ensureUniqueStylistImages(filteredDesigners).map((designer) => (
               <DesignerCard
@@ -489,9 +551,11 @@ export default function CustomerHome() {
         </div>
 
         <div className="customer-home-malls__grid">
-          {displayFashionHubs.map((hub) => (
-            <FashionHubCard key={hub.id} hub={hub} role="customer" />
-          ))}
+          {loadingHubs && displayFashionHubs.length === 0
+            ? [0, 1, 2, 3].map((idx) => <SkeletonCard key={idx} height={280} />)
+            : displayFashionHubs.map((hub) => (
+              <FashionHubCard key={hub.id} hub={hub} role="customer" />
+            ))}
         </div>
       </section>
 

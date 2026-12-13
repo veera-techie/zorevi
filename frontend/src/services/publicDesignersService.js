@@ -1,6 +1,45 @@
 import apiClient from './apiClient';
 import { resolveStylistImage } from '../utils/stylistImage';
 
+const CACHE_KEY_PREFIX = 'zorevi:public-designers:';
+const memoryCache = new Map();
+const inFlightRequests = new Map();
+
+function normalizeCityKey(city) {
+  return String(city || '').trim().toLowerCase() || '__all__';
+}
+
+export function getCachedPublicDesigners(city) {
+  const key = normalizeCityKey(city);
+  if (memoryCache.has(key)) {
+    return memoryCache.get(key);
+  }
+  if (typeof window === 'undefined' || !window.sessionStorage) {
+    return null;
+  }
+  try {
+    const raw = window.sessionStorage.getItem(`${CACHE_KEY_PREFIX}${key}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return null;
+    memoryCache.set(key, parsed);
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function setCachedPublicDesigners(city, results) {
+  const key = normalizeCityKey(city);
+  memoryCache.set(key, results);
+  if (typeof window === 'undefined' || !window.sessionStorage) return;
+  try {
+    window.sessionStorage.setItem(`${CACHE_KEY_PREFIX}${key}`, JSON.stringify(results));
+  } catch {
+    // Ignore storage quota or private browsing errors
+  }
+}
+
 export function mapPublicDesigner(designer) {
   const city = designer.city || '';
   const experience = designer.experience || '';
@@ -16,6 +55,7 @@ export function mapPublicDesigner(designer) {
   });
   const durationMinutes = Number(designer.sessionDurationMinutes || 120);
   const hours = Math.round((durationMinutes / 60) * 10) / 10;
+  const ratingValue = Number(designer.averageRating || 0);
 
   return {
     id: designer.id,
@@ -40,7 +80,7 @@ export function mapPublicDesigner(designer) {
     avatar: image,
     image,
     socialAccounts: designer.socialAccounts || {},
-    rating: Number(designer.averageRating || 0),
+    rating: Number.isFinite(ratingValue) ? Math.round(ratingValue * 10) / 10 : 0,
     reviewCount: Number(designer.reviewCount || 0),
     isVerified: true,
     isLive: true,
@@ -48,9 +88,24 @@ export function mapPublicDesigner(designer) {
 }
 
 export async function fetchPublicDesigners(city) {
-  const { data } = await apiClient.get(`/catalog/designers?city=${encodeURIComponent(city || '')}`);
-  if (!Array.isArray(data)) throw new Error('The personal stylist directory returned an invalid response.');
-  return data.map(mapPublicDesigner);
+  const key = normalizeCityKey(city);
+  if (inFlightRequests.has(key)) {
+    return inFlightRequests.get(key);
+  }
+
+  const request = apiClient.get(`/catalog/designers?city=${encodeURIComponent(city || '')}`)
+    .then(({ data }) => {
+      if (!Array.isArray(data)) throw new Error('The personal stylist directory returned an invalid response.');
+      const mapped = data.map(mapPublicDesigner);
+      setCachedPublicDesigners(city, mapped);
+      return mapped;
+    })
+    .finally(() => {
+      inFlightRequests.delete(key);
+    });
+
+  inFlightRequests.set(key, request);
+  return request;
 }
 
 export function mergeWithDemoDesigners(liveDesigners, demoDesigners) {

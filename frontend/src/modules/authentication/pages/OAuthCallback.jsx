@@ -45,7 +45,10 @@ export default function OAuthCallback() {
   }, [failed, isLoading, navigate, user]);
 
   return (
-    <AuthShell>
+    <AuthShell
+      image="/images/customer-login-family.png"
+      imageAlt="Stylish Indian family shopping together with Zorevi"
+    >
       <header className="zorevi-auth-form-header">
         <h2 className="zorevi-auth-form-title">{failed ? 'Google sign-in could not be completed' : 'Completing sign-in'}</h2>
         <p className="zorevi-auth-form-sub">
@@ -53,7 +56,13 @@ export default function OAuthCallback() {
         </p>
       </header>
       {failed && <p className="zorevi-auth-error" role="alert">{errorMessage}</p>}
-      {failed && <p className="zorevi-auth-footer-prompt"><Link className="zorevi-auth-link" to={`/${role}/login`}>Back to sign in</Link></p>}
+      {failed && (
+        <p className="zorevi-auth-footer-prompt">
+          <Link className="zorevi-auth-submit" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }} to={`/${role}/login`}>
+            Back to sign in
+          </Link>
+        </p>
+      )}
     </AuthShell>
   );
 }

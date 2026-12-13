@@ -227,6 +227,20 @@ export function calculateSessionEnd(startTime, durationHours) {
   return `${String(endH).padStart(2, '0')}:${String(endMin).padStart(2, '0')}`;
 }
 
+export function formatCountdownSeconds(totalSeconds) {
+  const safe = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+export function newIdempotencyKey(prefix = 'zrv') {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `${prefix}-${crypto.randomUUID()}`;
+  }
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 export function getCountdown(endDateStr) {
   const now = new Date();
   const end = new Date(endDateStr);

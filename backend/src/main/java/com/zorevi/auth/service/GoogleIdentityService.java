@@ -52,20 +52,33 @@ public class GoogleIdentityService {
         if (user == null) {
             user = users.findByEmail(email).orElse(null);
             if (user != null) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT,
-                        "This email is already registered. Sign in with your existing account.");
+                boolean allowAutoLink = user.isEmailVerified()
+                        && (role == UserRole.CUSTOMER || role == UserRole.DESIGNER)
+                        && user.getRoles().contains(role);
+                if (!allowAutoLink) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT,
+                            "This email is already registered. Sign in with your existing account.");
+                }
+                if (!user.isEnabled()) {
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This account is currently disabled.");
+                }
+                if (role == UserRole.CUSTOMER && customerProfiles.findById(user.getId()).isEmpty()) {
+                    customerProfiles.save(new CustomerProfileEntity(user.getId(), now));
+                }
+                shouldLinkIdentity = true;
+            } else {
+                if (role != UserRole.CUSTOMER) {
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                            "Create and verify an account, then link your application before using Google for this role.");
+                }
+                String name = nameValue == null || nameValue.isBlank() ? email : nameValue.trim();
+                String username = accounts.uniqueUsername(email, null, UserRole.CUSTOMER);
+                user = users.saveAndFlush(UserEntity.googleCustomer(name, email, username,
+                        passwordEncoder.encode(randomUnusablePassword()), now));
+                user.verifyEmail(now);
+                customerProfiles.save(new CustomerProfileEntity(user.getId(), now));
+                shouldLinkIdentity = true;
             }
-            if (role != UserRole.CUSTOMER) {
-                throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                        "Create and verify an account, then link your application before using Google for this role.");
-            }
-            String name = nameValue == null || nameValue.isBlank() ? email : nameValue.trim();
-            String username = accounts.uniqueUsername(email, null, UserRole.CUSTOMER);
-            user = users.saveAndFlush(UserEntity.googleCustomer(name, email, username,
-                    passwordEncoder.encode(randomUnusablePassword()), now));
-            user.verifyEmail(now);
-            customerProfiles.save(new CustomerProfileEntity(user.getId(), now));
-            shouldLinkIdentity = true;
         }
         if (shouldLinkIdentity) {
             identities.save(new ExternalIdentityEntity(user.getId(), "google", subject, email, now));

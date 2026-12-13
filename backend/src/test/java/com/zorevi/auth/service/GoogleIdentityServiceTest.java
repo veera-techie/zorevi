@@ -54,16 +54,18 @@ class GoogleIdentityServiceTest {
     }
 
     @Test
-    void signupReportsWhenEmailIsAlreadyRegisteredWithoutLinkingGoogle() {
+    void verifiedCustomerWithExistingEmailLinksGoogleIdentityOnSignIn() {
         UserEntity existing = verifiedCustomer();
         when(identities.findByProviderAndProviderSubject("google", "google-subject")).thenReturn(Optional.empty());
         when(users.findByEmail("person@example.com")).thenReturn(Optional.of(existing));
+        when(customerProfiles.findById(existing.getId())).thenReturn(Optional.of(mock(CustomerProfileEntity.class)));
+        when(accounts.saveGoogleLogin(existing)).thenReturn(existing);
 
-        ResponseStatusException error = assertThrows(ResponseStatusException.class,
-                () -> service.resolve("google-subject", "person@example.com", "Person", true, "customer"));
+        UserEntity result = service.resolve("google-subject", "person@example.com", "Person", true, "customer");
 
-        assertEquals("This email is already registered. Sign in with your existing account.", error.getReason());
-        verify(identities, never()).save(any(ExternalIdentityEntity.class));
+        assertSame(existing, result);
+        verify(identities).save(any(ExternalIdentityEntity.class));
+        verify(accounts).saveGoogleLogin(existing);
     }
 
     @Test
@@ -93,17 +95,34 @@ class GoogleIdentityServiceTest {
     }
 
     @Test
-    void signInDoesNotLinkPasswordAccountWithMatchingEmail() {
+    void signInLinksVerifiedPasswordAccountWithMatchingCaseInsensitiveEmail() {
         UserEntity existing = verifiedCustomer();
         when(identities.findByProviderAndProviderSubject("google", "google-subject")).thenReturn(Optional.empty());
         when(users.findByEmail("person@example.com")).thenReturn(Optional.of(existing));
+        when(customerProfiles.findById(existing.getId())).thenReturn(Optional.of(mock(CustomerProfileEntity.class)));
+        when(accounts.saveGoogleLogin(existing)).thenReturn(existing);
+
+        UserEntity result = service.resolve("google-subject", " Person@Example.com ", "Person", true, "customer");
+
+        assertSame(existing, result);
+        verify(identities).save(any(ExternalIdentityEntity.class));
+        verify(accounts).saveGoogleLogin(existing);
+    }
+
+    @Test
+    void adminAccountIsNotAutoLinkedByGoogleWithoutExistingIdentity() {
+        Instant now = Instant.now();
+        UserEntity admin = new UserEntity("Admin", "admin@zorevi.in", "admin", "password-hash", now, UserRole.ADMIN);
+        admin.verifyEmail(now);
+        when(identities.findByProviderAndProviderSubject("google", "google-subject")).thenReturn(Optional.empty());
+        when(users.findByEmail("admin@zorevi.in")).thenReturn(Optional.of(admin));
 
         ResponseStatusException error = assertThrows(ResponseStatusException.class,
-                () -> service.resolve("google-subject", " Person@Example.com ", "Person", true, "customer"));
+                () -> service.resolve("google-subject", "admin@zorevi.in", "Admin", true, "admin"));
 
         assertEquals("This email is already registered. Sign in with your existing account.", error.getReason());
         verify(identities, never()).save(any(ExternalIdentityEntity.class));
-        verify(accounts, never()).saveGoogleLogin(existing);
+        verify(accounts, never()).saveGoogleLogin(admin);
     }
 
     @Test

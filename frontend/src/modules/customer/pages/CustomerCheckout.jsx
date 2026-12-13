@@ -82,7 +82,7 @@ export default function CustomerCheckout() {
             },
           });
         }
-        else if (outcome === 'FAILED') navigate('/customer/payment/failed');
+        else if (outcome === 'FAILED') navigate(`/customer/payment/failed?bookingReference=${encodeURIComponent(bookingReference)}&stage=${encodeURIComponent(paymentStage)}`);
         else setError('The payment provider result was not verified by the server.');
       } catch (requestError) { setError(requestError.message || 'The payment result could not be verified.'); }
     };
@@ -104,7 +104,12 @@ export default function CustomerCheckout() {
       if (!roles.includes('customer')) {
         throw new Error('Your current sign-in is not a customer account. Sign in with a customer account to make booking payments.');
       }
-      const { data: attempt } = await apiClient.post(`/bookings/${encodeURIComponent(bookingReference)}/payments`, { stage: paymentStage, paymentMethod: 'PAYFLOW' });
+      const idempotencyKey = `pay-${bookingReference}-${paymentStage}-${Date.now()}`;
+      const { data: attempt } = await apiClient.post(
+        `/bookings/${encodeURIComponent(bookingReference)}/payments`,
+        { stage: paymentStage, paymentMethod: 'PAYFLOW', idempotencyKey },
+        { headers: { 'Idempotency-Key': idempotencyKey } }
+      );
       popupRef.current = popup;
       attemptIdRef.current = attempt.id;
       const url = new URL('/', import.meta.env.VITE_PAYMENT_PORTAL_URL || 'http://localhost:8080');
@@ -120,7 +125,23 @@ export default function CustomerCheckout() {
 
   return <main style={{ maxWidth: 760, margin: '48px auto', padding: 28, background: '#fff', border: '1px solid #EDE9FE', borderRadius: 24, boxShadow: '0 12px 36px rgba(76, 29, 149, 0.08)' }}>
     <header style={{ marginBottom: 24 }}>
-      <p style={{ margin: '0 0 8px', color: '#7C3AED', fontSize: '0.75rem', fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase' }}>Zorevi · Secure checkout</p>
+      <p style={{ margin: '0 0 8px', color: '#7C3AED', fontSize: '0.75rem', fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase' }}>Zorevi · Demo Checkout</p>
+      <div
+        role="note"
+        style={{
+          margin: '8px 0 12px',
+          padding: '10px 14px',
+          borderRadius: 12,
+          background: '#FEF3C7',
+          border: '1px solid #F59E0B',
+          color: '#92400E',
+          fontSize: '0.8rem',
+          fontWeight: 800,
+          letterSpacing: '0.03em',
+        }}
+      >
+        DEMO PAYMENT – NO REAL MONEY IS TRANSFERRED
+      </div>
       <h1 style={{ margin: '0 0 8px', color: '#1E1B4B', fontSize: '1.8rem' }}>
         {paymentStage === 'BALANCE' ? 'Pay your remaining balance' : 'Pay your booking advance'}
       </h1>
@@ -143,8 +164,14 @@ export default function CustomerCheckout() {
           <div style={{ height: 1, margin: '18px 0', background: '#E9DDF8' }} />
           <div style={{ display: 'grid', gap: 10 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, color: '#5B5568' }}>
-              <span>Styling session total</span><strong>₹{sessionTotal.toLocaleString('en-IN')}</strong>
+              <span>Styling session service fee (100%)</span><strong>₹{sessionTotal.toLocaleString('en-IN')}</strong>
             </div>
+            {booking.shoppingBudget && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, color: '#6B7280', fontSize: '0.84rem' }}>
+                <span>Personal shopping budget (spent directly in stores, not charged here)</span>
+                <strong>{booking.shoppingBudget}</strong>
+              </div>
+            )}
             {paymentStage === 'BALANCE' && (
               <>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, color: '#5B5568' }}>
@@ -163,6 +190,11 @@ export default function CustomerCheckout() {
             <strong style={{ color: '#6D28D9', fontSize: '1.55rem' }}>₹{paymentAmount.toLocaleString('en-IN')}</strong>
           </div>
         </section>
+        {paymentStage === 'ADVANCE' && (
+          <p style={{ margin: '0 0 14px', fontSize: '0.82rem', color: '#5B5568', lineHeight: 1.5 }}>
+            Your payment is not yet confirmed. The 10-minute full-refund cancellation grace period will begin immediately after advance payment verification (applies to all bookings, including appointments within 24 hours).
+          </p>
+        )}
         <button
           type="button"
           className="zorevi-btn zorevi-btn--primary"
@@ -170,7 +202,7 @@ export default function CustomerCheckout() {
           onClick={startPayment}
           disabled={processing || loading || paymentAmount <= 0}
         >
-          {processing ? 'Starting payment…' : `Pay ₹${paymentAmount.toLocaleString('en-IN')} securely`}
+          {processing ? 'Starting demo payment…' : `Pay Demo ₹${paymentAmount.toLocaleString('en-IN')}`}
           <CreditCard size={16} /> <ArrowRight size={16} />
         </button>
         {paymentAmount <= 0 && !loading && <p role="status" style={{ color: '#047857', marginBottom: 0 }}>There is no outstanding amount for this booking.</p>}

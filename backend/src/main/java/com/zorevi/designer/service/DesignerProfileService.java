@@ -184,7 +184,7 @@ public class DesignerProfileService {
                 profile.getServiceRadius(), profile.getExperience(), profile.getBio(), readJson(profile.getSkillsJson(), STRINGS_TYPE),
                 readJson(profile.getSpecializationsJson(), STRINGS_TYPE), profile.getStartingPrice(), profile.getPortfolioLink(),
                 readJson(profile.getSocialAccountsJson(), SOCIALS_TYPE),
-                DesignerProfilePhotoStorage.publicUrl(profile.getUserId(), profile.getProfileImagePath()), profile.isActive(),
+                profilePhotos.existingPublicUrl(profile.getUserId(), profile.getProfileImagePath()), profile.isActive(),
                 profile.getCreatedAt(), profile.getUpdatedAt());
     }
 

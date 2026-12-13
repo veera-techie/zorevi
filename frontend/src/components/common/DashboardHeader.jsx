@@ -220,7 +220,16 @@ export default function DashboardHeader({ onToggleSidebar, profileDrawerOpen = f
         <form className="zorevi-dash-header__search" onSubmit={handleSearch}>
           <Search size={17} className="zorevi-dash-header__search-icon" />
           <input
+            id="zorevi-dashboard-search"
+            name="search"
             type="text"
+            aria-label={
+              role === 'designer'
+                ? 'Search bookings, services or customers'
+                : role === 'admin'
+                  ? 'Search customers, designers, bookings'
+                  : 'Search personal stylists, malls, services or occasions'
+            }
             placeholder={
               role === 'designer'
                 ? 'Search bookings, services or customers...'

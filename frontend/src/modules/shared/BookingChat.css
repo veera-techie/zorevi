@@ -594,3 +594,32 @@
   }
 }
 
+
+.zorevi-chat-meta-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  margin-top: 4px;
+  width: 100%;
+}
+
+.zorevi-chat-tick {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+}
+
+.zorevi-chat-tick.is-sent,
+.zorevi-chat-tick.is-delivered {
+  opacity: 0.74;
+}
+
+.zorevi-chat-tick.is-read {
+  color: #ddd6fe;
+  opacity: 1;
+}
+
+.zorevi-chat-msg-row--partner .zorevi-chat-meta-row {
+  justify-content: flex-start;
+}

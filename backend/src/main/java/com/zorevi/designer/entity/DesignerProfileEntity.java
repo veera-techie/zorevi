@@ -122,6 +122,11 @@ public class DesignerProfileEntity {
         this.updatedAt = now;
     }
 
+    public void setActive(boolean active, Instant now) {
+        this.active = active;
+        this.updatedAt = now;
+    }
+
     public void seedDevelopmentMetadata(String title, String city, String experience, String bio,
             String skillsJson, String specializationsJson, BigDecimal startingPrice,
             String profileImagePath, Instant now) {

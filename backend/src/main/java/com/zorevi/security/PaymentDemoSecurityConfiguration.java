@@ -45,6 +45,7 @@ public class PaymentDemoSecurityConfiguration {
                 .authorizeHttpRequests(authorize -> authorize
 						.requestMatchers("/api/admin/**").hasRole("ADMIN")
 						.requestMatchers("/api/designer/availability/**").hasRole("DESIGNER")
+						.requestMatchers("/api/designer/earnings/**").hasRole("DESIGNER")
 						.requestMatchers("/api/bookings/**").authenticated()
 						.requestMatchers("/api/demo/booking-payments/**").authenticated()
 						.requestMatchers("/api/payment-webhooks/**").permitAll()
@@ -82,7 +83,7 @@ public class PaymentDemoSecurityConfiguration {
         configuration.setAllowedMethods(List.of(
                 "GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of(
-                "Content-Type", "Accept", "X-XSRF-TOKEN"));
+                "Content-Type", "Accept", "X-XSRF-TOKEN", "Idempotency-Key"));
         configuration.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source =

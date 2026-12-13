@@ -14,7 +14,17 @@ public interface BookingPaymentAttemptRepository extends JpaRepository<BookingPa
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select attempt from BookingPaymentAttemptEntity attempt where attempt.id = :id")
     Optional<BookingPaymentAttemptEntity> findByIdForUpdate(@Param("id") UUID id);
+
     Optional<BookingPaymentAttemptEntity> findByProviderEventId(String eventId);
+
+    Optional<BookingPaymentAttemptEntity> findByBookingIdAndPaymentStageAndIdempotencyKey(
+            UUID bookingId, String paymentStage, String idempotencyKey);
+
     List<BookingPaymentAttemptEntity> findAllByBookingReferenceOrderByCreatedAtDesc(String bookingReference);
-    Optional<BookingPaymentAttemptEntity> findFirstByBookingIdAndPaymentStageAndStatusOrderByCreatedAtDesc(UUID bookingId, String stage, String status);
+
+    Optional<BookingPaymentAttemptEntity> findFirstByBookingIdAndPaymentStageAndStatusOrderByCreatedAtDesc(
+            UUID bookingId, String stage, String status);
+
+    Optional<BookingPaymentAttemptEntity> findFirstByBookingIdAndPaymentStageOrderByCreatedAtDesc(
+            UUID bookingId, String stage);
 }

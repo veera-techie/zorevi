@@ -25,6 +25,12 @@ public class BookingChatMessageEntity {
     @Column(nullable = false, length = 4000)
     private String message;
 
+    @Column(name = "delivered_at")
+    private Instant deliveredAt;
+
+    @Column(name = "read_at")
+    private Instant readAt;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -35,11 +41,30 @@ public class BookingChatMessageEntity {
         this.senderId = senderId;
         this.message = message;
         this.createdAt = Instant.now();
+        this.deliveredAt = this.createdAt;
+    }
+
+    public void markDelivered(Instant now) {
+        if (this.deliveredAt == null) {
+            this.deliveredAt = now == null ? Instant.now() : now;
+        }
+    }
+
+    public void markRead(Instant now) {
+        Instant ts = now == null ? Instant.now() : now;
+        if (this.deliveredAt == null) {
+            this.deliveredAt = ts;
+        }
+        if (this.readAt == null) {
+            this.readAt = ts;
+        }
     }
 
     public UUID getId() { return id; }
     public UUID getBookingId() { return bookingId; }
     public UUID getSenderId() { return senderId; }
     public String getMessage() { return message; }
+    public Instant getDeliveredAt() { return deliveredAt; }
+    public Instant getReadAt() { return readAt; }
     public Instant getCreatedAt() { return createdAt; }
 }

@@ -43,13 +43,22 @@ const AdminServices = ({ initialTab }) => {
     cancellationPenaltyPercent: 15
   });
 
-  // Commission state
+  // Commission state (approved default: 5%)
   const [commissionConfig, setCommissionConfig] = useState({
-    standardRate: 12,
-    vipRate: 10,
-    introductoryRate: 8,
+    standardRate: 5,
+    vipRate: 5,
+    introductoryRate: 5,
     payoutCycle: 'WEEKLY_WEDNESDAY',
-    minimumPayoutThreshold: 1000
+    minimumPayoutThreshold: 500
+  });
+
+  // Admin-configurable cancellation & tiered refund policy
+  const [cancellationPolicy, setCancellationPolicy] = useState({
+    gracePeriodMinutes: 10,
+    normalCancellationHours: 24,
+    noShowGraceMinutes: 30,
+    applyCommissionToNoShow: false,
+    tiers: []
   });
 
   // Designer-created services (admin read-only)
@@ -60,16 +69,24 @@ const AdminServices = ({ initialTab }) => {
 
   const loadCatalog = async () => {
     try {
-      const [categoryResponse, designerServiceResponse, pricingResponse, commissionResponse] = await Promise.all([
+      const [categoryResponse, designerServiceResponse, pricingResponse, commissionResponse, policyResponse] = await Promise.all([
         apiClient.get('/admin/catalog/categories'),
         apiClient.get('/admin/catalog/designer-services'),
         apiClient.get('/admin/catalog/settings/pricing'),
         apiClient.get('/admin/catalog/settings/commission'),
+        apiClient.get('/admin/catalog/settings/cancellation_policy'),
       ]);
       setDesignerServices(Array.isArray(designerServiceResponse.data) ? designerServiceResponse.data : []);
       setCategories((categoryResponse.data || []).map((category) => ({ ...category, status: category.active ? 'Active' : 'Disabled' })));
       if (Object.keys(pricingResponse.data || {}).length) setPricingConfig((current) => ({ ...current, ...pricingResponse.data }));
       if (Object.keys(commissionResponse.data || {}).length) setCommissionConfig((current) => ({ ...current, ...commissionResponse.data }));
+      if (Object.keys(policyResponse.data || {}).length) {
+        setCancellationPolicy((current) => ({
+          ...current,
+          ...policyResponse.data,
+          tiers: Array.isArray(policyResponse.data.tiers) ? policyResponse.data.tiers : current.tiers,
+        }));
+      }
     } catch (error) { addToast(error.message || 'Could not load the saved catalog.', 'error'); }
   };
 
@@ -85,6 +102,40 @@ const AdminServices = ({ initialTab }) => {
     e.preventDefault();
     try { await apiClient.put('/admin/catalog/settings/commission', commissionConfig); addToast('Commission configuration saved.', 'success'); }
     catch (error) { addToast(error.message || 'Could not save commission configuration.', 'error'); }
+  };
+
+  const handleSaveCancellationPolicy = async (e) => {
+    e.preventDefault();
+    try {
+      await apiClient.put('/admin/catalog/settings/cancellation_policy', cancellationPolicy);
+      addToast('Cancellation & tiered refund policy saved.', 'success');
+    } catch (error) {
+      addToast(error.message || 'Could not save cancellation policy.', 'error');
+    }
+  };
+
+  const addPolicyTier = () => {
+    setCancellationPolicy((prev) => ({
+      ...prev,
+      tiers: [
+        ...(prev.tiers || []),
+        { minHoursBeforeAppointment: 24, maxHoursBeforeAppointment: null, refundPercent: 0, label: 'Custom Policy Band' },
+      ],
+    }));
+  };
+
+  const updatePolicyTier = (idx, field, value) => {
+    setCancellationPolicy((prev) => ({
+      ...prev,
+      tiers: (prev.tiers || []).map((tier, i) => (i === idx ? { ...tier, [field]: value } : tier)),
+    }));
+  };
+
+  const removePolicyTier = (idx) => {
+    setCancellationPolicy((prev) => ({
+      ...prev,
+      tiers: (prev.tiers || []).filter((_, i) => i !== idx),
+    }));
   };
 
   return (
@@ -333,6 +384,115 @@ const AdminServices = ({ initialTab }) => {
               </button>
             </form>
           </div>
+
+          <div className="zorevi-admin-card" style={{ marginTop: '20px' }}>
+            <h3 className="zorevi-admin-card__title">Cancellation Grace Period &amp; Configurable Refund Tiers</h3>
+            <p style={{ fontSize: '0.86rem', color: '#6b7280', margin: '0 0 16px 0' }}>
+              Configure the post-advance grace window (10 min approved default), normal 24h window, 30-min no-show grace, and optional post-grace refund bands. Leave tiers empty to route all post-grace refunds through Admin review.
+            </p>
+            <form onSubmit={handleSaveCancellationPolicy} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '12px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '4px' }}>Grace Period (Minutes)</label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="120"
+                    value={cancellationPolicy.gracePeriodMinutes}
+                    onChange={(e) => setCancellationPolicy({ ...cancellationPolicy, gracePeriodMinutes: Number(e.target.value) })}
+                    style={{ width: '100%', padding: '9px', borderRadius: '8px', border: '1px solid #d1d5db' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '4px' }}>Normal Window (Hours)</label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={cancellationPolicy.normalCancellationHours}
+                    onChange={(e) => setCancellationPolicy({ ...cancellationPolicy, normalCancellationHours: Number(e.target.value) })}
+                    style={{ width: '100%', padding: '9px', borderRadius: '8px', border: '1px solid #d1d5db' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: '4px' }}>No-Show Grace (Minutes)</label>
+                  <input
+                    type="number"
+                    min="5"
+                    value={cancellationPolicy.noShowGraceMinutes}
+                    onChange={(e) => setCancellationPolicy({ ...cancellationPolicy, noShowGraceMinutes: Number(e.target.value) })}
+                    style={{ width: '100%', padding: '9px', borderRadius: '8px', border: '1px solid #d1d5db' }}
+                  />
+                </div>
+              </div>
+
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.84rem', color: '#1e1b4b' }}>
+                <input
+                  type="checkbox"
+                  checked={Boolean(cancellationPolicy.applyCommissionToNoShow)}
+                  onChange={(e) => setCancellationPolicy({ ...cancellationPolicy, applyCommissionToNoShow: e.target.checked })}
+                />
+                <span>Deduct Zorevi commission on verified no-show compensation (unapproved default: off)</span>
+              </label>
+
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                  <strong style={{ fontSize: '0.86rem', color: '#1e1b4b' }}>Tiered Post-Grace Refund Bands ({(cancellationPolicy.tiers || []).length})</strong>
+                  <button type="button" className="zorevi-btn zorevi-btn--outline zorevi-btn--sm" onClick={addPolicyTier}>+ Add Policy Tier</button>
+                </div>
+                {(cancellationPolicy.tiers || []).length === 0 ? (
+                  <p style={{ fontSize: '0.8rem', color: '#6b7280', margin: 0 }}>
+                    No unapproved refund percentages are active. Post-grace cancellations enter Admin review until explicit tiers are added.
+                  </p>
+                ) : (
+                  <div style={{ display: 'grid', gap: 10 }}>
+                    {cancellationPolicy.tiers.map((tier, idx) => (
+                      <div key={idx} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1.2fr auto', gap: 8, alignItems: 'center' }}>
+                        <input
+                          type="number"
+                          min="0"
+                          placeholder="Min hrs"
+                          value={tier.minHoursBeforeAppointment}
+                          onChange={(e) => updatePolicyTier(idx, 'minHoursBeforeAppointment', Number(e.target.value))}
+                          style={{ padding: '8px', borderRadius: '8px', border: '1px solid #d1d5db' }}
+                        />
+                        <input
+                          type="number"
+                          min="0"
+                          placeholder="Max hrs (blank=∞)"
+                          value={tier.maxHoursBeforeAppointment ?? ''}
+                          onChange={(e) => updatePolicyTier(idx, 'maxHoursBeforeAppointment', e.target.value === '' ? null : Number(e.target.value))}
+                          style={{ padding: '8px', borderRadius: '8px', border: '1px solid #d1d5db' }}
+                        />
+                        <input
+                          type="number"
+                          min="0"
+                          max="100"
+                          placeholder="Refund %"
+                          value={tier.refundPercent}
+                          onChange={(e) => updatePolicyTier(idx, 'refundPercent', Number(e.target.value))}
+                          style={{ padding: '8px', borderRadius: '8px', border: '1px solid #d1d5db' }}
+                        />
+                        <input
+                          type="text"
+                          placeholder="Label"
+                          value={tier.label || ''}
+                          onChange={(e) => updatePolicyTier(idx, 'label', e.target.value)}
+                          style={{ padding: '8px', borderRadius: '8px', border: '1px solid #d1d5db' }}
+                        />
+                        <button type="button" className="zorevi-btn zorevi-btn--ghost zorevi-btn--sm" style={{ color: '#DC2626' }} onClick={() => removePolicyTier(idx)}>
+                          Remove
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <button type="submit" className="zorevi-btn zorevi-btn--primary" style={{ alignSelf: 'flex-start' }}>
+                <Save size={16} /> Save Cancellation &amp; Refund Policy
+              </button>
+            </form>
+          </div>
         </div>
       )}
 
@@ -360,7 +520,7 @@ const AdminServices = ({ initialTab }) => {
                     style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db' }}
                   />
                   <span style={{ fontSize: '0.72rem', color: '#6b7280' }}>
-                    Default screenshot commission: 12%
+                    Approved Zorevi default commission: 5%
                   </span>
                 </div>
 

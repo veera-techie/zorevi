@@ -17,11 +17,12 @@ import {
   formatCurrency,
   getBookingStatusMeta,
   isCustomerBooking,
+  newIdempotencyKey,
   normalizeBookingStatusKey,
 } from '../../../utils';
 
 export default function CustomerBookings() {
-  const { bookings, refreshBookings, cancelBooking, acceptBookingProposal, addToast } = useApp();
+  const { bookings, refreshBookings, cancelBooking, acceptBookingProposal, fetchCancellationEligibility, addToast } = useApp();
   const { user } = useAuth();
   const location = useLocation();
   const paymentReceipt = location.state?.paymentReceipt;
@@ -32,6 +33,7 @@ export default function CustomerBookings() {
   const [cancelReason, setCancelReason] = useState('Change of plans / Schedule conflict');
   const [refundMethod, setRefundMethod] = useState('WALLET');
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
+  const [cancelEligibility, setCancelEligibility] = useState(null);
   const [bookingForAdvancePay, setBookingForAdvancePay] = useState(null);
   const [isAdvancePayModalOpen, setIsAdvancePayModalOpen] = useState(false);
   const [reviewPromptBooking, setReviewPromptBooking] = useState(null);
@@ -85,14 +87,26 @@ export default function CustomerBookings() {
     return true;
   }), [customerBookings, activeTab]);
 
-  const handleOpenCancel = (booking) => {
+  const handleOpenCancel = async (booking) => {
     setSelectedBookingForCancel(booking);
+    setCancelEligibility(null);
     setIsCancelModalOpen(true);
+    try {
+      const elig = await fetchCancellationEligibility(booking.id);
+      setCancelEligibility(elig);
+    } catch {
+      setCancelEligibility(null);
+    }
   };
 
   const handleConfirmCancel = async () => {
     if (!selectedBookingForCancel) return;
-    const result = await cancelBooking(selectedBookingForCancel.id, cancelReason, refundMethod);
+    const result = await cancelBooking(
+      selectedBookingForCancel.id,
+      cancelReason,
+      refundMethod,
+      newIdempotencyKey('cancel')
+    );
     if (result === null) return;
     setIsCancelModalOpen(false);
     setSelectedBookingForCancel(null);
@@ -543,10 +557,16 @@ export default function CustomerBookings() {
           </div>
 
           <div style={{ background: '#FAF5FF', border: '1px solid #EDE9FE', borderRadius: '12px', padding: '12px', marginBottom: '16px', fontSize: '0.78rem', color: '#4B5563', lineHeight: 1.55 }}>
-            <strong style={{ color: '#1E1B4B' }}>Cancellation policy</strong>
-            <div>More than 24 hours: 100% advance refund</div>
-            <div>6–24 hours: 50% advance refund</div>
-            <div>Less than 6 hours or no-show: no refund</div>
+            <strong style={{ color: '#1E1B4B', display: 'block', marginBottom: 4 }}>Approved Zorevi Cancellation Policy (Demo)</strong>
+            {cancelEligibility?.withinGracePeriod ? (
+              <div style={{ color: '#047857', fontWeight: 700 }}>
+                10-Minute Grace Period Active: 100% advance demo refund ({formatCurrency(cancelEligibility.expectedRefundAmount || 0)}) applies even within 24 hours.
+              </div>
+            ) : (
+              <div>
+                {cancelEligibility?.policyMessage || '10-minute grace period after advance payment qualifies for 100% advance refund in demo mode. After grace expiry, standard Admin-configured policy rules apply.'}
+              </div>
+            )}
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '10px' }}>

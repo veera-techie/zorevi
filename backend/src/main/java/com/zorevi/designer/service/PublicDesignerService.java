@@ -1,8 +1,11 @@
 package com.zorevi.designer.service;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import com.zorevi.designer.dto.PublicDesignerDtos.PublicDesignerResponse;
 import com.zorevi.designer.entity.DesignerProfileEntity;
 import com.zorevi.designer.repository.DesignerProfileRepository;
@@ -11,9 +14,12 @@ import com.zorevi.designer.entity.DesignerServiceEntity;
 import com.zorevi.designer.dto.PublicDesignerDtos.PublicDesignerDetailResponse;
 import com.zorevi.designer.dto.PublicDesignerDtos.PublicServiceResponse;
 import com.zorevi.designer.dto.PublicDesignerDtos.PublicReviewResponse;
+import com.zorevi.dashboard.entity.BookingReviewEntity;
 import com.zorevi.dashboard.repository.BookingReviewRepository;
+import com.zorevi.user.entity.UserEntity;
 import com.zorevi.user.entity.UserRole;
 import com.zorevi.user.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -29,22 +35,64 @@ public class PublicDesignerService {
     private final JsonMapper mapper;
     private final DesignerServiceRepository services;
     private final BookingReviewRepository reviews;
+    private final DesignerProfilePhotoStorage profilePhotos;
 
-    public PublicDesignerService(DesignerProfileRepository profiles, UserRepository users, DesignerServiceRepository services, BookingReviewRepository reviews, JsonMapper mapper) {
+    @Autowired
+    public PublicDesignerService(DesignerProfileRepository profiles, UserRepository users,
+            DesignerServiceRepository services, BookingReviewRepository reviews, JsonMapper mapper,
+            DesignerProfilePhotoStorage profilePhotos) {
         this.profiles = profiles;
         this.users = users;
         this.services = services;
         this.reviews = reviews;
         this.mapper = mapper;
+        this.profilePhotos = profilePhotos;
+    }
+
+    PublicDesignerService(DesignerProfileRepository profiles, UserRepository users,
+            DesignerServiceRepository services, BookingReviewRepository reviews, JsonMapper mapper) {
+        this(profiles, users, services, reviews, mapper, new DesignerProfilePhotoStorage("./data/designer-applications"));
     }
 
     @Transactional(readOnly = true, transactionManager = "transactionManager")
     public List<PublicDesignerResponse> list(String city) {
-        return profiles.findAllByActiveTrueOrderByDisplayNameAsc().stream()
-                .filter(profile -> !StringUtils.hasText(city) || profile.getCity().equalsIgnoreCase(city.trim()))
-                .filter(profile -> users.findById(profile.getUserId())
-                        .map(user -> user.getRoles().contains(UserRole.DESIGNER)).orElse(false))
-                .map(profile -> designerResponse(profile, publicReviews(profile.getUserId())))
+        List<DesignerProfileEntity> matchingProfiles = profiles.findAllByActiveTrueOrderByDisplayNameAsc().stream()
+                .filter(profile -> !StringUtils.hasText(city)
+                        || (profile.getCity() != null && profile.getCity().equalsIgnoreCase(city.trim())))
+                .toList();
+        if (matchingProfiles.isEmpty()) {
+            return List.of();
+        }
+
+        List<UUID> candidateIds = matchingProfiles.stream()
+                .map(DesignerProfileEntity::getUserId)
+                .toList();
+        Map<UUID, String> designerCodesById = new HashMap<>();
+        for (UserRepository.PublicDesignerIdentity identity : users.findPublicDesignerIdentities(candidateIds, UserRole.DESIGNER)) {
+            designerCodesById.put(identity.getId(), identity.getDesignerCode());
+        }
+        if (designerCodesById.isEmpty()) {
+            return List.of();
+        }
+
+        List<DesignerProfileEntity> verifiedProfiles = matchingProfiles.stream()
+                .filter(profile -> designerCodesById.containsKey(profile.getUserId()))
+                .toList();
+        Map<UUID, BookingReviewRepository.PublicReviewStats> reviewStatsByDesignerId = reviews
+                .findPublicStatsByDesignerIdIn(designerCodesById.keySet())
+                .stream()
+                .collect(Collectors.toMap(
+                        BookingReviewRepository.PublicReviewStats::getDesignerId,
+                        Function.identity(),
+                        (first, second) -> first));
+
+        return verifiedProfiles.stream()
+                .map(profile -> {
+                    BookingReviewRepository.PublicReviewStats stats = reviewStatsByDesignerId.get(profile.getUserId());
+                    double avg = stats != null && stats.getAverageRating() != null ? roundRating(stats.getAverageRating()) : 0.0;
+                    long count = stats != null && stats.getReviewCount() != null ? stats.getReviewCount() : 0L;
+                    return designerResponse(profile, designerCodesById.get(profile.getUserId()), avg, count);
+                })
                 .toList();
     }
 
@@ -55,27 +103,44 @@ public class PublicDesignerService {
                 .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
                         org.springframework.http.HttpStatus.NOT_FOUND, "Designer profile not found."));
         List<PublicReviewResponse> publicReviews = publicReviews(userId);
-        PublicDesignerResponse designer = designerResponse(profile, publicReviews);
+        double averageRating = roundRating(publicReviews.stream().mapToInt(PublicReviewResponse::rating).average().orElse(0));
+        PublicDesignerResponse designer = designerResponse(profile, designerCode(profile.getUserId()), averageRating, publicReviews.size());
         List<PublicServiceResponse> publicServices = services.findAllByDesignerIdAndActiveTrueOrderByCreatedAtDesc(userId)
                 .stream().map(this::serviceResponse).toList();
         return new PublicDesignerDetailResponse(designer, publicServices, publicReviews, designer.averageRating());
     }
 
-    private PublicDesignerResponse designerResponse(DesignerProfileEntity profile, List<PublicReviewResponse> publicReviews) {
-        double averageRating = publicReviews.stream().mapToInt(PublicReviewResponse::rating).average().orElse(0);
-        return new PublicDesignerResponse(profile.getUserId(), designerCode(profile.getUserId()),
+    private PublicDesignerResponse designerResponse(DesignerProfileEntity profile, String code, double averageRating, long reviewCount) {
+        return new PublicDesignerResponse(profile.getUserId(), code,
                 profile.getDisplayName(), profile.getTitle(), profile.getCity(), profile.getExperience(),
                 profile.getBio(), read(profile.getSpecializationsJson(), LIST_TYPE), profile.getStartingPrice(),
-                DesignerProfilePhotoStorage.publicUrl(profile.getUserId(), profile.getProfileImagePath()),
+                profilePhotos.existingPublicUrl(profile.getUserId(), profile.getProfileImagePath()),
                 read(profile.getSocialAccountsJson(), MAP_TYPE),
-                averageRating, publicReviews.size());
+                averageRating, reviewCount);
     }
 
     private List<PublicReviewResponse> publicReviews(UUID designerId) {
-        return reviews.findAllByDesignerIdAndModerationStatusOrderByCreatedAtDesc(designerId, "PUBLISHED")
-                .stream().map(review -> new PublicReviewResponse(review.getId(),
-                        users.findById(review.getCustomerId()).map(user -> user.getFullName()).orElse("Customer"),
-                        review.getRating(), review.getComment(), review.getDesignerResponse(), review.getCreatedAt())).toList();
+        List<BookingReviewEntity> published = reviews.findAllByDesignerIdAndModerationStatusOrderByCreatedAtDesc(designerId, "PUBLISHED");
+        if (published.isEmpty()) {
+            return List.of();
+        }
+        List<UUID> customerIds = published.stream()
+                .map(BookingReviewEntity::getCustomerId)
+                .distinct()
+                .toList();
+        Map<UUID, String> customerNamesById = new HashMap<>();
+        for (UserEntity customer : users.findAllById(customerIds)) {
+            customerNamesById.put(customer.getId(), customer.getFullName());
+        }
+        return published.stream()
+                .map(review -> new PublicReviewResponse(review.getId(),
+                        customerNamesById.getOrDefault(review.getCustomerId(), "Customer"),
+                        review.getRating(), review.getComment(), review.getDesignerResponse(), review.getCreatedAt()))
+                .toList();
+    }
+
+    private static double roundRating(double value) {
+        return Math.round(value * 10.0) / 10.0;
     }
 
     private String designerCode(UUID userId) {

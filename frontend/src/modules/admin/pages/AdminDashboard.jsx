@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../../context/AppContext';
 import apiClient from '../../../services/apiClient';
+import { resolveStylistImage } from '../../../utils/stylistImage';
 import './AdminStyles.css';
 
 export default function AdminDashboard() {
@@ -34,7 +35,24 @@ export default function AdminDashboard() {
           <p className="zorevi-admin-dash__sub">Here's your live marketplace overview across India.</p>
         </div>
         <div style={{ display: 'flex', gap: '8px' }}>
-          <button className="zorevi-btn zorevi-btn--outline zorevi-btn--sm" onClick={() => addToast('Report export is not connected yet.', 'info')}>
+          <button
+            type="button"
+            className="zorevi-btn zorevi-btn--outline zorevi-btn--sm"
+            onClick={async () => {
+              try {
+                const { data } = await apiClient.get('/admin/dashboard/reports/BOOKINGS');
+                const url = URL.createObjectURL(new Blob([data], { type: 'text/csv;charset=utf-8' }));
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'zorevi-bookings.csv';
+                link.click();
+                URL.revokeObjectURL(url);
+                addToast('Bookings report downloaded.', 'success');
+              } catch (error) {
+                addToast(error.message || 'Could not export report.', 'error');
+              }
+            }}
+          >
             <Download size={14} /> Export Report
           </button>
           <Link to="/admin/verification" className="zorevi-btn zorevi-btn--primary zorevi-btn--sm">
@@ -99,7 +117,7 @@ export default function AdminDashboard() {
             {applications.map(({ application: app }) => (
               <div key={app.applicationId} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px', background: '#F9FAFB', borderRadius: '12px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <img src="/images/customer-praveen.png" alt={app.fullName} style={{ width: '38px', height: '38px', borderRadius: '50%', objectFit: 'cover' }} />
+                  <img src={resolveStylistImage({ id: app.applicationId, name: app.fullName })} alt={app.fullName} style={{ width: '38px', height: '38px', borderRadius: '50%', objectFit: 'cover', objectPosition: 'center 20%' }} />
                   <div>
                     <strong style={{ fontSize: '0.85rem', color: '#1E1B4B' }}>{app.fullName}</strong>
                     <div style={{ fontSize: '0.72rem', color: '#6B7280' }}>{app.skills?.[0] || 'Designer'} • {app.city}</div>

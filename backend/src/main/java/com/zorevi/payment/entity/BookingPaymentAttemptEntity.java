@@ -25,6 +25,7 @@ public class BookingPaymentAttemptEntity {
     @Column(nullable = false, length = 20) private String status = "PENDING";
     @Column(name = "transaction_reference", length = 160) private String transactionReference;
     @Column(name = "provider_event_id", unique = true, length = 180) private String providerEventId;
+    @Column(name = "idempotency_key", length = 120) private String idempotencyKey;
     @Column(name = "created_at", nullable = false) private Instant createdAt;
     @Column(name = "updated_at", nullable = false) private Instant updatedAt;
     @Column(name = "verified_at") private Instant verifiedAt;
@@ -56,6 +57,8 @@ public class BookingPaymentAttemptEntity {
     public String getStatus() { return status; }
     public String getTransactionReference() { return transactionReference; }
     public String getProviderEventId() { return providerEventId; }
+    public String getIdempotencyKey() { return idempotencyKey; }
+    public void setIdempotencyKey(String idempotencyKey) { this.idempotencyKey = idempotencyKey; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
     public Instant getVerifiedAt() { return verifiedAt; }

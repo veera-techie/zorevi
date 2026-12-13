@@ -119,6 +119,10 @@ function App() {
         <Route path="/terms" element={<LegalPage document="terms" />} />
         <Route path="/privacy" element={<LegalPage document="privacy" />} />
         <Route path="/cookies" element={<LegalPage document="cookies" />} />
+        <Route path="/cancellation-policy" element={<LegalPage document="cancellation" />} />
+        <Route path="/refund-policy" element={<LegalPage document="refund" />} />
+        <Route path="/stylist-terms" element={<LegalPage document="stylist-terms" />} />
+        <Route path="/partner-terms" element={<LegalPage document="partner-terms" />} />
 
       </Route>
 
@@ -197,6 +201,8 @@ function App() {
         <Route path="payments" element={<AdminOperations initialTab="payments" />} />
         <Route path="refunds" element={<AdminOperations initialTab="refunds" />} />
         <Route path="payouts" element={<AdminOperations initialTab="payouts" />} />
+        <Route path="grace-cancellations" element={<AdminOperations initialTab="grace" />} />
+        <Route path="no-shows" element={<AdminOperations initialTab="noshows" />} />
         <Route path="malls" element={<AdminMalls />} />
         <Route path="partners" element={<AdminPartners />} />
         <Route path="services" element={<AdminServices initialTab="services" />} />

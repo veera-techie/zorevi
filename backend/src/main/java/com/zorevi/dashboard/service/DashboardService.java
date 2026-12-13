@@ -9,15 +9,23 @@ import com.zorevi.dashboard.entity.*;
 import com.zorevi.dashboard.repository.*;
 import com.zorevi.payment.entity.BookingPaymentAttemptEntity;
 import com.zorevi.payment.repository.BookingPaymentAttemptRepository;
+import com.zorevi.customer.entity.CustomerProfileEntity;
+import com.zorevi.customer.repository.CustomerProfileRepository;
+import com.zorevi.designer.entity.DesignerProfileEntity;
 import com.zorevi.designer.repository.DesignerApplicationRepository;
+import com.zorevi.designer.repository.DesignerProfileRepository;
+import com.zorevi.designer.service.DesignerProfilePhotoStorage;
 import com.zorevi.admin.service.AdminActionAuditService;
 import com.zorevi.user.entity.UserEntity;
 import com.zorevi.user.entity.UserRole;
 import com.zorevi.user.repository.UserRepository;
+import java.math.BigDecimal;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -41,13 +49,29 @@ public class DashboardService {
  private final SupportTicketRepository tickets;
  private final ObjectMapper json;
  private final AdminActionAuditService audit;
+ private final CustomerProfileRepository customerProfiles;
+ private final DesignerProfileRepository designerProfiles;
+ private final DesignerProfilePhotoStorage profilePhotos;
+
+ @Autowired
  public DashboardService(DashboardPreferenceRepository preferences,WishlistItemRepository wishlist,BookingReviewRepository reviews,
    WebsiteReviewRepository websiteReviews,UserNotificationRepository notifications,BookingRepository bookings,UserRepository users,
    DesignerApplicationRepository applications,BookingService bookingService,BookingPaymentAttemptRepository paymentAttempts,
-   SupportTicketRepository tickets,ObjectMapper json,AdminActionAuditService audit){this.preferences=preferences;this.wishlist=wishlist;
+   SupportTicketRepository tickets,ObjectMapper json,AdminActionAuditService audit,
+   CustomerProfileRepository customerProfiles,DesignerProfileRepository designerProfiles,DesignerProfilePhotoStorage profilePhotos){
+  this.preferences=preferences;this.wishlist=wishlist;
   this.reviews=reviews;this.websiteReviews=websiteReviews;this.notifications=notifications;this.bookings=bookings;this.users=users;
   this.applications=applications;this.bookingService=bookingService;this.paymentAttempts=paymentAttempts;this.tickets=tickets;
-  this.json=json;this.audit=audit;}
+  this.json=json;this.audit=audit;
+  this.customerProfiles=customerProfiles;this.designerProfiles=designerProfiles;this.profilePhotos=profilePhotos;
+ }
+
+ public DashboardService(DashboardPreferenceRepository preferences,WishlistItemRepository wishlist,BookingReviewRepository reviews,
+   WebsiteReviewRepository websiteReviews,UserNotificationRepository notifications,BookingRepository bookings,UserRepository users,
+   DesignerApplicationRepository applications,BookingService bookingService,BookingPaymentAttemptRepository paymentAttempts,
+   SupportTicketRepository tickets,ObjectMapper json,AdminActionAuditService audit){
+  this(preferences,wishlist,reviews,websiteReviews,notifications,bookings,users,applications,bookingService,paymentAttempts,tickets,json,audit,null,null,new DesignerProfilePhotoStorage("./data/designer-applications"));
+ }
 
  @Transactional(readOnly=true,transactionManager="transactionManager")
  public PreferencesResponse getPreferences(UserEntity user){requireSignedIn(user);return preferences.findById(user.getId()).map(p->new PreferencesResponse(readMap(p.getPreferencesJson()),p.getUpdatedAt())).orElse(new PreferencesResponse(Map.of(),null));}
@@ -104,19 +128,97 @@ public class DashboardService {
  @Transactional(readOnly=true,transactionManager="transactionManager")
  public AdminOperationPage adminOperations(UserEntity user,String type,String search,String status,int page,int size){
   requireRole(user,UserRole.ADMIN);String kind=clean(type).toUpperCase(Locale.ROOT);int safePage=Math.max(0,page),safeSize=Math.max(1,Math.min(size,100));List<AdminOperationItem> rows;
-  if("CUSTOMERS".equals(kind)||"DESIGNERS".equals(kind)){
-   UserRole role="CUSTOMERS".equals(kind)?UserRole.CUSTOMER:UserRole.DESIGNER;
-   rows=users.findAll().stream().filter(u->u.getRoles().contains(role)).map(u->new AdminOperationItem(
-     u.getId().toString(),null,u.getFullName(),u.getEmail(),role.name(),u.isEnabled()?"ACTIVE":"SUSPENDED",
-     "CUSTOMERS".equals(kind)?u.getCustomerCode():u.getDesignerCode(),null,null,u.getCreatedAt())).toList();
+  if("CUSTOMERS".equals(kind)){
+   List<UserEntity> customerUsers=users.findAll().stream().filter(u->u.getRoles().contains(UserRole.CUSTOMER)).toList();
+   Map<UUID,CustomerProfileEntity> profileMap=new HashMap<>();
+   if(customerProfiles!=null){for(CustomerProfileEntity cp:customerProfiles.findAll()){profileMap.put(cp.getUserId(),cp);}}
+   Map<UUID,Long> bookingCountMap=new HashMap<>();
+   Map<UUID,BigDecimal> spentMap=new HashMap<>();
+   for(BookingEntity b:bookings.findAll()){
+    bookingCountMap.merge(b.getCustomerId(),1L,Long::sum);
+    BigDecimal paid=(b.getPaidAdvanceAmount()==null?BigDecimal.ZERO:b.getPaidAdvanceAmount()).add(b.getPaidBalanceAmount()==null?BigDecimal.ZERO:b.getPaidBalanceAmount());
+    spentMap.merge(b.getCustomerId(),paid,BigDecimal::add);
+   }
+   rows=customerUsers.stream().map(u->{
+    CustomerProfileEntity cp=profileMap.get(u.getId());
+    String phone=cp!=null?cp.getPhoneNumber():null;
+    String city=cp!=null?cp.getCity():null;
+    List<String> prefs=cp!=null?readStringList(cp.getStylePreferencesJson()):List.of();
+    long count=bookingCountMap.getOrDefault(u.getId(),0L);
+    BigDecimal spent=spentMap.getOrDefault(u.getId(),BigDecimal.ZERO);
+    return new AdminOperationItem(u.getId().toString(),null,u.getFullName(),u.getEmail(),"CUSTOMER",u.isEnabled()?"ACTIVE":"SUSPENDED",
+      u.getCustomerCode(),null,spent,u.getCreatedAt(),phone,city,u.getCustomerCode(),null,prefs,null,null,count,spent,null,null,u.isEmailVerified(),null,null,null,null,null,null,null);
+   }).toList();
+  }else if("DESIGNERS".equals(kind)){
+   List<UserEntity> designerUsers=users.findAll().stream().filter(u->u.getRoles().contains(UserRole.DESIGNER)).toList();
+   Map<UUID,DesignerProfileEntity> profileMap=new HashMap<>();
+   if(designerProfiles!=null){for(DesignerProfileEntity dp:designerProfiles.findAll()){profileMap.put(dp.getUserId(),dp);}}
+   Map<UUID,Long> bookingCountMap=new HashMap<>();
+   Map<UUID,BigDecimal> revenueMap=new HashMap<>();
+   for(BookingEntity b:bookings.findAll()){
+    bookingCountMap.merge(b.getDesignerId(),1L,Long::sum);
+    BigDecimal paid=(b.getPaidAdvanceAmount()==null?BigDecimal.ZERO:b.getPaidAdvanceAmount()).add(b.getPaidBalanceAmount()==null?BigDecimal.ZERO:b.getPaidBalanceAmount());
+    revenueMap.merge(b.getDesignerId(),paid,BigDecimal::add);
+   }
+   List<UUID> designerIds=designerUsers.stream().map(UserEntity::getId).toList();
+   Map<UUID,BookingReviewRepository.PublicReviewStats> reviewStatsMap=new HashMap<>();
+   if(!designerIds.isEmpty()){
+    for(BookingReviewRepository.PublicReviewStats st:reviews.findPublicStatsByDesignerIdIn(designerIds)){
+     reviewStatsMap.put(st.getDesignerId(),st);
+    }
+   }
+   rows=designerUsers.stream().map(u->{
+    DesignerProfileEntity dp=profileMap.get(u.getId());
+    String displayName=dp!=null&&StringUtils.hasText(dp.getDisplayName())?dp.getDisplayName():u.getFullName();
+    String phone=dp!=null?dp.getPhone():null;
+    String city=dp!=null?dp.getCity():null;
+    String title=dp!=null?dp.getTitle():null;
+    String experience=dp!=null?dp.getExperience():null;
+    List<String> specs=dp!=null?readStringList(dp.getSpecializationsJson()):List.of();
+    BigDecimal startingPrice=dp!=null?dp.getStartingPrice():null;
+    String avatar=(dp!=null&&profilePhotos!=null)?profilePhotos.existingPublicUrl(u.getId(),dp.getProfileImagePath()):null;
+    boolean directoryActive=dp!=null&&dp.isActive();
+    boolean verified=u.isEnabled()&&directoryActive;
+    BookingReviewRepository.PublicReviewStats st=reviewStatsMap.get(u.getId());
+    double avgRating=(st!=null&&st.getAverageRating()!=null)?Math.round(st.getAverageRating()*10.0)/10.0:0.0;
+    long revCount=(st!=null&&st.getReviewCount()!=null)?st.getReviewCount():0L;
+    long count=bookingCountMap.getOrDefault(u.getId(),0L);
+    BigDecimal revenue=revenueMap.getOrDefault(u.getId(),BigDecimal.ZERO);
+    String accountStatus=!u.isEnabled()?"SUSPENDED":(directoryActive?"ACTIVE":"INACTIVE");
+    return new AdminOperationItem(u.getId().toString(),null,displayName,u.getEmail(),"DESIGNER",accountStatus,
+      u.getDesignerCode(),null,startingPrice,u.getCreatedAt(),phone,city,title,experience,specs,avgRating,revCount,count,revenue,startingPrice,avatar,verified,directoryActive,null,null,null,null,null,null);
+   }).toList();
   }else if("BOOKINGS".equals(kind)){
-   rows=bookings.findAll().stream().map(b->new AdminOperationItem(b.getBookingReference(),b.getBookingReference(),b.getCustomerName(),b.getCustomerEmail(),b.getDesignerName(),b.getStatus(),b.getServiceName(),b.getPaymentStatus(),b.getAgreedAmount(),b.getCreatedAt())).toList();
+   Map<UUID,CustomerProfileEntity> cpMap=new HashMap<>();
+   if(customerProfiles!=null){for(CustomerProfileEntity cp:customerProfiles.findAll()){cpMap.put(cp.getUserId(),cp);}}
+   Map<UUID,DesignerProfileEntity> dpMap=new HashMap<>();
+   if(designerProfiles!=null){for(DesignerProfileEntity dp:designerProfiles.findAll()){dpMap.put(dp.getUserId(),dp);}}
+   rows=bookings.findAll().stream().map(b->{
+    CustomerProfileEntity cp=cpMap.get(b.getCustomerId());
+    DesignerProfileEntity dp=dpMap.get(b.getDesignerId());
+    String custPhone=cp!=null?cp.getPhoneNumber():null;
+    String desPhone=dp!=null?dp.getPhone():null;
+    String city=StringUtils.hasText(b.getMeetingLocation())?b.getMeetingLocation():(dp!=null?dp.getCity():null);
+    BigDecimal paidTotal=(b.getPaidAdvanceAmount()==null?BigDecimal.ZERO:b.getPaidAdvanceAmount()).add(b.getPaidBalanceAmount()==null?BigDecimal.ZERO:b.getPaidBalanceAmount());
+    return new AdminOperationItem(b.getBookingReference(),b.getBookingReference(),b.getCustomerName(),b.getCustomerEmail(),b.getDesignerName(),b.getStatus(),b.getServiceName(),b.getPaymentStatus(),b.getAgreedAmount(),b.getCreatedAt(),
+      custPhone,city,b.getOccasion(),null,List.of(),null,null,null,paidTotal,null,null,null,null,
+      b.getScheduledDate()==null?null:b.getScheduledDate().toString(),
+      b.getStartTime()==null?null:b.getStartTime().toString(),
+      b.getDesignerName(),desPhone,b.getCancellationType(),b.getRefundStatus());
+   }).toList();
   }else if("PAYMENTS".equals(kind)){
-   rows=paymentAttempts.findAll().stream().map(p->new AdminOperationItem(p.getId().toString(),p.getBookingReference(),users.findById(p.getCustomerId()).map(UserEntity::getFullName).orElse("Customer"),users.findById(p.getCustomerId()).map(UserEntity::getEmail).orElse(""),p.getPaymentStage(),p.getStatus(),p.getProvider(),null,p.getAmount(),p.getCreatedAt())).toList();
+   List<BookingPaymentAttemptEntity> attempts=paymentAttempts.findAll();
+   List<UUID> custIds=attempts.stream().map(BookingPaymentAttemptEntity::getCustomerId).distinct().toList();
+   Map<UUID,UserEntity> userMap=new HashMap<>();
+   if(!custIds.isEmpty()){for(UserEntity cu:users.findAllById(custIds)){userMap.put(cu.getId(),cu);}}
+   rows=attempts.stream().map(p->{
+    UserEntity cu=userMap.get(p.getCustomerId());
+    return new AdminOperationItem(p.getId().toString(),p.getBookingReference(),cu!=null?cu.getFullName():"Customer",cu!=null?cu.getEmail():"",p.getPaymentStage(),p.getStatus(),p.getProvider(),null,p.getAmount(),p.getCreatedAt());
+   }).toList();
   }else if("REFUNDS".equals(kind)){
    rows=bookings.findAll().stream().filter(b->"REFUND_DUE".equals(b.getPaymentStatus())).map(b->new AdminOperationItem(b.getBookingReference(),b.getBookingReference(),b.getCustomerName(),b.getCustomerEmail(),b.getDesignerName(),"PENDING","Verified payment requires refund reconciliation",b.getPaymentStatus(),b.getPaidAdvanceAmount().add(b.getPaidBalanceAmount()),b.getUpdatedAt())).toList();
   }else{bad("Unknown admin operations type.");return new AdminOperationPage(List.of(),safePage,safeSize,0,0);}
-  java.util.stream.Stream<AdminOperationItem> stream=rows.stream();if(StringUtils.hasText(status)&&!"ALL".equalsIgnoreCase(status))stream=stream.filter(r->matchesStatus(kind,status,r.status()));if(StringUtils.hasText(search)){String q=search.trim().toLowerCase(Locale.ROOT);stream=stream.filter(r->String.join(" ",String.valueOf(r.id()),String.valueOf(r.bookingReference()),String.valueOf(r.name()),String.valueOf(r.email()),String.valueOf(r.detail())).toLowerCase(Locale.ROOT).contains(q));}
+  java.util.stream.Stream<AdminOperationItem> stream=rows.stream();if(StringUtils.hasText(status)&&!"ALL".equalsIgnoreCase(status))stream=stream.filter(r->matchesStatus(kind,status,r.status()));if(StringUtils.hasText(search)){String q=search.trim().toLowerCase(Locale.ROOT);stream=stream.filter(r->String.join(" ",String.valueOf(r.id()),String.valueOf(r.bookingReference()),String.valueOf(r.name()),String.valueOf(r.email()),String.valueOf(r.detail()),String.valueOf(r.city()),String.valueOf(r.title()),String.valueOf(r.phone()),String.valueOf(r.counterpartyName()),String.join(" ",r.specializations()==null?List.of():r.specializations())).toLowerCase(Locale.ROOT).contains(q));}
   List<AdminOperationItem> filtered=stream.sorted(java.util.Comparator.comparing(AdminOperationItem::createdAt,java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder()))).toList();int from=Math.min(filtered.size(),safePage*safeSize),to=Math.min(filtered.size(),from+safeSize);return new AdminOperationPage(filtered.subList(from,to),safePage,safeSize,filtered.size(),(filtered.size()+safeSize-1)/safeSize);
  }
 
@@ -137,9 +239,10 @@ public class DashboardService {
  private NotificationResponse notificationResponse(UserNotificationEntity n){return new NotificationResponse(n.getId(),n.getType(),n.getTitle(),n.getMessage(),n.getLink(),n.getBookingReference(),n.getReadAt()!=null,n.getCreatedAt());}
  private SupportTicketResponse ticketResponse(SupportTicketEntity t){UserEntity owner=users.findById(t.getUserId()).orElse(null);String role=owner==null?"USER":owner.getRoles().stream().filter(r->r==UserRole.CUSTOMER||r==UserRole.DESIGNER).map(Enum::name).findFirst().orElse("USER");return new SupportTicketResponse(t.getId(),t.getSubject(),t.getCategory(),t.getDescription(),t.getBookingReference(),owner==null?"User":owner.getFullName(),role,t.getPriority(),t.getStatus(),t.getAdminNote(),t.getCreatedAt(),t.getUpdatedAt());}
  private Map<String,Object> readMap(String body){try{return json.readValue(body,new TypeReference<Map<String,Object>>(){});}catch(Exception e){return Map.of();}}
+ private List<String> readStringList(String body){if(!StringUtils.hasText(body))return List.of();try{return json.readValue(body,new TypeReference<List<String>>(){});}catch(Exception e){return List.of();}}
  private String write(Object value){try{return json.writeValueAsString(value);}catch(Exception e){throw new IllegalArgumentException("Could not serialize dashboard data.",e);}}
  private String clean(String value){return StringUtils.hasText(value)?value.trim():null;}
- private boolean matchesStatus(String kind,String requested,String actual){String wanted=requested.trim().toUpperCase(Locale.ROOT);String current=actual==null?"":actual.toUpperCase(Locale.ROOT);if("DESIGNERS".equals(kind)&&"APPROVED".equals(wanted))wanted="ACTIVE";if("PAYMENTS".equals(kind)&&"SUCCESS".equals(wanted))wanted="SUCCEEDED";if("BOOKINGS".equals(kind)&&"PENDING".equals(wanted))wanted="PENDING_APPROVAL";return wanted.equals(current);}
+ private boolean matchesStatus(String kind,String requested,String actual){String wanted=requested.trim().toUpperCase(Locale.ROOT);String current=actual==null?"":actual.toUpperCase(Locale.ROOT);if("DESIGNERS".equals(kind)&&"APPROVED".equals(wanted))wanted="ACTIVE";if("DESIGNERS".equals(kind)&&"PENDING".equals(wanted))wanted="INACTIVE";if("PAYMENTS".equals(kind)&&"SUCCESS".equals(wanted))wanted="SUCCEEDED";if("BOOKINGS".equals(kind)&&"PENDING".equals(wanted))wanted="PENDING_APPROVAL";return wanted.equals(current);}
  private void requireSignedIn(UserEntity u){if(u==null)throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Sign in to access dashboard data.");}
  private void requireTicketOwner(UserEntity u){requireSignedIn(u);if(!u.getRoles().contains(UserRole.CUSTOMER)&&!u.getRoles().contains(UserRole.DESIGNER))throw new ResponseStatusException(HttpStatus.FORBIDDEN,"A customer or designer account is required.");}
  private void requireRole(UserEntity u,UserRole role){requireSignedIn(u);if(!u.getRoles().contains(role))throw new ResponseStatusException(HttpStatus.FORBIDDEN,"This dashboard action is not available for your account.");}

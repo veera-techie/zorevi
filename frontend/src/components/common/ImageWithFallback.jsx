@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 /**
  * ImageWithFallback provides graceful image fallbacks if an asset is missing or fails to load.
@@ -16,6 +16,10 @@ export default function ImageWithFallback({
   ...props
 }) {
   const [error, setError] = useState(false);
+
+  useEffect(() => {
+    setError(false);
+  }, [src]);
 
   // Use local project assets so the fallback still works when the browser is offline.
   const fallbackUrls = {

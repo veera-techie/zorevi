@@ -1,0 +1,104 @@
+.zorevi-auth-loading {
+  min-height: 100vh;
+  background: linear-gradient(180deg, #faf7ff 0%, #ffffff 42%, #f8f5ff 100%);
+  display: flex;
+  flex-direction: column;
+  padding: 20px 28px 48px;
+  box-sizing: border-box;
+}
+
+.zorevi-auth-loading__shell {
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  display: grid;
+  gap: 22px;
+}
+
+.zorevi-auth-loading__header {
+  height: 64px;
+  border-radius: 18px;
+  background: #ffffff;
+  border: 1px solid #ede9fe;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 22px;
+  box-shadow: 0 6px 24px rgba(124, 58, 237, 0.04);
+}
+
+.zorevi-auth-loading__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+  font-size: 0.92rem;
+  color: #4c1d95;
+}
+
+.zorevi-auth-loading__spinner {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid #ddd6fe;
+  border-top-color: #7c3aed;
+  animation: zAuthSpin 0.75s linear infinite;
+}
+
+.zorevi-auth-loading__status {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #6b21a8;
+}
+
+.zorevi-auth-loading__hero {
+  height: 240px;
+  border-radius: 24px;
+  border: 1px solid #ede9fe;
+  background: linear-gradient(90deg, #f3eeff 25%, #faf7ff 50%, #f3eeff 75%);
+  background-size: 200% 100%;
+  animation: zShimmer 1.4s infinite linear;
+}
+
+.zorevi-auth-loading__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+
+@keyframes zAuthSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 1100px) {
+  .zorevi-auth-loading__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .zorevi-auth-loading {
+    padding: 14px 14px 36px;
+  }
+
+  .zorevi-auth-loading__header {
+    padding: 0 14px;
+  }
+
+  .zorevi-auth-loading__hero {
+    height: 180px;
+  }
+
+  .zorevi-auth-loading__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zorevi-auth-loading__spinner,
+  .zorevi-auth-loading__hero {
+    animation: none;
+  }
+}

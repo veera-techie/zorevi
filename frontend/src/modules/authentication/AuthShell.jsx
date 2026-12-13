@@ -25,7 +25,7 @@ export function AuthShell({
       <span>Your Identity.</span>
     </>
   ),
-  description = 'Discover talented designers and create your perfect look.',
+  description = 'Discover trusted personal stylists, curate every occasion, and make shopping feel effortlessly yours.',
   motto = (
     <>
       Fashion for Everyone. <span>Style for Every Occasion.</span>

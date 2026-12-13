@@ -31,6 +31,7 @@ public class DesignerApplicationSecurityConfiguration {
 				.authorizeHttpRequests(authorize -> authorize
 						.requestMatchers("/api/admin/**").hasRole("ADMIN")
 						.requestMatchers("/api/designer/availability/**").hasRole("DESIGNER")
+						.requestMatchers("/api/designer/earnings/**").hasRole("DESIGNER")
 						.requestMatchers("/api/bookings/**").authenticated()
 						.requestMatchers("/api/demo/booking-payments/**").authenticated()
 						.requestMatchers("/api/payment-webhooks/**").permitAll()
@@ -53,7 +54,7 @@ public class DesignerApplicationSecurityConfiguration {
 		CorsConfiguration configuration = new CorsConfiguration();
 		configuration.setAllowedOrigins(List.of("http://localhost:5173", "http://127.0.0.1:5173"));
 		configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-		configuration.setAllowedHeaders(List.of("Content-Type", "Accept", "X-XSRF-TOKEN"));
+		configuration.setAllowedHeaders(List.of("Content-Type", "Accept", "X-XSRF-TOKEN", "Idempotency-Key"));
 		configuration.setAllowCredentials(true);
 		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
 		source.registerCorsConfiguration("/api/designer-applications/**", configuration);
@@ -72,6 +73,7 @@ public class DesignerApplicationSecurityConfiguration {
 		source.registerCorsConfiguration("/api/admin/dashboard/**", configuration);
 		source.registerCorsConfiguration("/api/designer/reviews/**", configuration);
 		source.registerCorsConfiguration("/api/designer/availability/**", configuration);
+		source.registerCorsConfiguration("/api/designer/earnings/**", configuration);
 		source.registerCorsConfiguration("/api/availability/**", configuration);
 		source.registerCorsConfiguration("/api/bookings/**", configuration);
 		source.registerCorsConfiguration("/api/demo/booking-payments/**", configuration);

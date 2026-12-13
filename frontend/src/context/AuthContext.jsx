@@ -5,11 +5,36 @@ const AuthContext = createContext(null);
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
 const SESSION_EVENT_KEY = 'zorevi-auth-session-change';
 const SESSION_EVENT_VERSION = 1;
+const SESSION_CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+function readCachedSessionUser() {
+  if (typeof window === 'undefined' || !window.localStorage) return null;
+  if (window.location.pathname.includes('/oauth/callback')) return null;
+  try {
+    const raw = window.localStorage.getItem(SESSION_EVENT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || parsed.version !== SESSION_EVENT_VERSION || !parsed.user) return null;
+    if (parsed.sentAt && Date.now() - Number(parsed.sentAt) > SESSION_CACHE_MAX_AGE_MS) {
+      return null;
+    }
+    return parsed.user;
+  } catch {
+    return null;
+  }
+}
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [user, setUser] = useState(() => readCachedSessionUser());
+  const [sessionVerified, setSessionVerified] = useState(false);
+  const [isLoading, setIsLoading] = useState(() => readCachedSessionUser() === null);
   const authChannelRef = useRef(null);
+  const refreshPromiseRef = useRef(null);
+  const hasSessionRef = useRef(Boolean(user));
+
+  useEffect(() => {
+    hasSessionRef.current = Boolean(user);
+  }, [user]);
 
   const publishSessionChange = useCallback((nextUser) => {
     const event = { version: SESSION_EVENT_VERSION, user: nextUser, sentAt: Date.now() };
@@ -22,25 +47,36 @@ export function AuthProvider({ children }) {
   }, []);
 
   const refreshUser = useCallback(async () => {
-    try {
-      const response = await apiClient.get('/auth/me');
-      setUser(response.data);
-      publishSessionChange(response.data);
-      return response.data;
-    } catch (error) {
-      if (error.status !== 401) console.error('Could not restore the account session.', error);
-      setUser(null);
-      if (error.status === 401) publishSessionChange(null);
-      return null;
-    } finally {
-      setIsLoading(false);
+    if (refreshPromiseRef.current) {
+      return refreshPromiseRef.current;
     }
+    const request = (async () => {
+      try {
+        const response = await apiClient.get('/auth/me');
+        setUser(response.data);
+        setSessionVerified(true);
+        publishSessionChange(response.data);
+        return response.data;
+      } catch (error) {
+        if (error.status !== 401) console.error('Could not restore the account session.', error);
+        setUser(null);
+        setSessionVerified(false);
+        if (error.status === 401) publishSessionChange(null);
+        return null;
+      } finally {
+        refreshPromiseRef.current = null;
+        setIsLoading(false);
+      }
+    })();
+    refreshPromiseRef.current = request;
+    return request;
   }, [publishSessionChange]);
 
   useEffect(() => {
     const applySessionEvent = (event) => {
       if (!event || event.version !== SESSION_EVENT_VERSION) return;
       setUser(event.user || null);
+      setSessionVerified(Boolean(event.user));
       setIsLoading(false);
     };
 
@@ -59,9 +95,11 @@ export function AuthProvider({ children }) {
         // Ignore malformed session synchronization values.
       }
     };
-    const handleWindowFocus = () => refreshUser();
+    const handleWindowFocus = () => {
+      if (hasSessionRef.current) refreshUser();
+    };
     const handleVisibility = () => {
-      if (document.visibilityState === 'visible') refreshUser();
+      if (document.visibilityState === 'visible' && hasSessionRef.current) refreshUser();
     };
 
     window.addEventListener('storage', handleStorage);
@@ -84,6 +122,7 @@ export function AuthProvider({ children }) {
     try {
       const response = await apiClient.post('/auth/login', { role, username: identifier, password });
       setUser(response.data);
+      setSessionVerified(true);
       publishSessionChange(response.data);
       return { success: true, user: response.data };
     } catch (error) {
@@ -115,6 +154,7 @@ export function AuthProvider({ children }) {
   const verifyEmail = useCallback(async (email, code) => {
     const response = await apiClient.post('/auth/email-verification/verify', { email, code });
     setUser(response.data);
+    setSessionVerified(true);
     publishSessionChange(response.data);
     return response.data;
   }, [publishSessionChange]);
@@ -145,6 +185,7 @@ export function AuthProvider({ children }) {
     try { await apiClient.post('/auth/logout', {}); }
     finally {
       setUser(null);
+      setSessionVerified(false);
       publishSessionChange(null);
     }
   }, [publishSessionChange]);
@@ -157,7 +198,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider value={{
-      user, isLoading, isAuthenticated, isCustomer, isDesigner, isAdmin,
+      user, isLoading, sessionVerified, isAuthenticated, isCustomer, isDesigner, isAdmin,
       login, register, verifyEmail, resendEmailVerification,
       requestPasswordReset, confirmPasswordReset, loginWithGoogle,
       logout, refreshUser, setUser,

@@ -1022,7 +1022,7 @@ export default function BookingModal({
 
             <div className="zorevi-secure-badge">
               <ShieldCheck size={16} color="#059669" />
-              <span>PayFlow demo checkout. No real money is transferred.</span>
+              <span>DEMO PAYMENT – NO REAL MONEY IS TRANSFERRED. 10-min penalty-free grace period begins after advance confirmation.</span>
             </div>
             {paymentError && <div role="status" className="zorevi-form-error-banner" style={{ marginTop: '12px' }}>{paymentError}</div>}
             <div className="zorevi-step-actions">
@@ -1054,8 +1054,7 @@ export default function BookingModal({
             <span className="zorevi-status-badge confirmed">Status: Confirmed • Demo Advance Recorded</span>
 
             <p className="zorevi-status-lead">
-              The demo payment of <strong>₹{activeAdvance}</strong> was recorded successfully. No real money was transferred.
-              Your styling session with <strong>{activeBooking?.designerName || designer.name}</strong> is confirmed.
+              DEMO PAYMENT – NO REAL MONEY IS TRANSFERRED. The demo payment of <strong>₹{activeAdvance}</strong> was recorded and your 10-minute full-refund cancellation grace period is now active.
             </p>
 
             <div className="zorevi-status-info-card">

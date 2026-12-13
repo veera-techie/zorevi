@@ -54,7 +54,7 @@ public class AuthenticationSecurityConfiguration {
             configuration.setAllowedOrigins(java.util.Arrays.stream(allowedOrigins.split(","))
                     .map(String::trim).filter(origin -> !origin.isEmpty()).toList());
             configuration.setAllowedMethods(java.util.List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-            configuration.setAllowedHeaders(java.util.List.of("Content-Type", "Accept", "X-XSRF-TOKEN"));
+            configuration.setAllowedHeaders(java.util.List.of("Content-Type", "Accept", "X-XSRF-TOKEN", "Idempotency-Key"));
             configuration.setAllowCredentials(true);
             return configuration;
         };
