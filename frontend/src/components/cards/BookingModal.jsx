@@ -11,7 +11,7 @@ import { REAL_FASHION_HUBS } from '../../services/fashionHubsService';
 import { useApp } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
 import apiClient from '../../services/apiClient';
-import ImageWithFallback from '../common/ImageWithFallback';
+import GlobalProfileImage from '../common/GlobalProfileImage';
 import { resolveStylistImage } from '../../utils/stylistImage';
 import './BookingModal.css';
 
@@ -558,11 +558,12 @@ export default function BookingModal({
           <form onSubmit={handleSubmitBookingRequest} className="zorevi-single-booking-form">
             {/* Designer Header Banner */}
             <div className="zorevi-booking-designer-banner">
-              <ImageWithFallback
-                src={resolveStylistImage(designer)}
+              <GlobalProfileImage
+                userId={designer?.id}
+                srcHint={designer?.avatar || designer?.image}
+                fallbackImage={resolveStylistImage(designer)}
                 alt={designer.name}
                 className="zorevi-booking-banner-avatar"
-                fallbackType="designer"
               />
               <div className="zorevi-booking-banner-info">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>

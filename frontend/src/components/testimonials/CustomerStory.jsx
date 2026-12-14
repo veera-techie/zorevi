@@ -13,6 +13,7 @@ export default function CustomerStory({
       <div className="zorevi-hc-spotlight__portrait-wrap">
         <span className="zorevi-hc-spotlight__glow" aria-hidden="true" />
         <CustomerPortrait
+          userId={story.userId}
           src={story.image}
           alt={story.alt}
           shape={story.shape || 'oval'}

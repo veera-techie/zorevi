@@ -8,7 +8,7 @@ import Modal from '../../../components/common/Modal';
 import { useApp } from '../../../context/AppContext';
 import { useAuth } from '../../../context/AuthContext';
 import { findMockDesignerByEmail } from '../../../services/mockData';
-import ImageWithFallback from '../../../components/common/ImageWithFallback';
+import GlobalProfileImage from '../../../components/common/GlobalProfileImage';
 import { formatDate, formatDateTime, normalizeBookingStatusKey } from '../../../utils';
 
 export default function DesignerBookingRequests() {
@@ -165,11 +165,12 @@ export default function DesignerBookingRequests() {
                 {/* Header row: Customer identity & Status badge */}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '14px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                    <ImageWithFallback
-                      src={req.customerAvatar || '/images/customer-praveen.png'}
+                    <GlobalProfileImage
+                      userId={req.customerId}
+                      srcHint={req.customerAvatar}
+                      fallbackImage="/images/customer-praveen.png"
                       alt={req.customerName}
                       style={{ width: '56px', height: '56px', borderRadius: '50%', objectFit: 'cover', border: '2px solid #DDD6FE' }}
-                      fallbackType="avatar"
                     />
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -460,11 +461,12 @@ export default function DesignerBookingRequests() {
         >
           <div style={{ padding: '8px 4px 16px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '18px', paddingBottom: '16px', borderBottom: '1px solid #F3F4F6' }}>
-              <ImageWithFallback
-                src={selectedReqForDetails.customerAvatar || '/images/customer-praveen.png'}
+              <GlobalProfileImage
+                userId={selectedReqForDetails.customerId}
+                srcHint={selectedReqForDetails.customerAvatar}
+                fallbackImage="/images/customer-praveen.png"
                 alt={selectedReqForDetails.customerName}
                 style={{ width: '60px', height: '60px', borderRadius: '50%', objectFit: 'cover' }}
-                fallbackType="avatar"
               />
               <div>
                 <strong style={{ fontSize: '1.2rem', color: '#1E1B4B' }}>{selectedReqForDetails.customerName}</strong>

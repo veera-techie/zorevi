@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Heart, Star, MapPin, CheckCircle2, Check, Briefcase, Shirt, Sparkles } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import ImageWithFallback from '../common/ImageWithFallback';
+import GlobalProfileImage from '../common/GlobalProfileImage';
 import SocialProfileLinks from '../common/SocialProfileLinks';
 import { resolveStylistImage } from '../../utils/stylistImage';
 import './Cards.css';
@@ -82,11 +82,12 @@ export default function DesignerCard({
       <div className="zorevi-designer-card zorevi-designer-card--dashboard">
         <div className="zorevi-designer-card__img-wrap">
           <Link to={profileUrl} onClick={handleScrollTop} tabIndex={-1}>
-            <ImageWithFallback
-              src={designer.cardImage || resolveStylistImage(designer)}
+            <GlobalProfileImage
+              userId={designer.id}
+              srcHint={designer.avatar || designer.image}
+              fallbackImage={designer.cardImage || resolveStylistImage(designer)}
               alt={designer.name}
               className="zorevi-designer-card__img"
-              fallbackType="designer"
             />
           </Link>
           {designer.isVerified && (
@@ -155,11 +156,12 @@ export default function DesignerCard({
     <div className="zorevi-designer-card">
       <div className="zorevi-designer-card__img-wrap">
         <Link to={profileUrl} onClick={handleScrollTop}>
-          <ImageWithFallback
-            src={designer.cardImage || resolveStylistImage(designer)}
+          <GlobalProfileImage
+            userId={designer.id}
+            srcHint={designer.avatar || designer.image}
+            fallbackImage={designer.cardImage || resolveStylistImage(designer)}
             alt={designer.name}
             className="zorevi-designer-card__img"
-            fallbackType="designer"
           />
         </Link>
         {designer.isVerified && (

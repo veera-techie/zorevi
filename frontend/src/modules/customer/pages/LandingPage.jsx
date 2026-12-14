@@ -31,6 +31,7 @@ import {
   SkeletonCard,
 } from "../../../components/common/MotionPrimitives";
 import ImageWithFallback from "../../../components/common/ImageWithFallback";
+import GlobalProfileImage from "../../../components/common/GlobalProfileImage";
 import { useApp } from "../../../context/AppContext";
 import usePageMeta from "../../../hooks/usePageMeta";
 import usePublicDesigners from "../../../hooks/usePublicDesigners";
@@ -715,10 +716,10 @@ export default function LandingPage() {
                 className="public-hero__float-card public-hero__float-stylist"
                 aria-label={`View personal stylist ${featuredHeroStylist.name}`}
               >
-                <ImageWithFallback
-                  src={featuredHeroStylist.image || featuredHeroStylist.avatar}
+                <GlobalProfileImage
+                  userId={featuredHeroStylist.id}
+                  fallbackImage={featuredHeroStylist.image || featuredHeroStylist.avatar || '/images/aarohi-portrait.png'}
                   alt={featuredHeroStylist.name}
-                  fallbackType="designer"
                   className="public-hero__float-avatar"
                 />
                 <div className="public-hero__float-stylist-info">

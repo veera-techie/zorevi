@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../../context/AppContext';
 import { useAuth } from '../../../context/AuthContext';
-import ImageWithFallback from '../../../components/common/ImageWithFallback';
+import GlobalProfileImage from '../../../components/common/GlobalProfileImage';
 import { resolveStylistImage } from '../../../utils/stylistImage';
 import Modal from '../../../components/common/Modal';
 import BookingModal from '../../../components/cards/BookingModal';
@@ -263,11 +263,11 @@ export default function CustomerBookings() {
                 {/* Header row: Personal Stylist, Ref ID & Status Badges */}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <ImageWithFallback
-                      src={resolveStylistImage({ id: b.designerId, name: b.designerName, avatar: b.designerAvatar })}
+                    <GlobalProfileImage
+                      userId={b.designerId}
+                      fallbackImage={resolveStylistImage({ id: b.designerId, name: b.designerName, avatar: b.designerAvatar })}
                       alt={b.designerName || 'Personal stylist'}
                       style={{ width: '52px', height: '52px', borderRadius: '50%', objectFit: 'cover', border: '2px solid #DDD6FE' }}
-                      fallbackType="designer"
                     />
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>

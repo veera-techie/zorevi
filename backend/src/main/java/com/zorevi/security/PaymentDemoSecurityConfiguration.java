@@ -51,6 +51,7 @@ public class PaymentDemoSecurityConfiguration {
 						.requestMatchers("/api/payment-webhooks/**").permitAll()
 						.requestMatchers("/api/availability/**").permitAll()
 						.requestMatchers("/api/public/website-reviews", "/api/public/newsletter").permitAll()
+						.requestMatchers("/api/profile/image/**").permitAll()
 						.requestMatchers("/api/admin/catalog/**", "/api/admin/partners/**").hasRole("ADMIN")
 						.requestMatchers("/api/designer/catalog/**").hasRole("DESIGNER")
                         .requestMatchers("/api/customer/profile/**").hasRole("CUSTOMER")
@@ -84,6 +85,8 @@ public class PaymentDemoSecurityConfiguration {
                 "GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of(
                 "Content-Type", "Accept", "X-XSRF-TOKEN", "Idempotency-Key"));
+        configuration.setExposedHeaders(List.of(
+                "ETag", "Last-Modified", "X-Profile-Image-Version", "X-Profile-Image-Url"));
         configuration.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source =

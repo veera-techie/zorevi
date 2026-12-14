@@ -7,6 +7,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import { isCustomerBooking } from '../../utils';
+import GlobalProfileImage from './GlobalProfileImage';
 import './Sidebar.css';
 import './CustomerSidebar.css';
 
@@ -100,14 +101,11 @@ export default function CustomerSidebar({ isOpen, onClose }) {
         <div className="zorevi-customer-drawer__header">
           <div className="zorevi-customer-drawer__user-info">
             <Link to="/customer/profile" onClick={onClose} className="zorevi-customer-drawer__avatar-link" title="Edit Profile & Photo">
-              <img
-                src={user?.avatar || '/images/customer-praveen.png'}
+              <GlobalProfileImage
+                userId={user?.id}
+                fallbackImage={user?.avatar || '/images/customer-praveen.png'}
                 alt={user?.name || 'Customer'}
                 className="zorevi-customer-drawer__avatar"
-                onError={(e) => {
-                  e.target.onerror = null;
-                  e.target.src = '/images/customer-praveen.png';
-                }}
               />
               <span className="zorevi-customer-drawer__avatar-edit-badge" title="Edit photo">
                 <Edit2 size={11} />

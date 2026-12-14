@@ -15,8 +15,13 @@ public final class PublicDesignerDtos {
             double averageRating, long reviewCount) {}
     public record PublicServiceResponse(UUID id, String name, String categoryName, String description,
             BigDecimal price, int durationMinutes) {}
-    public record PublicReviewResponse(UUID id, String customerName, int rating, String comment,
-            String designerResponse, Instant createdAt) {}
+    public record PublicReviewResponse(UUID id, UUID customerId, String customerName, int rating, String comment,
+            String designerResponse, Instant createdAt) {
+        public PublicReviewResponse(UUID id, String customerName, int rating, String comment,
+                String designerResponse, Instant createdAt) {
+            this(id, null, customerName, rating, comment, designerResponse, createdAt);
+        }
+    }
     public record PublicDesignerDetailResponse(PublicDesignerResponse designer, List<PublicServiceResponse> services,
             List<PublicReviewResponse> reviews, double averageRating) {}
 }

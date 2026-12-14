@@ -15,6 +15,7 @@ import com.zorevi.designer.entity.DesignerProfileEntity;
 import com.zorevi.designer.repository.DesignerApplicationRepository;
 import com.zorevi.designer.repository.DesignerProfileRepository;
 import com.zorevi.designer.service.DesignerProfilePhotoStorage;
+import com.zorevi.profile.image.service.ProfileImageService;
 import com.zorevi.admin.service.AdminActionAuditService;
 import com.zorevi.user.entity.UserEntity;
 import com.zorevi.user.entity.UserRole;
@@ -52,25 +53,36 @@ public class DashboardService {
  private final CustomerProfileRepository customerProfiles;
  private final DesignerProfileRepository designerProfiles;
  private final DesignerProfilePhotoStorage profilePhotos;
+ private final ProfileImageService profileImages;
 
  @Autowired
  public DashboardService(DashboardPreferenceRepository preferences,WishlistItemRepository wishlist,BookingReviewRepository reviews,
    WebsiteReviewRepository websiteReviews,UserNotificationRepository notifications,BookingRepository bookings,UserRepository users,
    DesignerApplicationRepository applications,BookingService bookingService,BookingPaymentAttemptRepository paymentAttempts,
    SupportTicketRepository tickets,ObjectMapper json,AdminActionAuditService audit,
-   CustomerProfileRepository customerProfiles,DesignerProfileRepository designerProfiles,DesignerProfilePhotoStorage profilePhotos){
+   CustomerProfileRepository customerProfiles,DesignerProfileRepository designerProfiles,DesignerProfilePhotoStorage profilePhotos,
+   ProfileImageService profileImages){
   this.preferences=preferences;this.wishlist=wishlist;
   this.reviews=reviews;this.websiteReviews=websiteReviews;this.notifications=notifications;this.bookings=bookings;this.users=users;
   this.applications=applications;this.bookingService=bookingService;this.paymentAttempts=paymentAttempts;this.tickets=tickets;
   this.json=json;this.audit=audit;
   this.customerProfiles=customerProfiles;this.designerProfiles=designerProfiles;this.profilePhotos=profilePhotos;
+  this.profileImages=profileImages;
+ }
+
+ public DashboardService(DashboardPreferenceRepository preferences,WishlistItemRepository wishlist,BookingReviewRepository reviews,
+   WebsiteReviewRepository websiteReviews,UserNotificationRepository notifications,BookingRepository bookings,UserRepository users,
+   DesignerApplicationRepository applications,BookingService bookingService,BookingPaymentAttemptRepository paymentAttempts,
+   SupportTicketRepository tickets,ObjectMapper json,AdminActionAuditService audit,
+   CustomerProfileRepository customerProfiles,DesignerProfileRepository designerProfiles,DesignerProfilePhotoStorage profilePhotos){
+  this(preferences,wishlist,reviews,websiteReviews,notifications,bookings,users,applications,bookingService,paymentAttempts,tickets,json,audit,customerProfiles,designerProfiles,profilePhotos,null);
  }
 
  public DashboardService(DashboardPreferenceRepository preferences,WishlistItemRepository wishlist,BookingReviewRepository reviews,
    WebsiteReviewRepository websiteReviews,UserNotificationRepository notifications,BookingRepository bookings,UserRepository users,
    DesignerApplicationRepository applications,BookingService bookingService,BookingPaymentAttemptRepository paymentAttempts,
    SupportTicketRepository tickets,ObjectMapper json,AdminActionAuditService audit){
-  this(preferences,wishlist,reviews,websiteReviews,notifications,bookings,users,applications,bookingService,paymentAttempts,tickets,json,audit,null,null,new DesignerProfilePhotoStorage("./data/designer-applications"));
+  this(preferences,wishlist,reviews,websiteReviews,notifications,bookings,users,applications,bookingService,paymentAttempts,tickets,json,audit,null,null,new DesignerProfilePhotoStorage("./data/designer-applications"),null);
  }
 
  @Transactional(readOnly=true,transactionManager="transactionManager")
@@ -139,6 +151,8 @@ public class DashboardService {
     BigDecimal paid=(b.getPaidAdvanceAmount()==null?BigDecimal.ZERO:b.getPaidAdvanceAmount()).add(b.getPaidBalanceAmount()==null?BigDecimal.ZERO:b.getPaidBalanceAmount());
     spentMap.merge(b.getCustomerId(),paid,BigDecimal::add);
    }
+   List<UUID> customerIds=customerUsers.stream().map(UserEntity::getId).toList();
+   Map<UUID,String> centralCustomerUrls=profileImages!=null?profileImages.publicUrls(customerIds):Map.of();
    rows=customerUsers.stream().map(u->{
     CustomerProfileEntity cp=profileMap.get(u.getId());
     String phone=cp!=null?cp.getPhoneNumber():null;
@@ -146,8 +160,9 @@ public class DashboardService {
     List<String> prefs=cp!=null?readStringList(cp.getStylePreferencesJson()):List.of();
     long count=bookingCountMap.getOrDefault(u.getId(),0L);
     BigDecimal spent=spentMap.getOrDefault(u.getId(),BigDecimal.ZERO);
+    String avatar=centralCustomerUrls.get(u.getId());
     return new AdminOperationItem(u.getId().toString(),null,u.getFullName(),u.getEmail(),"CUSTOMER",u.isEnabled()?"ACTIVE":"SUSPENDED",
-      u.getCustomerCode(),null,spent,u.getCreatedAt(),phone,city,u.getCustomerCode(),null,prefs,null,null,count,spent,null,null,u.isEmailVerified(),null,null,null,null,null,null,null);
+      u.getCustomerCode(),null,spent,u.getCreatedAt(),phone,city,u.getCustomerCode(),null,prefs,null,null,count,spent,null,avatar,u.isEmailVerified(),null,null,null,null,null,null,null);
    }).toList();
   }else if("DESIGNERS".equals(kind)){
    List<UserEntity> designerUsers=users.findAll().stream().filter(u->u.getRoles().contains(UserRole.DESIGNER)).toList();
@@ -167,6 +182,7 @@ public class DashboardService {
      reviewStatsMap.put(st.getDesignerId(),st);
     }
    }
+   Map<UUID,String> centralDesignerUrls=profileImages!=null?profileImages.publicUrls(designerIds):Map.of();
    rows=designerUsers.stream().map(u->{
     DesignerProfileEntity dp=profileMap.get(u.getId());
     String displayName=dp!=null&&StringUtils.hasText(dp.getDisplayName())?dp.getDisplayName():u.getFullName();
@@ -176,7 +192,8 @@ public class DashboardService {
     String experience=dp!=null?dp.getExperience():null;
     List<String> specs=dp!=null?readStringList(dp.getSpecializationsJson()):List.of();
     BigDecimal startingPrice=dp!=null?dp.getStartingPrice():null;
-    String avatar=(dp!=null&&profilePhotos!=null)?profilePhotos.existingPublicUrl(u.getId(),dp.getProfileImagePath()):null;
+    String avatar=centralDesignerUrls.get(u.getId());
+    if(avatar==null&&dp!=null&&profilePhotos!=null){avatar=profilePhotos.existingPublicUrl(u.getId(),dp.getProfileImagePath());}
     boolean directoryActive=dp!=null&&dp.isActive();
     boolean verified=u.isEnabled()&&directoryActive;
     BookingReviewRepository.PublicReviewStats st=reviewStatsMap.get(u.getId());
@@ -233,8 +250,8 @@ public class DashboardService {
  public SupportTicketResponse updateTicket(UserEntity user,UUID id,String status,String note){requireRole(user,UserRole.ADMIN);String value=clean(status);if(value==null)bad("Support ticket status is required.");String next=value.toUpperCase(Locale.ROOT);if(!List.of("OPEN","IN_PROGRESS","RESOLVED","CLOSED").contains(next))bad("Invalid support ticket status.");SupportTicketEntity ticket=tickets.findById(id).orElseThrow(this::notFound);ticket.update(next,clean(note));SupportTicketEntity saved=tickets.save(ticket);notifications.save(new UserNotificationEntity(saved.getUserId(),"SUPPORT","Support ticket updated","Your support request is now " + next.toLowerCase(Locale.ROOT).replace('_',' ') + ".","/customer/support",saved.getBookingReference()));audit.record(user,"SUPPORT_TICKET_UPDATED","SUPPORT_TICKET",id.toString(),Map.of("status",next));return ticketResponse(saved);}
 
  private WishlistResponse wishlistResponse(WishlistItemEntity i){return new WishlistResponse(i.getId(),i.getItemType(),i.getItemId(),readMap(i.getSnapshotJson()),i.getCreatedAt());}
- private ReviewResponse reviewResponse(BookingReviewEntity r){BookingEntity b=bookings.findById(r.getBookingId()).orElse(null);String customer=b==null?"Customer":b.getCustomerName(),designer=b==null?"Designer":b.getDesignerName();return new ReviewResponse(r.getId(),b==null?null:b.getBookingReference(),customer,designer,r.getRating(),r.getComment(),r.getDesignerResponse(),r.getModerationStatus(),r.getCreatedAt());}
- private WebsiteReviewResponse websiteReviewResponse(WebsiteReviewEntity review){BookingEntity b=bookings.findById(review.getBookingId()).orElse(null);return new WebsiteReviewResponse(review.getId(),b==null?null:b.getBookingReference(),b==null?"Customer":b.getCustomerName(),review.getRating(),review.getComment(),review.getModerationStatus(),review.getCreatedAt());}
+ private ReviewResponse reviewResponse(BookingReviewEntity r){BookingEntity b=bookings.findById(r.getBookingId()).orElse(null);String customer=b==null?"Customer":b.getCustomerName(),designer=b==null?"Designer":b.getDesignerName();return new ReviewResponse(r.getId(),r.getCustomerId(),r.getDesignerId(),b==null?null:b.getBookingReference(),customer,designer,r.getRating(),r.getComment(),r.getDesignerResponse(),r.getModerationStatus(),r.getCreatedAt());}
+ private WebsiteReviewResponse websiteReviewResponse(WebsiteReviewEntity review){BookingEntity b=bookings.findById(review.getBookingId()).orElse(null);return new WebsiteReviewResponse(review.getId(),review.getCustomerId(),b==null?null:b.getBookingReference(),b==null?"Customer":b.getCustomerName(),review.getRating(),review.getComment(),review.getModerationStatus(),review.getCreatedAt());}
  private void requirePaidCompletedBooking(BookingEntity booking){if(!"COMPLETED".equals(booking.getStatus()))throw new ResponseStatusException(HttpStatus.CONFLICT,"Only completed bookings can be reviewed.");if(!"PAID".equals(booking.getPaymentStatus()))throw new ResponseStatusException(HttpStatus.CONFLICT,"Pay the full booking balance before leaving a review.");}
  private NotificationResponse notificationResponse(UserNotificationEntity n){return new NotificationResponse(n.getId(),n.getType(),n.getTitle(),n.getMessage(),n.getLink(),n.getBookingReference(),n.getReadAt()!=null,n.getCreatedAt());}
  private SupportTicketResponse ticketResponse(SupportTicketEntity t){UserEntity owner=users.findById(t.getUserId()).orElse(null);String role=owner==null?"USER":owner.getRoles().stream().filter(r->r==UserRole.CUSTOMER||r==UserRole.DESIGNER).map(Enum::name).findFirst().orElse("USER");return new SupportTicketResponse(t.getId(),t.getSubject(),t.getCategory(),t.getDescription(),t.getBookingReference(),owner==null?"User":owner.getFullName(),role,t.getPriority(),t.getStatus(),t.getAdminNote(),t.getCreatedAt(),t.getUpdatedAt());}

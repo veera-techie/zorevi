@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Calendar, Clock, MapPin, MessageSquare } from 'lucide-react';
 import Badge from '../common/Badge';
-import ImageWithFallback from '../common/ImageWithFallback';
+import GlobalProfileImage from '../common/GlobalProfileImage';
 import './Cards.css';
 
 export default function BookingCard({
@@ -13,6 +13,7 @@ export default function BookingCard({
   const isCustomer = role === 'customer';
   const personName = isCustomer ? booking.designerName : booking.customerName;
   const personAvatar = isCustomer ? booking.designerAvatar : booking.customerAvatar;
+  const personId = isCustomer ? booking.designerId : booking.customerId;
   const detailsUrl = isCustomer
     ? `/customer/bookings/${booking.id}`
     : `/designer/bookings/${booking.id}`;
@@ -34,11 +35,11 @@ export default function BookingCard({
   return (
     <div className="zorevi-booking-card">
       <div className="zorevi-booking-card__left">
-        <ImageWithFallback
-          src={personAvatar}
+        <GlobalProfileImage
+          userId={personId}
+          fallbackImage={personAvatar || (isCustomer ? '/images/aarohi-portrait.png' : '/images/customer-praveen.png')}
           alt={personName}
           className="zorevi-booking-card__avatar"
-          fallbackType={isCustomer ? 'designer' : 'avatar'}
         />
         <div className="zorevi-booking-card__info">
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>

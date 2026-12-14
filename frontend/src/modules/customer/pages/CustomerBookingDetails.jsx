@@ -6,7 +6,7 @@ import {
   Timer, UserCheck, Users, Ban
 } from 'lucide-react';
 import apiClient from '../../../services/apiClient';
-import ImageWithFallback from '../../../components/common/ImageWithFallback';
+import GlobalProfileImage from '../../../components/common/GlobalProfileImage';
 import { resolveStylistImage } from '../../../utils/stylistImage';
 import Modal from '../../../components/common/Modal';
 import BookingModal from '../../../components/cards/BookingModal';
@@ -622,11 +622,11 @@ export default function CustomerBookingDetails({ isDesigner = false }) {
       {/* Top Banner Grid */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '20px', background: '#FFFFFF', borderRadius: '24px', border: '1px solid #EDE9FE', padding: '24px', boxShadow: '0 4px 16px rgba(124, 58, 237, 0.04)', marginBottom: '24px' }}>
         <div style={{ borderRadius: '16px', overflow: 'hidden', height: '160px', background: '#F5F0FF' }}>
-          <ImageWithFallback
-            src={resolveStylistImage({ id: activeBooking.designerId, name: activeBooking.designerName, avatar: activeBooking.designerAvatar })}
+          <GlobalProfileImage
+            userId={activeBooking.designerId}
+            fallbackImage={resolveStylistImage({ id: activeBooking.designerId, name: activeBooking.designerName, avatar: activeBooking.designerAvatar })}
             alt={activeBooking.designerName || 'Styling'}
             style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-            fallbackType="designer"
           />
         </div>
 
@@ -718,11 +718,11 @@ export default function CustomerBookingDetails({ isDesigner = false }) {
             Stylist &amp; Meeting Details
           </h4>
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '14px' }}>
-            <ImageWithFallback
-              src={resolveStylistImage({ id: activeBooking.designerId, name: activeBooking.designerName, avatar: activeBooking.designerAvatar })}
+            <GlobalProfileImage
+              userId={activeBooking.designerId}
+              fallbackImage={resolveStylistImage({ id: activeBooking.designerId, name: activeBooking.designerName, avatar: activeBooking.designerAvatar })}
               alt={activeBooking.designerName || 'Personal stylist'}
               style={{ width: '54px', height: '54px', borderRadius: '50%', objectFit: 'cover', border: '2px solid #DDD6FE' }}
-              fallbackType="designer"
             />
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>

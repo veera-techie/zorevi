@@ -7,7 +7,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import apiClient from '../../services/apiClient';
-import ImageWithFallback from '../../components/common/ImageWithFallback';
+import GlobalProfileImage from '../../components/common/GlobalProfileImage';
 import { getGooglePlaceUrl } from '../../services/googlePlacesService';
 import { REAL_FASHION_HUBS } from '../../services/fashionHubsService';
 import { formatDate, formatTime, normalizeBookingStatusKey } from '../../utils';
@@ -71,6 +71,7 @@ export default function BookingChat({ isDesigner = false, role: requestedRole })
   const isCustomer = role === 'customer';
   const partnerName = currentBooking ? (isCustomer ? currentBooking.designerName : currentBooking.customerName) : '';
   const partnerAvatar = currentBooking ? (isCustomer ? currentBooking.designerAvatar : currentBooking.customerAvatar) : '';
+  const partnerUserId = currentBooking ? (isCustomer ? currentBooking.designerId : currentBooking.customerId) : null;
 
   const [messages, setMessages] = useState([]);
   const [chatError, setChatError] = useState('');
@@ -315,6 +316,7 @@ export default function BookingChat({ isDesigner = false, role: requestedRole })
             const isSelected = ref === activeReference;
             const otherName = isCustomer ? b.designerName : b.customerName;
             const otherAvatar = isCustomer ? b.designerAvatar : b.customerAvatar;
+            const otherUserId = isCustomer ? b.designerId : b.customerId;
             const closed = ['completed', 'cancelled', 'rejected'].includes(normalizeBookingStatusKey(b.status));
 
             return (
@@ -323,11 +325,11 @@ export default function BookingChat({ isDesigner = false, role: requestedRole })
                 to={`/${role}/bookings/${ref}/messages`}
                 className={`zorevi-chat-convo-item ${isSelected ? 'active' : ''}`}
               >
-                <ImageWithFallback
-                  src={otherAvatar}
+                <GlobalProfileImage
+                  userId={otherUserId}
+                  fallbackImage={otherAvatar || (isCustomer ? '/images/aarohi-portrait.png' : '/images/customer-praveen.png')}
                   alt={otherName}
                   className="zorevi-chat-convo-avatar"
-                  fallbackType={isCustomer ? 'designer' : 'avatar'}
                 />
                 <div className="zorevi-chat-convo-info">
                   <div className="zorevi-chat-convo-top">
@@ -355,11 +357,11 @@ export default function BookingChat({ isDesigner = false, role: requestedRole })
               <ChevronLeft size={20} />
             </Link>
             <div className="zorevi-chat-header__avatar-wrap">
-              <ImageWithFallback
-                src={partnerAvatar}
+              <GlobalProfileImage
+                userId={partnerUserId}
+                fallbackImage={partnerAvatar || (isCustomer ? '/images/aarohi-portrait.png' : '/images/customer-praveen.png')}
                 alt={partnerName}
                 className="zorevi-chat-header__avatar"
-                fallbackType={isCustomer ? 'designer' : 'avatar'}
               />
               <span className="zorevi-chat-online-dot" />
             </div>

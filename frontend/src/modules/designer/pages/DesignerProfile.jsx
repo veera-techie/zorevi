@@ -8,8 +8,10 @@ import { useAuth } from '../../../context/AuthContext';
 import apiClient from '../../../services/apiClient';
 import Modal from '../../../components/common/Modal';
 import ImageCropEditor, { isSupportedCropImageFile } from '../../../components/common/ImageCropEditor';
+import GlobalProfileImage from '../../../components/common/GlobalProfileImage';
 import SocialProfileLinks, { SocialPlatformIcon } from '../../../components/common/SocialProfileLinks';
-import { AAROHI_PROFILE_IMAGE, DESIGNER_PROFILE_PHOTO_UPDATED_EVENT, isDemoDesignerAccount, loadAarohiProfileImage, loadCustomDesignerProfileImage } from '../../../utils/aarohiProfileImage';
+import { deleteProfileImage, uploadProfileImage } from '../../../services/profileImageService';
+import { isDemoDesignerAccount } from '../../../utils/aarohiProfileImage';
 import { SAMPLE_DESIGNER_STORES, getDesignerStoreImages, getDesignerStoreNames, loadDesignerMallIds, saveDesignerMallIds } from '../designerStoreDefaults';
 import './DesignerPages.css';
 import './ProfilePhotoManager.css';
@@ -36,12 +38,6 @@ const PROFILE_CITY_OPTIONS = [
 ];
 const PROFILE_EXPERIENCE_OPTIONS = ['Fresher', '1–2 years', '3–5 years', '6–10 years', '10+ years'];
 const PROFILE_CROP_RATIOS = [{ label: '1:1', value: 1 }];
-const profilePhotoRemovedKey = (userId) => `zorevi-designer-profile-photo-removed:${userId}`;
-const hasRemovedProfilePhoto = (userId) => {
-  try { return Boolean(userId && localStorage.getItem(profilePhotoRemovedKey(userId)) === 'true'); }
-  catch { return false; }
-};
-
 export default function DesignerProfile() {
   const { addToast } = useApp();
   const { user } = useAuth();
@@ -50,9 +46,7 @@ export default function DesignerProfile() {
   const mallPhotoInputRef = useRef(null);
   const storePhotoInputRef = useRef(null);
   const [savedProfile] = useState(loadSavedProfile);
-  const [profileImage, setProfileImage] = useState(() => hasRemovedProfilePhoto(user?.id)
-    ? null
-    : isDemoDesignerAccount(user?.email) ? loadAarohiProfileImage() : loadCustomDesignerProfileImage(user?.id));
+  const [profileImage, setProfileImage] = useState(null);
   const [profileCropFile, setProfileCropFile] = useState(null);
   const [profileCropSource, setProfileCropSource] = useState(null);
   const [photoActionsOpen, setPhotoActionsOpen] = useState(false);
@@ -88,9 +82,7 @@ export default function DesignerProfile() {
     Promise.all([apiClient.get('/designer/profile'), apiClient.get('/designer/profile/locations')]).then(([{ data }, { data: savedLocations }]) => {
       if (!active) return;
       setProfileRecord(data);
-      const localPhoto = loadCustomDesignerProfileImage(user?.id);
-      const hasDeletedPhoto = hasRemovedProfilePhoto(user?.id);
-      setProfileImage(data.profileImagePath || (!hasDeletedPhoto && (localPhoto || (isDemoDesignerAccount(user?.email) ? loadAarohiProfileImage() : null))));
+      setProfileImage(data.profileImagePath || null);
       setName(data.displayName || '');
       setTitle(data.title || '');
       setLocation(data.city || '');
@@ -382,21 +374,13 @@ export default function DesignerProfile() {
       throw new Error('The cropped profile photo must be 5 MB or smaller.');
     }
     const file = new File([blob], 'profile-photo.jpg', { type: 'image/jpeg' });
-    const form = new FormData();
-    form.append('file', file);
     setProfilePhotoSaving(true);
     try {
-      const { data } = await apiClient.postForm('/designer/profile/photo', form);
-      if (!data?.profileImagePath) throw new Error('The profile photo was uploaded, but the updated profile was not returned.');
-      setProfileRecord(data);
-      setProfileImage(data.profileImagePath);
-      window.dispatchEvent(new CustomEvent(DESIGNER_PROFILE_PHOTO_UPDATED_EVENT, {
-        detail: { profileImagePath: data.profileImagePath },
-      }));
+      const versionUrl = await uploadProfileImage(file, null, { currentUserId: user?.id });
+      setProfileImage(versionUrl || `/api/profile/image/${user?.id}`);
       try {
         localStorage.removeItem(`zorevi-designer-profile-photo:${user?.id}`);
         localStorage.removeItem('zorevi-designer-profile-photo');
-        localStorage.removeItem(profilePhotoRemovedKey(user?.id));
       } catch {
         addToast('Photo saved, but old browser photo data could not be cleared.', 'info');
       }
@@ -414,20 +398,14 @@ export default function DesignerProfile() {
   const removeProfilePhoto = async () => {
     setProfilePhotoSaving(true);
     try {
-      const { data } = await apiClient.delete('/designer/profile/photo');
-      if (!data || data.profileImagePath) throw new Error('The profile photo could not be removed.');
-      setProfileRecord(data);
+      await deleteProfileImage(null, user?.id);
       setProfileImage(null);
-      window.dispatchEvent(new CustomEvent(DESIGNER_PROFILE_PHOTO_UPDATED_EVENT, {
-        detail: { profileImagePath: null },
-      }));
       setDeletePhotoOpen(false);
       try {
         localStorage.removeItem(`zorevi-designer-profile-photo:${user?.id}`);
         localStorage.removeItem('zorevi-designer-profile-photo');
-        localStorage.setItem(profilePhotoRemovedKey(user?.id), 'true');
       } catch {
-        addToast('Photo deleted, but the default-avatar preference could not be saved in this browser.', 'info');
+        addToast('Photo deleted, but old browser photo data could not be cleared.', 'info');
       }
       addToast('Profile photo deleted.', 'success');
     } catch (error) {
@@ -473,9 +451,12 @@ export default function DesignerProfile() {
                   aria-expanded={photoActionsOpen}
                   disabled={profilePhotoSaving}
                 >
-                  {profileImage
-                    ? <img src={profileImage} alt="" onError={(e) => { e.currentTarget.onerror = null; if (isDemoDesignerAccount(user?.email)) e.currentTarget.src = AAROHI_PROFILE_IMAGE; else setProfileImage(null); }} />
-                    : <span aria-hidden="true">{(name || 'D').trim().charAt(0).toUpperCase()}</span>}
+                  <GlobalProfileImage
+                    userId={user?.id}
+                    srcHint={profileImage}
+                    fallbackImage={profileImage || (isDemoDesignerAccount(user?.email) ? '/images/aarohi-portrait.png' : '/images/aarohi-portrait.png')}
+                    alt=""
+                  />
                 </button>
                 <button type="button" className="designer-photo-manager__camera" onClick={openPhotoPicker} aria-label="Upload profile photo" title="Upload profile photo" disabled={profilePhotoSaving}>
                   <Camera size={17} />

@@ -16,6 +16,7 @@ import com.zorevi.designer.dto.PublicDesignerDtos.PublicServiceResponse;
 import com.zorevi.designer.dto.PublicDesignerDtos.PublicReviewResponse;
 import com.zorevi.dashboard.entity.BookingReviewEntity;
 import com.zorevi.dashboard.repository.BookingReviewRepository;
+import com.zorevi.profile.image.service.ProfileImageService;
 import com.zorevi.user.entity.UserEntity;
 import com.zorevi.user.entity.UserRole;
 import com.zorevi.user.repository.UserRepository;
@@ -36,22 +37,30 @@ public class PublicDesignerService {
     private final DesignerServiceRepository services;
     private final BookingReviewRepository reviews;
     private final DesignerProfilePhotoStorage profilePhotos;
+    private final ProfileImageService profileImages;
 
     @Autowired
     public PublicDesignerService(DesignerProfileRepository profiles, UserRepository users,
             DesignerServiceRepository services, BookingReviewRepository reviews, JsonMapper mapper,
-            DesignerProfilePhotoStorage profilePhotos) {
+            DesignerProfilePhotoStorage profilePhotos, ProfileImageService profileImages) {
         this.profiles = profiles;
         this.users = users;
         this.services = services;
         this.reviews = reviews;
         this.mapper = mapper;
         this.profilePhotos = profilePhotos;
+        this.profileImages = profileImages;
+    }
+
+    PublicDesignerService(DesignerProfileRepository profiles, UserRepository users,
+            DesignerServiceRepository services, BookingReviewRepository reviews, JsonMapper mapper,
+            DesignerProfilePhotoStorage profilePhotos) {
+        this(profiles, users, services, reviews, mapper, profilePhotos, null);
     }
 
     PublicDesignerService(DesignerProfileRepository profiles, UserRepository users,
             DesignerServiceRepository services, BookingReviewRepository reviews, JsonMapper mapper) {
-        this(profiles, users, services, reviews, mapper, new DesignerProfilePhotoStorage("./data/designer-applications"));
+        this(profiles, users, services, reviews, mapper, new DesignerProfilePhotoStorage("./data/designer-applications"), null);
     }
 
     @Transactional(readOnly = true, transactionManager = "transactionManager")
@@ -86,12 +95,20 @@ public class PublicDesignerService {
                         Function.identity(),
                         (first, second) -> first));
 
+        Map<UUID, String> centralImageUrls = profileImages != null
+                ? profileImages.publicUrls(designerCodesById.keySet())
+                : Map.of();
+
         return verifiedProfiles.stream()
                 .map(profile -> {
                     BookingReviewRepository.PublicReviewStats stats = reviewStatsByDesignerId.get(profile.getUserId());
                     double avg = stats != null && stats.getAverageRating() != null ? roundRating(stats.getAverageRating()) : 0.0;
                     long count = stats != null && stats.getReviewCount() != null ? stats.getReviewCount() : 0L;
-                    return designerResponse(profile, designerCodesById.get(profile.getUserId()), avg, count);
+                    String imageUrl = centralImageUrls.get(profile.getUserId());
+                    if (imageUrl == null) {
+                        imageUrl = profilePhotos.existingPublicUrl(profile.getUserId(), profile.getProfileImagePath());
+                    }
+                    return designerResponse(profile, designerCodesById.get(profile.getUserId()), imageUrl, avg, count);
                 })
                 .toList();
     }
@@ -104,17 +121,21 @@ public class PublicDesignerService {
                         org.springframework.http.HttpStatus.NOT_FOUND, "Designer profile not found."));
         List<PublicReviewResponse> publicReviews = publicReviews(userId);
         double averageRating = roundRating(publicReviews.stream().mapToInt(PublicReviewResponse::rating).average().orElse(0));
-        PublicDesignerResponse designer = designerResponse(profile, designerCode(profile.getUserId()), averageRating, publicReviews.size());
+        String imageUrl = profileImages != null ? profileImages.publicUrl(userId) : null;
+        if (imageUrl == null) {
+            imageUrl = profilePhotos.existingPublicUrl(profile.getUserId(), profile.getProfileImagePath());
+        }
+        PublicDesignerResponse designer = designerResponse(profile, designerCode(profile.getUserId()), imageUrl, averageRating, publicReviews.size());
         List<PublicServiceResponse> publicServices = services.findAllByDesignerIdAndActiveTrueOrderByCreatedAtDesc(userId)
                 .stream().map(this::serviceResponse).toList();
         return new PublicDesignerDetailResponse(designer, publicServices, publicReviews, designer.averageRating());
     }
 
-    private PublicDesignerResponse designerResponse(DesignerProfileEntity profile, String code, double averageRating, long reviewCount) {
+    private PublicDesignerResponse designerResponse(DesignerProfileEntity profile, String code, String imageUrl, double averageRating, long reviewCount) {
         return new PublicDesignerResponse(profile.getUserId(), code,
                 profile.getDisplayName(), profile.getTitle(), profile.getCity(), profile.getExperience(),
                 profile.getBio(), read(profile.getSpecializationsJson(), LIST_TYPE), profile.getStartingPrice(),
-                profilePhotos.existingPublicUrl(profile.getUserId(), profile.getProfileImagePath()),
+                imageUrl,
                 read(profile.getSocialAccountsJson(), MAP_TYPE),
                 averageRating, reviewCount);
     }
@@ -133,7 +154,7 @@ public class PublicDesignerService {
             customerNamesById.put(customer.getId(), customer.getFullName());
         }
         return published.stream()
-                .map(review -> new PublicReviewResponse(review.getId(),
+                .map(review -> new PublicReviewResponse(review.getId(), review.getCustomerId(),
                         customerNamesById.getOrDefault(review.getCustomerId(), "Customer"),
                         review.getRating(), review.getComment(), review.getDesignerResponse(), review.getCreatedAt()))
                 .toList();

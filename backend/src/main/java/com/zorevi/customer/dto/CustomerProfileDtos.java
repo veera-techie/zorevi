@@ -29,7 +29,13 @@ public final class CustomerProfileDtos {
             String city,
             List<String> preferredStyles,
             Instant createdAt,
-            Instant updatedAt) {}
+            Instant updatedAt,
+            String profileImageUrl) {
+        public ProfileResponse(UUID userId, String customerCode, String fullName, String email,
+                String phoneNumber, String city, List<String> preferredStyles, Instant createdAt, Instant updatedAt) {
+            this(userId, customerCode, fullName, email, phoneNumber, city, preferredStyles, createdAt, updatedAt, null);
+        }
+    }
 
     public record AddressResponse(UUID id, String label, String address, Instant createdAt, Instant updatedAt) {}
 }

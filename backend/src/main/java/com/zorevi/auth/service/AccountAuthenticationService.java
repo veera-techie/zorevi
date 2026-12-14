@@ -5,9 +5,11 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import com.zorevi.auth.dto.AccountDtos.UserResponse;
+import com.zorevi.profile.image.service.ProfileImageService;
 import com.zorevi.user.entity.UserEntity;
 import com.zorevi.user.entity.UserRole;
 import com.zorevi.user.service.UserAccountService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -20,10 +22,18 @@ import org.springframework.web.server.ResponseStatusException;
 public class AccountAuthenticationService {
     private final AuthenticationManager authenticationManager;
     private final UserAccountService accounts;
+    private final ProfileImageService profileImages;
 
-    public AccountAuthenticationService(AuthenticationManager authenticationManager, UserAccountService accounts) {
+    @Autowired
+    public AccountAuthenticationService(AuthenticationManager authenticationManager,
+            UserAccountService accounts, ProfileImageService profileImages) {
         this.authenticationManager = authenticationManager;
         this.accounts = accounts;
+        this.profileImages = profileImages;
+    }
+
+    public AccountAuthenticationService(AuthenticationManager authenticationManager, UserAccountService accounts) {
+        this(authenticationManager, accounts, null);
     }
 
     public Authentication authenticate(String email, String password, String requestedRole) {
@@ -47,7 +57,8 @@ public class AccountAuthenticationService {
     public UserResponse toResponse(UserEntity user, String activeRole) {
         Set<String> roles = user.getRoles().stream().map(role -> role.name().toLowerCase(Locale.ROOT)).collect(Collectors.toUnmodifiableSet());
         String role = activeRole == null ? roles.stream().sorted().findFirst().orElse("customer") : activeRole.toLowerCase(Locale.ROOT);
+        String imageUrl = profileImages != null ? profileImages.publicUrl(user.getId()) : null;
         return new UserResponse(user.getId(), user.getAccountUsername(), user.getCustomerCode(), user.getDesignerCode(), user.getFullName(),
-                user.getEmail(), role, roles, user.isEmailVerified(), user.getCreatedAt());
+                user.getEmail(), role, roles, user.isEmailVerified(), user.getCreatedAt(), imageUrl);
     }
 }

@@ -12,9 +12,11 @@ import com.zorevi.customer.entity.CustomerAddressEntity;
 import com.zorevi.customer.entity.CustomerProfileEntity;
 import com.zorevi.customer.repository.CustomerAddressRepository;
 import com.zorevi.customer.repository.CustomerProfileRepository;
+import com.zorevi.profile.image.service.ProfileImageService;
 import com.zorevi.user.entity.UserEntity;
 import com.zorevi.user.entity.UserRole;
 import com.zorevi.user.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,13 +33,21 @@ public class CustomerProfileService {
     private final CustomerAddressRepository addresses;
     private final UserRepository users;
     private final JsonMapper jsonMapper;
+    private final ProfileImageService profileImages;
 
+    @Autowired
     public CustomerProfileService(CustomerProfileRepository profiles, CustomerAddressRepository addresses,
-            UserRepository users, JsonMapper jsonMapper) {
+            UserRepository users, JsonMapper jsonMapper, ProfileImageService profileImages) {
         this.profiles = profiles;
         this.addresses = addresses;
         this.users = users;
         this.jsonMapper = jsonMapper;
+        this.profileImages = profileImages;
+    }
+
+    public CustomerProfileService(CustomerProfileRepository profiles, CustomerAddressRepository addresses,
+            UserRepository users, JsonMapper jsonMapper) {
+        this(profiles, addresses, users, jsonMapper, null);
     }
 
     @Transactional(transactionManager = "transactionManager", readOnly = true)
@@ -101,9 +111,10 @@ public class CustomerProfileService {
     }
 
     private ProfileResponse toResponse(UserEntity user, CustomerProfileEntity profile) {
+        String imageUrl = profileImages != null ? profileImages.publicUrl(user.getId()) : null;
         return new ProfileResponse(user.getId(), user.getCustomerCode(), user.getFullName(), user.getEmail(),
                 profile.getPhoneNumber(), profile.getCity(), readStyles(profile.getStylePreferencesJson()),
-                profile.getCreatedAt(), profile.getUpdatedAt());
+                profile.getCreatedAt(), profile.getUpdatedAt(), imageUrl);
     }
 
     private AddressResponse toAddressResponse(CustomerAddressEntity address) {

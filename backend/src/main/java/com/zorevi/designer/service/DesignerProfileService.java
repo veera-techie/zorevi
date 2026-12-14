@@ -15,6 +15,7 @@ import com.zorevi.designer.dto.DesignerProfileDtos.UpdateProfileRequest;
 import com.zorevi.designer.entity.DesignerApplicationEntity;
 import com.zorevi.designer.entity.DesignerProfileEntity;
 import com.zorevi.designer.repository.DesignerProfileRepository;
+import com.zorevi.profile.image.service.ProfileImageService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.zorevi.user.entity.UserEntity;
@@ -44,19 +45,27 @@ public class DesignerProfileService {
     private final JsonMapper jsonMapper;
     private final DesignerAvailabilityService availability;
     private final DesignerProfilePhotoStorage profilePhotos;
+    private final ProfileImageService profileImages;
 
     @Autowired
     public DesignerProfileService(DesignerProfileRepository profiles, JsonMapper jsonMapper,
-            DesignerAvailabilityService availability, DesignerProfilePhotoStorage profilePhotos) {
+            DesignerAvailabilityService availability, DesignerProfilePhotoStorage profilePhotos,
+            ProfileImageService profileImages) {
         this.profiles = profiles;
         this.jsonMapper = jsonMapper;
         this.availability = availability;
         this.profilePhotos = profilePhotos;
+        this.profileImages = profileImages;
     }
 
     DesignerProfileService(DesignerProfileRepository profiles, JsonMapper jsonMapper,
             DesignerAvailabilityService availability) {
-        this(profiles, jsonMapper, availability, new DesignerProfilePhotoStorage("./data/designer-applications"));
+        this(profiles, jsonMapper, availability, new DesignerProfilePhotoStorage("./data/designer-applications"), null);
+    }
+
+    DesignerProfileService(DesignerProfileRepository profiles, JsonMapper jsonMapper,
+            DesignerAvailabilityService availability, DesignerProfilePhotoStorage profilePhotos) {
+        this(profiles, jsonMapper, availability, profilePhotos, null);
     }
 
     @Transactional(transactionManager = "transactionManager", readOnly = true)
@@ -87,14 +96,16 @@ public class DesignerProfileService {
         DesignerProfileEntity profile = profiles.findById(user.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Designer profile not found."));
         String oldPath = profile.getProfileImagePath();
+        if (profileImages != null) {
+            profileImages.upload(user, user.getId(), upload);
+            profile.updateProfileImagePath(null, Instant.now());
+            profiles.saveAndFlush(profile);
+            deletePhotoAfterCommit(user.getId(), oldPath);
+            return toResponse(user, profile);
+        }
         String newPath = profilePhotos.save(user.getId(), upload);
         profile.updateProfileImagePath(newPath, Instant.now());
-        try {
-            profiles.saveAndFlush(profile);
-        } catch (RuntimeException exception) {
-            deleteManagedPhoto(user.getId(), newPath);
-            throw exception;
-        }
+        profiles.saveAndFlush(profile);
         replacePhotoAfterCommit(user.getId(), oldPath, newPath);
         return toResponse(user, profile);
     }
@@ -105,6 +116,7 @@ public class DesignerProfileService {
         DesignerProfileEntity profile = profiles.findById(user.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Designer profile not found."));
         String oldPath = profile.getProfileImagePath();
+        if (profileImages != null) profileImages.delete(user, user.getId());
         profile.updateProfileImagePath(null, Instant.now());
         profiles.saveAndFlush(profile);
         deletePhotoAfterCommit(user.getId(), oldPath);
@@ -184,7 +196,9 @@ public class DesignerProfileService {
                 profile.getServiceRadius(), profile.getExperience(), profile.getBio(), readJson(profile.getSkillsJson(), STRINGS_TYPE),
                 readJson(profile.getSpecializationsJson(), STRINGS_TYPE), profile.getStartingPrice(), profile.getPortfolioLink(),
                 readJson(profile.getSocialAccountsJson(), SOCIALS_TYPE),
-                profilePhotos.existingPublicUrl(profile.getUserId(), profile.getProfileImagePath()), profile.isActive(),
+                profileImages != null && profileImages.publicUrl(profile.getUserId()) != null
+                        ? profileImages.publicUrl(profile.getUserId())
+                        : profilePhotos.existingPublicUrl(profile.getUserId(), profile.getProfileImagePath()), profile.isActive(),
                 profile.getCreatedAt(), profile.getUpdatedAt());
     }
 

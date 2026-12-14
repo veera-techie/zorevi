@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Star, MessageSquare, Send, CheckCircle2 } from 'lucide-react';
 import { useApp } from '../../../context/AppContext';
 import apiClient from '../../../services/apiClient';
+import GlobalProfileImage from '../../../components/common/GlobalProfileImage';
 
 export default function DesignerReviews() {
   const [reviews, setReviews] = useState([]);
@@ -51,7 +52,13 @@ export default function DesignerReviews() {
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <img src={rev.customerAvatar || '/images/customer-praveen.png'} alt={rev.customerName} style={{ width: '44px', height: '44px', borderRadius: '50%', objectFit: 'cover' }} />
+                <GlobalProfileImage
+                  userId={rev.customerId}
+                  srcHint={rev.customerAvatar}
+                  fallbackImage="/images/customer-praveen.png"
+                  alt={rev.customerName}
+                  style={{ width: '44px', height: '44px', borderRadius: '50%', objectFit: 'cover' }}
+                />
                 <div>
                   <strong style={{ fontSize: '0.95rem', color: '#1E1B4B' }}>{rev.customerName}</strong>
                   <div style={{ fontSize: '0.75rem', color: '#6B7280' }}>Booking #{rev.bookingReference} · {rev.createdAt ? new Date(rev.createdAt).toLocaleDateString() : ''}</div>

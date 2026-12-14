@@ -4,7 +4,7 @@ import { Calendar, CheckCircle2, Heart, MapPin, Star } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import CustomerAccessDialog from '../common/CustomerAccessDialog';
-import ImageWithFallback from '../common/ImageWithFallback';
+import GlobalProfileImage from '../common/GlobalProfileImage';
 import { resolveStylistImage } from '../../utils/stylistImage';
 
 export default function PublicDesignerCard({ designer, role = 'public' }) {
@@ -64,11 +64,12 @@ export default function PublicDesignerCard({ designer, role = 'public' }) {
       <article className="public-designer-card">
         <div className="public-designer-card__image-wrap">
           <Link to={profileUrl} onClick={handleViewProfile} aria-label={`View ${designer.name}'s personal stylist profile`}>
-            <ImageWithFallback
+            <GlobalProfileImage
+              userId={designer.id}
+              srcHint={designer.avatar || designer.image}
+              fallbackImage={designer.cardImage || resolveStylistImage(designer)}
               className="public-designer-card__image"
-              src={designer.cardImage || resolveStylistImage(designer)}
               alt={`${designer.name}, Personal Fashion Stylist`}
-              fallbackType="designer"
             />
           </Link>
           <span className="public-designer-card__verified">

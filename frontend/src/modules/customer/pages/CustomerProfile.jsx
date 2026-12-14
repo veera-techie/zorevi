@@ -4,6 +4,8 @@ import { useAuth } from '../../../context/AuthContext';
 import { useApp } from '../../../context/AppContext';
 import { STYLE_PREFERENCES } from '../../../constants';
 import apiClient from '../../../services/apiClient';
+import GlobalProfileImage from '../../../components/common/GlobalProfileImage';
+import { deleteProfileImage, uploadProfileImage } from '../../../services/profileImageService';
 
 export default function CustomerProfile() {
   const { user, setUser } = useAuth();
@@ -15,7 +17,7 @@ export default function CustomerProfile() {
   const [phone, setPhone] = useState(user?.phoneNumber || user?.phone || '');
   const [city, setCity] = useState(user?.city || user?.location || '');
   const [customerCode, setCustomerCode] = useState(user?.customerCode || '');
-  const [avatar, setAvatar] = useState(user?.avatar || '/images/customer-praveen.png');
+  const [savingPhoto, setSavingPhoto] = useState(false);
   const [selectedStyles, setSelectedStyles] = useState([]);
   const [addresses, setAddresses] = useState([]);
 
@@ -59,28 +61,39 @@ export default function CustomerProfile() {
     );
   };
 
-  const handlePhotoUpload = (e) => {
+  const handlePhotoUpload = async (e) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const result = reader.result;
-        setAvatar(result);
-        if (setUser) {
-          setUser((prev) => ({ ...(prev || {}), avatar: result }));
-        }
-        addToast('Photo preview updated in this browser. Backend photo storage is not connected yet.', 'info');
-      };
-      reader.readAsDataURL(file);
+    e.target.value = '';
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      addToast('Profile images must be 5 MB or smaller.', 'error');
+      return;
+    }
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      addToast('Choose a JPEG, PNG, or WebP image.', 'error');
+      return;
+    }
+    setSavingPhoto(true);
+    try {
+      await uploadProfileImage(file, null, { currentUserId: user?.id });
+      addToast('Profile photo updated.', 'success');
+    } catch (error) {
+      addToast(error.message || 'Could not upload your profile photo.', 'error');
+    } finally {
+      setSavingPhoto(false);
     }
   };
 
-  const handleResetLogo = () => {
-    setAvatar('/images/zorevi-livelogo.png');
-    if (setUser) {
-      setUser((prev) => ({ ...(prev || {}), avatar: '/images/zorevi-livelogo.png' }));
+  const handleResetLogo = async () => {
+    setSavingPhoto(true);
+    try {
+      await deleteProfileImage(null, user?.id);
+      addToast('Profile photo removed.', 'success');
+    } catch (error) {
+      addToast(error.message || 'Could not remove your profile photo.', 'error');
+    } finally {
+      setSavingPhoto(false);
     }
-    addToast('Avatar preview reset in this browser. Backend photo storage is not connected yet.', 'info');
   };
 
   const handleSaveProfile = async (e) => {
@@ -147,17 +160,17 @@ export default function CustomerProfile() {
           {/* Avatar & Edit Photo */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '24px', marginBottom: '28px', flexWrap: 'wrap' }}>
             <div style={{ position: 'relative' }}>
-              <img
-                src={avatar || '/images/zorevi-livelogo.png'}
+              <GlobalProfileImage
+                userId={user?.id}
+                fallbackImage="/images/zorevi-livelogo.png"
                 alt={name}
-                onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = '/images/zorevi-livelogo.png'; }}
                 style={{
                   width: '88px',
                   height: '88px',
                   borderRadius: '50%',
-                  objectFit: avatar === '/images/zorevi-livelogo.png' ? 'contain' : 'cover',
+                  objectFit: 'cover',
                   background: '#ffffff',
-                  padding: avatar === '/images/zorevi-livelogo.png' ? '6px' : '0',
+                  padding: '6px',
                   border: '3px solid #EDE9FE',
                   boxShadow: '0 4px 16px rgba(124, 58, 237, 0.1)',
                   display: 'block',
@@ -190,7 +203,7 @@ export default function CustomerProfile() {
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp"
                 style={{ display: 'none' }}
                 onChange={handlePhotoUpload}
               />
@@ -207,18 +220,18 @@ export default function CustomerProfile() {
                   type="button"
                   className="zorevi-btn zorevi-btn--outline zorevi-btn--sm"
                   onClick={() => fileInputRef.current?.click()}
+                  disabled={savingPhoto}
                 >
-                  <Camera size={13} /> Change Photo
+                  <Camera size={13} /> {savingPhoto ? 'Saving Photo...' : 'Change Photo'}
                 </button>
-                {avatar !== '/images/zorevi-livelogo.png' && (
-                  <button
-                    type="button"
-                    className="zorevi-btn zorevi-btn--ghost zorevi-btn--sm"
-                    onClick={handleResetLogo}
-                  >
-                    Use Company Logo
-                  </button>
-                )}
+                <button
+                  type="button"
+                  className="zorevi-btn zorevi-btn--ghost zorevi-btn--sm"
+                  onClick={handleResetLogo}
+                  disabled={savingPhoto}
+                >
+                  Use Company Logo
+                </button>
               </div>
             </div>
           </div>

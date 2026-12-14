@@ -4,21 +4,29 @@
   --designer-ink: #241a3f;
   --designer-muted: #77718a;
   --designer-border: #e8e2f0;
+  width: 100%;
   min-height: 100vh;
+  overflow-x: hidden;
   color: var(--designer-ink);
   background:
-    radial-gradient(ellipse at 87% 1%, rgba(221, 204, 255, 0.35), transparent 30rem),
+    radial-gradient(ellipse at 87% 1%, rgba(221, 204, 255, 0.38), transparent 32rem),
+    radial-gradient(ellipse at 12% 95%, rgba(236, 224, 255, 0.3), transparent 28rem),
     #faf9fc;
   font-family: var(--font-primary, 'Manrope', 'Segoe UI', sans-serif);
 }
 
 .zorevi-apply-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   min-height: 68px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px clamp(20px, 5vw, 72px);
+  gap: 12px;
+  padding: 10px clamp(16px, 5vw, 72px);
   background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
   border-bottom: 1px solid #efecf4;
 }
 
@@ -50,8 +58,9 @@
 }
 
 .zorevi-apply-container {
-  width: min(100% - 40px, 1000px);
-  padding: 42px 0 56px;
+  width: min(100% - 32px, 1040px);
+  margin: 0 auto;
+  padding: clamp(24px, 4vw, 44px) 0 56px;
 }
 
 .zorevi-apply-title-banner {
@@ -1227,11 +1236,11 @@
   }
 }
 .designer-applicant-account {
-  margin-top: 28px;
-  padding: 22px;
-  border: 1px solid #e7e5e4;
+  margin-top: 26px;
+  padding: clamp(16px, 3vw, 24px);
+  border: 1px solid #e6ddf7;
   border-radius: 16px;
-  background: #fafaf9;
+  background: linear-gradient(180deg, #fcfaff 0%, #f7f3ff 100%);
 }
 
 .designer-account-verification {
@@ -1243,25 +1252,40 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  color: #57534e;
-  font-size: 0.9rem;
+  color: #4b435e;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  cursor: pointer;
 }
 
 .designer-account-terms input {
-  margin-top: 4px;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  margin-top: 2px;
+  accent-color: var(--designer-purple);
 }
 
 .designer-account-terms a,
-.designer-account-verification a {
-  color: #9a3412;
+.designer-account-verification a:not(.zorevi-btn) {
+  color: var(--designer-purple);
+  font-weight: 600;
   text-decoration: underline;
+}
+
+.designer-account-verification a.zorevi-btn {
+  text-decoration: none;
 }
 
 .designer-account-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px;
   align-items: center;
+}
+
+.designer-account-actions > .zorevi-btn {
+  min-height: 44px;
 }
 
 .designer-account-verified {
@@ -1272,9 +1296,27 @@
   font-weight: 600;
 }
 
+@media (max-width: 768px) {
+  .zorevi-apply-page .zorevi-input,
+  .zorevi-apply-page .zorevi-textarea,
+  .designer-phone-input select {
+    font-size: 16px;
+  }
+
+  .designer-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+
 @media (max-width: 640px) {
+  .zorevi-apply-container {
+    width: min(100% - 24px, 1040px);
+    padding: 22px 0 42px;
+  }
+
   .designer-applicant-account {
-    padding: 17px;
+    padding: 16px 14px;
   }
 
   .designer-account-actions {
@@ -1285,5 +1327,15 @@
   .designer-account-actions > * {
     justify-content: center;
     width: 100%;
+    text-align: center;
+  }
+}
+
+@media (max-width: 390px) {
+  .designer-phone-input select {
+    width: 90px;
+    flex: 0 0 90px;
+    padding: 0 6px;
+    font-size: 0.85rem;
   }
 }

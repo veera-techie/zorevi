@@ -22,7 +22,7 @@ import {
 import apiClient from '../../../services/apiClient';
 import { formatCurrency, formatDate, formatDateTime } from '../../../utils';
 import { useApp } from '../../../context/AppContext';
-import ImageWithFallback from '../../../components/common/ImageWithFallback';
+import GlobalProfileImage from '../../../components/common/GlobalProfileImage';
 import Badge from '../../../components/common/Badge';
 import Modal from '../../../components/common/Modal';
 import { ensureUniqueStylistImages } from '../../../utils/stylistImage';
@@ -755,10 +755,10 @@ const AdminOperations = ({ initialTab }) => {
                   <tr key={cust.id}>
                     <td>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <ImageWithFallback
-                          src={cust.avatar}
+                        <GlobalProfileImage
+                          userId={cust.id}
+                          fallbackImage={cust.avatar}
                           alt={cust.name}
-                          fallbackType="avatar"
                           style={{ width: '38px', height: '38px', borderRadius: '50%', objectFit: 'cover' }}
                         />
                         <div>
@@ -825,10 +825,10 @@ const AdminOperations = ({ initialTab }) => {
                   <tr key={des.id}>
                     <td>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <ImageWithFallback
-                          src={des.cardImage || des.avatar}
+                        <GlobalProfileImage
+                          userId={des.id}
+                          fallbackImage={des.cardImage || des.avatar || '/images/aarohi-portrait.png'}
                           alt={des.name}
-                          fallbackType="designer"
                           style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover', objectPosition: 'center 20%' }}
                         />
                         <div>
@@ -1295,6 +1295,19 @@ const AdminOperations = ({ initialTab }) => {
           <div style={{ padding: '6px 0' }}>
             {(modalType === 'customer' || modalType === 'designer') && (
               <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '14px', padding: '12px 14px', background: '#f5f3ff', borderRadius: '14px', border: '1px solid #ede9fe' }}>
+                  <GlobalProfileImage
+                    userId={accountDetails?.id || selectedItem.id}
+                    srcHint={accountDetails?.profileImageUrl || selectedItem.avatar}
+                    fallbackImage={modalType === 'designer' ? '/images/aarohi-portrait.png' : '/images/customer-praveen.png'}
+                    alt={selectedItem.name || 'Account'}
+                    style={{ width: '56px', height: '56px', borderRadius: '50%', objectFit: 'cover', border: '2px solid #fff', boxShadow: '0 4px 12px rgba(124, 58, 237, 0.14)' }}
+                  />
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: '1rem', color: '#1e1b4b' }}>{accountDetails?.fullName || selectedItem.name}</div>
+                    <div style={{ fontSize: '0.8rem', color: '#6b7280' }}>{accountDetails?.email || selectedItem.email}</div>
+                  </div>
+                </div>
                 <div style={{ background: '#f9fafb', padding: '16px', borderRadius: '14px', marginBottom: '16px', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '10px 16px', fontSize: '0.86rem' }}>
                   <div><strong>Code:</strong> {accountDetails?.code || selectedItem.code || selectedItem.id}</div>
                   <div><strong>Email:</strong> {accountDetails?.email || selectedItem.email}</div>

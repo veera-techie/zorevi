@@ -88,6 +88,7 @@ export function buildCustomerStories(liveReviews = []) {
       const demoTemplate = DEMO_CUSTOMER_STORIES[idx % DEMO_CUSTOMER_STORIES.length];
       return {
         id: item.id || `live-story-${idx}`,
+        userId: item.customerId || null,
         name: item.customerName || 'Zorevi Shopper',
         city: item.city || demoTemplate.city,
         occasion: item.occasion || 'Personal Styling',

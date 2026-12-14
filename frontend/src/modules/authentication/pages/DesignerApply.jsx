@@ -522,8 +522,8 @@ export default function DesignerApply() {
       <main className="zorevi-apply-container container">
         <div className="zorevi-apply-title-banner">
           <span className="designer-eyebrow"><Sparkles size={14} /> YOUR NEXT CHAPTER STARTS HERE</span>
-          <h1>Designer Registration Wizard</h1>
-          <p>Share your story, showcase your craft, and join the Zorevi designer community.</p>
+          <h1>Personal Stylist Application</h1>
+          <p>Share your styling expertise, showcase your work, and join the Zorevi stylist community.</p>
         </div>
 
         <section className="designer-progress-card" aria-label="Application progress">
@@ -566,10 +566,10 @@ export default function DesignerApply() {
                 <div className="zorevi-apply-field">
                   <label htmlFor="designer-phone">WhatsApp Number <span>*</span></label>
                   <div className="designer-phone-input">
-                    <select aria-label="Country calling code" value={formData.countryCode} onChange={(event) => updateField('countryCode', event.target.value)}>
+                    <select id="designer-country-code" name="countryCode" aria-label="Country calling code" value={formData.countryCode} onChange={(event) => updateField('countryCode', event.target.value)}>
                       <option value="+91">🇮🇳 +91</option><option value="+1">🇺🇸 +1</option><option value="+44">🇬🇧 +44</option><option value="+971">🇦🇪 +971</option>
                     </select>
-                    <input id="designer-phone" className="zorevi-input" type="tel" inputMode="tel" autoComplete="tel-national" value={formData.phone} onChange={(event) => updateField('phone', event.target.value)} placeholder="98765 43210" aria-invalid={Boolean(errors.phone)} />
+                    <input id="designer-phone" name="phone" className="zorevi-input" type="tel" inputMode="tel" autoComplete="tel-national" value={formData.phone} onChange={(event) => updateField('phone', event.target.value)} placeholder="98765 43210" aria-invalid={Boolean(errors.phone)} />
                   </div>
                   {errors.phone && <span className="zorevi-apply-error">{errors.phone}</span>}
                 </div>
@@ -625,15 +625,15 @@ export default function DesignerApply() {
                         <input id="designer-account-password-confirm" className="zorevi-input" type="password" autoComplete="new-password" value={confirmAccountPassword} onChange={(event) => setConfirmAccountPassword(event.target.value)} placeholder="Re-enter your password" />
                       </div>
                     </div>
-                    <label className="designer-account-terms">
-                      <input type="checkbox" checked={accountTermsAccepted} onChange={(event) => setAccountTermsAccepted(event.target.checked)} />
+                    <label className="designer-account-terms" htmlFor="designer-account-terms">
+                      <input id="designer-account-terms" name="accountTermsAccepted" type="checkbox" checked={accountTermsAccepted} onChange={(event) => setAccountTermsAccepted(event.target.checked)} />
                       <span>I agree to the <Link to="/terms">Terms &amp; Conditions</Link> and <Link to="/privacy">Privacy Policy</Link>.</span>
                     </label>
                     <div className="designer-account-actions">
                       <button type="button" className="zorevi-btn zorevi-btn--primary" disabled={accountBusy} onClick={createApplicantAccount}>{accountBusy ? 'Sending code…' : 'Create account and send verification code'}</button>
-                      <Link to="/customer/login?continueToApply=1" className="zorevi-btn zorevi-btn--outline">Already have an account? Sign in</Link>
+                      <Link to="/designer/login?continueToApply=1" className="zorevi-btn zorevi-btn--outline">Already have an account? Sign in</Link>
                     </div>
-                    {accountExists && <p role="status">An account already uses this email. <Link to={`/customer/verify?email=${encodeURIComponent(formData.email.trim())}&continueToApply=1`}>Verify that email</Link> or <Link to="/customer/login?continueToApply=1">sign in</Link>.</p>}
+                    {accountExists && <p role="status">An account already uses this email. <Link to={`/customer/verify?email=${encodeURIComponent(formData.email.trim())}&continueToApply=1`}>Verify that email</Link> or <Link to="/designer/login?continueToApply=1">sign in</Link>.</p>}
                   </div>
                 )}
                 {accountError && <p className="zorevi-apply-error" role="alert">{accountError}</p>}
@@ -658,7 +658,7 @@ export default function DesignerApply() {
                   })}
                 </div>
                 <div className="designer-custom-skill">
-                  <input className="zorevi-input" value={formData.customSkill} onChange={(event) => updateField('customSkill', event.target.value)} placeholder="Add a custom skill (optional)" aria-label="Custom skill" />
+                  <input id="designer-custom-skill" name="customSkill" className="zorevi-input" value={formData.customSkill} onChange={(event) => updateField('customSkill', event.target.value)} placeholder="Add a custom skill (optional)" aria-label="Custom skill" />
                   <button type="button" className="zorevi-btn zorevi-btn--outline" disabled={!formData.customSkill.trim() || formData.selectedSkills.includes(formData.customSkill.trim())} onClick={() => { updateField('selectedSkills', [...formData.selectedSkills, formData.customSkill.trim()]); updateField('customSkill', ''); }}>Add skill</button>
                 </div>
                 {errors.selectedSkills && <span className="zorevi-apply-error">{errors.selectedSkills}</span>}

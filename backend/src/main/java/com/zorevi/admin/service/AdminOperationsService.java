@@ -17,6 +17,7 @@ import com.zorevi.designer.entity.DesignerProfileEntity;
 import com.zorevi.designer.repository.DesignerApplicationRepository;
 import com.zorevi.designer.repository.DesignerProfileRepository;
 import com.zorevi.designer.service.DesignerProfilePhotoStorage;
+import com.zorevi.profile.image.service.ProfileImageService;
 import com.zorevi.payment.repository.BookingPaymentAttemptRepository;
 import com.zorevi.user.entity.UserEntity;
 import com.zorevi.user.entity.UserRole;
@@ -54,6 +55,7 @@ public class AdminOperationsService {
     private final BookingReviewRepository reviews;
     private final DesignerApplicationRepository applications;
     private final DesignerProfilePhotoStorage profilePhotos;
+    private final ProfileImageService profileImages;
     private final ObjectMapper json;
 
     @Autowired
@@ -63,7 +65,7 @@ public class AdminOperationsService {
             PlatformAdminSettingService settings, CustomerProfileRepository customerProfiles,
             DesignerProfileRepository designerProfiles, BookingReviewRepository reviews,
             DesignerApplicationRepository applications, DesignerProfilePhotoStorage profilePhotos,
-            ObjectMapper json) {
+            ProfileImageService profileImages, ObjectMapper json) {
         this.bookings = bookings;
         this.paymentAttempts = paymentAttempts;
         this.users = users;
@@ -78,7 +80,19 @@ public class AdminOperationsService {
         this.reviews = reviews;
         this.applications = applications;
         this.profilePhotos = profilePhotos;
+        this.profileImages = profileImages;
         this.json = json;
+    }
+
+    public AdminOperationsService(BookingRepository bookings, BookingPaymentAttemptRepository paymentAttempts,
+            UserRepository users, BookingRefundRepository refunds, DesignerPayoutRepository payouts,
+            AdminActionAuditService audit, UserNotificationRepository notifications, ZorWalletService wallet,
+            PlatformAdminSettingService settings, CustomerProfileRepository customerProfiles,
+            DesignerProfileRepository designerProfiles, BookingReviewRepository reviews,
+            DesignerApplicationRepository applications, DesignerProfilePhotoStorage profilePhotos,
+            ObjectMapper json) {
+        this(bookings, paymentAttempts, users, refunds, payouts, audit, notifications, wallet, settings,
+                customerProfiles, designerProfiles, reviews, applications, profilePhotos, null, json);
     }
 
     public AdminOperationsService(BookingRepository bookings, BookingPaymentAttemptRepository paymentAttempts,
@@ -178,9 +192,10 @@ public class AdminOperationsService {
         List<String> specs = isDesigner
                 ? (dp != null ? readStrings(dp.getSpecializationsJson()) : List.of())
                 : (cp != null ? readStrings(cp.getStylePreferencesJson()) : List.of());
-        String avatar = (isDesigner && dp != null && profilePhotos != null)
-                ? profilePhotos.existingPublicUrl(id, dp.getProfileImagePath())
-                : null;
+        String avatar = profileImages != null ? profileImages.publicUrl(id) : null;
+        if (avatar == null && isDesigner && dp != null && profilePhotos != null) {
+            avatar = profilePhotos.existingPublicUrl(id, dp.getProfileImagePath());
+        }
 
         return new AccountDetailsResponse(
                 target.getId(),

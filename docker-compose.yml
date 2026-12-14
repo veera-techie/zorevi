@@ -1,0 +1,47 @@
+services:
+
+  backend:
+    container_name: zorevi-backend
+
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+
+    ports:
+      - "8080:8080"
+
+    env_file:
+      - ./backend/.env
+
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      SERVER_PORT: 8080
+
+    restart: unless-stopped
+
+    networks:
+      - zorevi-network
+
+  frontend:
+    container_name: zorevi-frontend
+
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: /api
+
+    ports:
+      - "5173:80"
+
+    depends_on:
+      - backend
+
+    restart: unless-stopped
+
+    networks:
+      - zorevi-network
+
+networks:
+  zorevi-network:
+    driver: bridge

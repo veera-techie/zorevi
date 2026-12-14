@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../../context/AppContext';
 import apiClient from '../../../services/apiClient';
+import GlobalProfileImage from '../../../components/common/GlobalProfileImage';
 import { resolveStylistImage } from '../../../utils/stylistImage';
 import './AdminStyles.css';
 
@@ -117,7 +118,12 @@ export default function AdminDashboard() {
             {applications.map(({ application: app }) => (
               <div key={app.applicationId} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px', background: '#F9FAFB', borderRadius: '12px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <img src={resolveStylistImage({ id: app.applicationId, name: app.fullName })} alt={app.fullName} style={{ width: '38px', height: '38px', borderRadius: '50%', objectFit: 'cover', objectPosition: 'center 20%' }} />
+                  <GlobalProfileImage
+                    userId={app.userId}
+                    fallbackImage={resolveStylistImage({ id: app.applicationId, name: app.fullName })}
+                    alt={app.fullName}
+                    style={{ width: '38px', height: '38px', borderRadius: '50%', objectFit: 'cover', objectPosition: 'center 20%' }}
+                  />
                   <div>
                     <strong style={{ fontSize: '0.85rem', color: '#1E1B4B' }}>{app.fullName}</strong>
                     <div style={{ fontSize: '0.72rem', color: '#6B7280' }}>{app.skills?.[0] || 'Designer'} • {app.city}</div>

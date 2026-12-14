@@ -9,7 +9,7 @@ import apiClient from '../../../services/apiClient';
 import { publicDesigners } from '../../../services/publicDiscoveryData';
 import BookingModal from '../../../components/cards/BookingModal';
 import CustomerAccessDialog from '../../../components/common/CustomerAccessDialog';
-import ImageWithFallback from '../../../components/common/ImageWithFallback';
+import GlobalProfileImage from '../../../components/common/GlobalProfileImage';
 import SocialProfileLinks from '../../../components/common/SocialProfileLinks';
 import { resolveStylistImage } from '../../../utils/stylistImage';
 import { useAuth } from '../../../context/AuthContext';
@@ -192,11 +192,12 @@ export default function PublicDesignerProfile({ role = 'public' }) {
       <div className="zorevi-profile-hero-card">
         <div className="zorevi-profile-hero__grid">
           <div className="zorevi-profile-avatar-col">
-            <ImageWithFallback
-              src={designer.avatar}
+            <GlobalProfileImage
+              userId={isDatabaseId ? (publicDetail?.id || currentId) : null}
+              srcHint={designer.avatar}
+              fallbackImage={designer.avatar || resolveStylistImage(designer)}
               alt={designer.name}
               className="zorevi-profile-avatar-lg"
-              fallbackType="designer"
             />
             {designer.isVerified && (
               <span
@@ -496,7 +497,13 @@ export default function PublicDesignerProfile({ role = 'public' }) {
               {profileReviews.map((rev) => (
                 <div key={rev.id} className="zorevi-review-item">
                   <div className="zorevi-review-header">
-                    <img src={rev.customerAvatar} alt={rev.customerName} className="zorevi-review-avatar" />
+                    <GlobalProfileImage
+                      userId={rev.customerId}
+                      srcHint={rev.customerAvatar}
+                      fallbackImage={rev.customerAvatar || '/images/customer-praveen.png'}
+                      alt={rev.customerName}
+                      className="zorevi-review-avatar"
+                    />
                     <div>
                       <strong>{rev.customerName}</strong>
                       <div className="zorevi-review-stars">

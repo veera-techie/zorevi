@@ -10,9 +10,17 @@ public final class DashboardDtos {
  public record WishlistRequest(@NotBlank String type,@NotBlank String itemId,Map<String,Object> item){}
  public record WishlistResponse(UUID id,String type,String itemId,Map<String,Object> item,Instant createdAt){}
  public record ReviewRequest(@NotBlank String bookingReference,@Min(1) @Max(5) int rating,@NotBlank String comment){}
- public record ReviewResponse(UUID id,String bookingReference,String customerName,String designerName,int rating,String comment,String designerResponse,String status,Instant createdAt){}
+ public record ReviewResponse(UUID id,UUID customerId,UUID designerId,String bookingReference,String customerName,String designerName,int rating,String comment,String designerResponse,String status,Instant createdAt){
+  public ReviewResponse(UUID id,String bookingReference,String customerName,String designerName,int rating,String comment,String designerResponse,String status,Instant createdAt){
+   this(id,null,null,bookingReference,customerName,designerName,rating,comment,designerResponse,status,createdAt);
+  }
+ }
  public record WebsiteReviewRequest(@NotBlank String bookingReference,@Min(1) @Max(5) int rating,@NotBlank String comment){}
- public record WebsiteReviewResponse(UUID id,String bookingReference,String customerName,int rating,String comment,String status,Instant createdAt){}
+ public record WebsiteReviewResponse(UUID id,UUID customerId,String bookingReference,String customerName,int rating,String comment,String status,Instant createdAt){
+  public WebsiteReviewResponse(UUID id,String bookingReference,String customerName,int rating,String comment,String status,Instant createdAt){
+   this(id,null,bookingReference,customerName,rating,comment,status,createdAt);
+  }
+ }
  public record NotificationResponse(UUID id,String type,String title,String message,String link,String bookingReference,boolean read,Instant createdAt){}
  public record PreferencesResponse(Map<String,Object> preferences,Instant updatedAt){}
  public record AdminOverview(long customers,long designers,long pendingApplications,long bookings,long pendingBookings,long totalReviews,long hiddenReviews,long unreadNotifications,java.math.BigDecimal verifiedPaymentTotal){}

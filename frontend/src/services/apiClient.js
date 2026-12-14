@@ -14,6 +14,7 @@ const isLiveApiEndpoint = (endpoint) =>
   || endpoint.startsWith('/public/')
   || endpoint.startsWith('/customer/profile')
   || endpoint.startsWith('/designer/profile')
+  || endpoint.startsWith('/profile/image')
   || endpoint.startsWith('/designer/catalog/')
   || endpoint.startsWith('/designer/availability')
   || endpoint.startsWith('/availability/')
@@ -63,7 +64,7 @@ async function request(method, endpoint, data, formData = false, extraHeaders = 
     headers['X-XSRF-TOKEN'] = await ensureCsrfToken();
   }
   const response = await fetch(`${API_BASE_URL}${endpoint}`, options);
-  return { data: await readResponse(response), status: response.status };
+  return { data: await readResponse(response), status: response.status, headers: response.headers };
 }
 
 const apiClient = {
@@ -76,6 +77,7 @@ const apiClient = {
     isLiveApiEndpoint(endpoint) ? request('PATCH', endpoint, data, false, config?.headers) : mockRequest('PATCH', endpoint, data),
   delete: (endpoint) => (isLiveApiEndpoint(endpoint) ? request('DELETE', endpoint) : mockRequest('DELETE', endpoint)),
   postForm: (endpoint, data) => (isLiveApiEndpoint(endpoint) ? request('POST', endpoint, data, true) : mockRequest('POST', endpoint, data)),
+  putForm: (endpoint, data) => (isLiveApiEndpoint(endpoint) ? request('PUT', endpoint, data, true) : mockRequest('PUT', endpoint, data)),
 };
 
 export default apiClient;

@@ -6,7 +6,7 @@ import { useApp } from '../../context/AppContext';
 import apiClient from '../../services/apiClient';
 import HeaderLocationSelector from './HeaderLocationSelector';
 import { CITIES } from '../../constants';
-import { DESIGNER_PROFILE_PHOTO_UPDATED_EVENT } from '../../utils/aarohiProfileImage';
+import GlobalProfileImage from './GlobalProfileImage';
 import './DashboardHeader.css';
 
 export default function DashboardHeader({ onToggleSidebar, profileDrawerOpen = false, role = 'customer' }) {
@@ -18,11 +18,9 @@ export default function DashboardHeader({ onToggleSidebar, profileDrawerOpen = f
   const [vacationMode, setVacationMode] = useState(false);
   const [availabilityLoading, setAvailabilityLoading] = useState(true);
   const [availabilitySaving, setAvailabilitySaving] = useState(false);
-  const [designerProfileImage, setDesignerProfileImage] = useState(null);
   const cityRef = useRef(null);
   const userRef = useRef(null);
   const availabilitySavingRef = useRef(false);
-  const profilePhotoUpdateVersion = useRef(0);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -30,34 +28,6 @@ export default function DashboardHeader({ onToggleSidebar, profileDrawerOpen = f
   const localAvatarFallback = role === 'admin'
       ? '/images/admin-priya.png'
       : '/images/customer-praveen.png';
-
-  useEffect(() => {
-    if (role !== 'designer') {
-      setDesignerProfileImage(null);
-      return undefined;
-    }
-
-    let active = true;
-    const handleProfilePhotoUpdate = (event) => {
-      profilePhotoUpdateVersion.current += 1;
-      setDesignerProfileImage(event.detail?.profileImagePath || null);
-    };
-    window.addEventListener(DESIGNER_PROFILE_PHOTO_UPDATED_EVENT, handleProfilePhotoUpdate);
-    const requestVersion = profilePhotoUpdateVersion.current;
-    apiClient.get('/designer/profile')
-      .then(({ data }) => {
-        if (active && requestVersion === profilePhotoUpdateVersion.current) {
-          setDesignerProfileImage(data.profileImagePath || null);
-        }
-      })
-      .catch((error) => {
-        if (active) addToast(error.message || 'Could not load your profile photo.', 'error');
-      });
-    return () => {
-      active = false;
-      window.removeEventListener(DESIGNER_PROFILE_PHOTO_UPDATED_EVENT, handleProfilePhotoUpdate);
-    };
-  }, [addToast, role, user?.id]);
 
   useEffect(() => {
     if (role !== 'designer') {
@@ -294,16 +264,12 @@ export default function DashboardHeader({ onToggleSidebar, profileDrawerOpen = f
               else setShowUserDropdown(!showUserDropdown);
             }}
           >
-            {(role === 'designer' ? designerProfileImage : user?.avatar || localAvatarFallback)
-              ? <img
-                src={role === 'designer' ? designerProfileImage : user?.avatar || localAvatarFallback}
+            {user?.id
+              ? <GlobalProfileImage
+                userId={user.id}
+                fallbackImage={role === 'designer' ? '/images/aarohi-portrait.png' : user?.avatar || localAvatarFallback}
                 alt={user?.name || 'User'}
                 className={`zorevi-dash-header__avatar ${role === 'designer' ? 'zorevi-dash-header__avatar--designer' : ''}`}
-                onError={(e) => {
-                  e.target.onerror = null;
-                  if (role === 'designer') setDesignerProfileImage(null);
-                  else e.target.src = localAvatarFallback;
-                }}
               />
               : <span className={`zorevi-dash-header__avatar ${role === 'designer' ? 'zorevi-dash-header__avatar--designer' : ''}`} role="img" aria-label={`${user?.name || 'Designer'} has not added a profile photo`} style={{ display: 'grid', placeItems: 'center', background: '#F3F0FA', color: '#7043C5', fontWeight: 700 }}>
                 {(user?.name || 'D').trim().charAt(0).toUpperCase()}

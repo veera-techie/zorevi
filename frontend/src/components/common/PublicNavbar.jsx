@@ -6,7 +6,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import HeaderLocationSelector from './HeaderLocationSelector';
-import { AAROHI_PROFILE_IMAGE } from '../../utils/aarohiProfileImage';
+import GlobalProfileImage from './GlobalProfileImage';
 import './Navbar.css';
 
 export default function PublicNavbar() {
@@ -156,14 +156,11 @@ export default function PublicNavbar() {
                   onClick={() => setShowUserDropdown(!showUserDropdown)}
                   aria-expanded={showUserDropdown}
                 >
-                  <img
-                    src={user.avatar}
+                  <GlobalProfileImage
+                    userId={user.id}
+                    fallbackImage={user.avatar || (role === 'designer' ? '/images/aarohi-portrait.png' : '/images/customer-praveen.png')}
                     alt={user.name}
                     className="navbar__avatar"
-                    onError={(e) => {
-                      e.target.onerror = null;
-                      e.target.src = role === 'designer' ? AAROHI_PROFILE_IMAGE : '/images/customer-praveen.png';
-                    }}
                   />
                   <span className="navbar__username">Hi, {user.name?.split(' ')[0]}</span>
                   <ChevronDown size={14} />

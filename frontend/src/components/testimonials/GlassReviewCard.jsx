@@ -22,6 +22,7 @@ export default function GlassReviewCard({
     >
       <div className="zorevi-hc-glass-card__head">
         <CustomerPortrait
+          userId={story.userId}
           src={story.image}
           alt={story.alt}
           shape={story.shape || 'circle'}

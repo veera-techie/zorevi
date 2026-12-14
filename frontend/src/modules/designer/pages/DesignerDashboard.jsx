@@ -10,6 +10,7 @@ import { useAuth } from '../../../context/AuthContext';
 import { useApp } from '../../../context/AppContext';
 import apiClient from '../../../services/apiClient';
 import { normalizeBookingStatusKey } from '../../../utils';
+import GlobalProfileImage from '../../../components/common/GlobalProfileImage';
 import SocialProfileLinks from '../../../components/common/SocialProfileLinks';
 import { AAROHI_PROFILE_IMAGE, isDemoDesignerAccount, loadAarohiProfileImage, loadCustomDesignerProfileImage } from '../../../utils/aarohiProfileImage';
 import { SAMPLE_DESIGNER_STORES, getDesignerStoreImages, getDesignerStoreNames, loadDesignerMallIds, saveDesignerMallIds } from '../designerStoreDefaults';
@@ -216,9 +217,12 @@ export default function DesignerDashboard() {
         <SpotlightCard className="studio-card studio-profile studio-workspace__profile">
           <div className="studio-section-title"><div><span className="studio-kicker">YOUR STUDIO</span><h2>Profile & quick actions <Sparkles size={15} /></h2></div><Link to="/designer/profile" aria-label="Edit profile"><ArrowRight size={16} /></Link></div>
           <div className="studio-profile__identity">
-            {profilePhoto
-              ? <img src={profilePhoto} alt={designer.name} onError={(e) => { e.currentTarget.onerror = null; if (isDemoDesignerAccount(user?.email)) e.currentTarget.src = AAROHI_PROFILE_IMAGE; else e.currentTarget.remove(); }} />
-              : <div role="img" aria-label={`${designer.name} has not added a profile photo`} className="studio-profile__placeholder">{(designer.name || 'D').trim().charAt(0).toUpperCase()}</div>}
+            <GlobalProfileImage
+              userId={user?.id}
+              srcHint={profilePhoto}
+              fallbackImage={isDemoDesignerAccount(user?.email) ? AAROHI_PROFILE_IMAGE : '/images/aarohi-portrait.png'}
+              alt={designer.name}
+            />
             <div><h2>{designer.name} <BadgeCheck size={16} /></h2><p>{designer.title || 'Personal Stylist'}</p><span><MapPin size={13} /> {designer.location || 'Location not set'}</span><span><Star size={13} fill="currentColor" /> {averageRating}/5 <small>({dashboardReviews.length} reviews)</small></span></div>
           </div>
           <div className="studio-profile__tags">
@@ -241,7 +245,14 @@ export default function DesignerDashboard() {
           {pendingRequests.length ? <div className="studio-request-list">
             {pendingRequests.slice(0, 3).map((booking) => (
               <Link to="/designer/booking-requests" className="studio-request" key={booking.id}>
-                <span className="studio-request__avatar">{(booking.customerName || 'C').trim().charAt(0).toUpperCase()}</span>
+                <GlobalProfileImage
+                  userId={booking.customerId}
+                  srcHint={booking.customerAvatar}
+                  fallbackImage="/images/customer-praveen.png"
+                  alt={booking.customerName || 'Client'}
+                  className="studio-request__avatar"
+                  style={{ objectFit: 'cover' }}
+                />
                 <span className="studio-request__details"><strong>{booking.customerName || 'New client'}</strong><small>{booking.occasion || booking.service || 'Styling request'}</small><small>{booking.date || 'Date to be confirmed'}{booking.time || booking.startTime ? ` · ${booking.time || booking.startTime}` : ''}</small></span>
                 <span className="studio-request__amount">{money(booking.designerFee || booking.amount)}<small>requested</small></span>
                 <ArrowRight size={15} />

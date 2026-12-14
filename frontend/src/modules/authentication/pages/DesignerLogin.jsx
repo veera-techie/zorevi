@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { CalendarDays, Diamond, Mail, Shirt, ShoppingBag, Sparkles, UsersRound } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { useApp } from '../../../context/AppContext';
@@ -24,6 +24,8 @@ export default function DesignerLogin() {
   const { login, loginWithGoogle, isLoading } = useAuth();
   const { addToast } = useApp();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const continueToApply = searchParams.get('continueToApply') === '1';
   const pageRef = useRef(null);
 
   useEffect(() => {
@@ -96,6 +98,9 @@ export default function DesignerLogin() {
       if (res.success && activeRole === 'designer') {
         addToast('Welcome back to your Personal Stylist Studio!', 'success');
         navigate('/designer');
+      } else if (res.success && continueToApply) {
+        addToast('Signed in! Continue your stylist application below.', 'success');
+        navigate('/designer/apply');
       } else if (res.success) {
         try {
           const { data } = await apiClient.get('/auth/designer-applications/mine');
@@ -118,7 +123,9 @@ export default function DesignerLogin() {
 
   const handleGoogleLogin = async () => {
     try {
-      const res = await loginWithGoogle('designer');
+      const res = await loginWithGoogle('designer', {
+        returnTo: continueToApply ? '/designer/apply' : '/designer',
+      });
       if (res.success && !res.redirecting) {
         addToast('Welcome back to your Personal Stylist Studio! Signed in with Google.', 'success');
         navigate('/designer');

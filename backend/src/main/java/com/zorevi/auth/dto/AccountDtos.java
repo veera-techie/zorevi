@@ -33,7 +33,12 @@ public final class AccountDtos {
                                       @Pattern(regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).+$",
                                               message = "Password must be 8-72 characters and include uppercase, lowercase, a number, and a special character.") String newPassword) {}
     public record UserResponse(UUID id, String username, String customerId, String designerId, String name, String email, String role,
-                               Set<String> roles, boolean emailVerified, Instant createdAt) {}
+                               Set<String> roles, boolean emailVerified, Instant createdAt, String profileImageUrl) {
+        public UserResponse(UUID id, String username, String customerId, String designerId, String name, String email, String role,
+                            Set<String> roles, boolean emailVerified, Instant createdAt) {
+            this(id, username, customerId, designerId, name, email, role, roles, emailVerified, createdAt, null);
+        }
+    }
     public record RegistrationResponse(String message, String email, String username, String customerId) {}
     public record MessageResponse(String message) {}
 }

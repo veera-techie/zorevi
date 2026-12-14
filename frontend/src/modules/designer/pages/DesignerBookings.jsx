@@ -7,7 +7,7 @@ import {
 import { useApp } from '../../../context/AppContext';
 import { useAuth } from '../../../context/AuthContext';
 import { findMockDesignerByEmail } from '../../../services/mockData';
-import ImageWithFallback from '../../../components/common/ImageWithFallback';
+import GlobalProfileImage from '../../../components/common/GlobalProfileImage';
 import { normalizeBookingStatusKey } from '../../../utils';
 
 export default function DesignerBookings() {
@@ -106,11 +106,12 @@ export default function DesignerBookings() {
                 {/* Top header */}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <ImageWithFallback
-                      src={b.customerAvatar || '/images/customer-praveen.png'}
+                    <GlobalProfileImage
+                      userId={b.customerId}
+                      srcHint={b.customerAvatar}
+                      fallbackImage="/images/customer-praveen.png"
                       alt={b.customerName}
                       style={{ width: '48px', height: '48px', borderRadius: '50%', objectFit: 'cover' }}
-                      fallbackType="avatar"
                     />
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>

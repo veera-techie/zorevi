@@ -37,6 +37,7 @@ public class DesignerApplicationSecurityConfiguration {
 						.requestMatchers("/api/payment-webhooks/**").permitAll()
 						.requestMatchers("/api/availability/**").permitAll()
 						.requestMatchers("/api/public/website-reviews", "/api/public/newsletter").permitAll()
+						.requestMatchers("/api/profile/image/**").permitAll()
 						.requestMatchers("/api/admin/catalog/**", "/api/admin/partners/**").hasRole("ADMIN")
 						.requestMatchers("/api/admin/dashboard/**").hasRole("ADMIN")
 						.requestMatchers("/api/designer/catalog/**").hasRole("DESIGNER")
@@ -55,6 +56,7 @@ public class DesignerApplicationSecurityConfiguration {
 		configuration.setAllowedOrigins(List.of("http://localhost:5173", "http://127.0.0.1:5173"));
 		configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
 		configuration.setAllowedHeaders(List.of("Content-Type", "Accept", "X-XSRF-TOKEN", "Idempotency-Key"));
+		configuration.setExposedHeaders(List.of("ETag", "Last-Modified", "X-Profile-Image-Version", "X-Profile-Image-Url"));
 		configuration.setAllowCredentials(true);
 		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
 		source.registerCorsConfiguration("/api/designer-applications/**", configuration);
@@ -64,6 +66,7 @@ public class DesignerApplicationSecurityConfiguration {
 		source.registerCorsConfiguration("/api/designer/catalog/**", configuration);
 		source.registerCorsConfiguration("/api/catalog/**", configuration);
 		source.registerCorsConfiguration("/api/public/**", configuration);
+		source.registerCorsConfiguration("/api/profile/image/**", configuration);
 		source.registerCorsConfiguration("/api/admin/catalog/**", configuration);
 		source.registerCorsConfiguration("/api/admin/partners/**", configuration);
 		source.registerCorsConfiguration("/api/dashboard/**", configuration);

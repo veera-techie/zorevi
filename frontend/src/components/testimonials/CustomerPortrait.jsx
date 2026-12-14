@@ -1,6 +1,7 @@
-import ImageWithFallback from '../common/ImageWithFallback';
+import GlobalProfileImage from '../common/GlobalProfileImage';
 
 export default function CustomerPortrait({
+  userId = null,
   src,
   alt,
   shape = 'oval',
@@ -14,10 +15,11 @@ export default function CustomerPortrait({
     >
       <div className="zorevi-hc-portrait__halo" aria-hidden="true" />
       <div className="zorevi-hc-portrait__frame">
-        <ImageWithFallback
-          src={src}
+        <GlobalProfileImage
+          userId={userId}
+          srcHint={src}
+          fallbackImage={src}
           alt={alt}
-          fallbackType="designer"
           className="zorevi-hc-portrait__img"
           loading={eager ? 'eager' : 'lazy'}
         />
