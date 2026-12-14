@@ -388,7 +388,7 @@ const AdminMalls = () => {
         >
           <div style={{ maxHeight: '350px', overflowY: 'auto' }}>
             <p style={{ fontSize: '0.85rem', color: '#6b7280', margin: '0 0 14px 0' }}>
-              Designers can use these stores for styling sessions and merchandise sourcing.
+              Personal Stylists can use these stores for styling sessions and merchandise sourcing.
             </p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               {(selectedMallStores.fashionStores || []).map((store, idx) => (

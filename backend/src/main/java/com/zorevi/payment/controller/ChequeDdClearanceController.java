@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.zorevi.common.util.PublicIdGenerator;
 import com.zorevi.payment.entity.Payment;
 import com.zorevi.payment.entity.PaymentReceipt;
 import com.zorevi.payment.repository.PaymentRepository;
@@ -110,9 +111,7 @@ public class ChequeDdClearanceController {
             payment.setPaymentStatus("SUCCESS");
             payment.setClearedAt(LocalDateTime.now());
             payment.setTransactionReference(
-                    "DEMO-CLEAR-" + UUID.randomUUID()
-                            .toString().substring(0, 8)
-                            .toUpperCase(Locale.ROOT));
+                    PublicIdGenerator.generateUniqueCode("DEMO-CLEAR", paymentRepository::existsByTransactionReference));
         } else {
             payment.setClearanceStatus("BOUNCED");
             payment.setPaymentStatus("FAILED");

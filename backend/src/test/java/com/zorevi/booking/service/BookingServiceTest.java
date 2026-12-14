@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import com.zorevi.admin.entity.BookingRefundEntity;
 import com.zorevi.admin.repository.BookingRefundRepository;
+import com.zorevi.booking.dto.BookingDtos.BookingResponse;
 import com.zorevi.booking.dto.BookingDtos.CancelRequest;
 import com.zorevi.booking.dto.BookingDtos.CreateBookingRequest;
 import com.zorevi.booking.entity.BookingEntity;
@@ -90,7 +91,7 @@ class BookingServiceTest {
         ResponseStatusException error = assertThrows(
                 ResponseStatusException.class, () -> service.create(customer, request));
 
-        assertEquals("The designer has not configured a paid service price.", error.getReason());
+        assertEquals("The personal stylist has not configured a paid service price.", error.getReason());
         verify(bookings, never()).save(org.mockito.ArgumentMatchers.any(BookingEntity.class));
     }
 
@@ -145,6 +146,45 @@ class BookingServiceTest {
         verify(refunds).save(refundCaptor.capture());
         assertEquals(new BigDecimal("30.00"), refundCaptor.getValue().getAmount());
         assertEquals("REFUND_DUE", booking.getPaymentStatus());
+    }
+
+    @Test
+    void createsBookingWithTenCharacterAlphanumericReferenceAndRetriesOnCollision() {
+        UUID customerId = UUID.randomUUID();
+        UUID designerId = UUID.randomUUID();
+        UserEntity customer = new UserEntity("Customer", "customer@example.com", "cust1", "hash", Instant.now(), UserRole.CUSTOMER);
+        org.springframework.test.util.ReflectionTestUtils.setField(customer, "id", customerId);
+        customer.verifyEmail(Instant.now());
+
+        UserEntity designer = new UserEntity("Aarohi", "aarohi@zorevi.in", "aaroh", "hash", Instant.now(), UserRole.DESIGNER);
+        org.springframework.test.util.ReflectionTestUtils.setField(designer, "id", designerId);
+
+        DesignerProfileEntity pricedProfile = new DesignerProfileEntity(
+                designerId, "DSN-ABCDE12345", "Aarohi", "Personal Stylist", "+91 90000 00000",
+                "Road 1", "Hyderabad", "5 years", "[]", "[]", new BigDecimal("500.00"), null, Instant.now());
+
+        when(users.findById(designerId)).thenReturn(Optional.of(designer));
+        when(profiles.findByUserIdForUpdate(designerId)).thenReturn(Optional.of(pricedProfile));
+        when(services.findByDesignerIdAndNameIgnoreCaseAndActiveTrue(designerId, "Styling consultation"))
+                .thenReturn(Optional.empty());
+        when(bookings.existsByBookingReference(org.mockito.ArgumentMatchers.anyString())).thenReturn(true, false);
+        when(bookings.save(org.mockito.ArgumentMatchers.any(BookingEntity.class)))
+                .thenAnswer(invocation -> {
+                    BookingEntity entity = invocation.getArgument(0);
+                    org.springframework.test.util.ReflectionTestUtils.setField(entity, "id", UUID.randomUUID());
+                    return entity;
+                });
+
+        CreateBookingRequest request = new CreateBookingRequest(
+                designerId.toString(), null, null, "Styling consultation",
+                LocalDate.now().plusDays(5), "10:00", "Wedding", "Online Consultation",
+                null, null, null, null, null, null);
+
+        BookingResponse response = service.create(customer, request);
+
+        assertTrue(response.id().matches("^ZV-[A-HJ-NP-Z]{5}[1-9]{5}$"));
+        assertTrue(response.recordId() != null);
+        verify(bookings, times(2)).existsByBookingReference(org.mockito.ArgumentMatchers.anyString());
     }
 
     private BookingEntity booking(String reference, UUID customerId, UUID designerId) {

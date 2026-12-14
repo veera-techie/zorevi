@@ -27,6 +27,6 @@ public class PublicDesignerController {
     @GetMapping("/{id}")
     public PublicDesignerDetailResponse get(@PathVariable String id) {
         try { return designers.get(UUID.fromString(id)); }
-        catch (IllegalArgumentException exception) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid designer id."); }
+        catch (IllegalArgumentException exception) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid personal stylist id."); }
     }
 }

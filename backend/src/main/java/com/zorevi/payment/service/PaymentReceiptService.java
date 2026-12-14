@@ -7,6 +7,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.zorevi.common.util.PublicIdGenerator;
 import com.zorevi.payment.entity.Customer;
 import com.zorevi.payment.entity.Payment;
 import com.zorevi.payment.entity.PaymentReceipt;
@@ -61,9 +62,7 @@ public class PaymentReceiptService {
         PaymentReceipt receipt = new PaymentReceipt();
 
         receipt.setReceiptNumber(
-                "RCT-" + UUID.randomUUID()
-                        .toString().substring(0, 8)
-                        .toUpperCase());
+                PublicIdGenerator.generateUniqueCode("RCT", receiptRepository::existsByReceiptNumber));
 
         receipt.setPaymentId(payment.getId());
         receipt.setCustomerId(customer.getId());

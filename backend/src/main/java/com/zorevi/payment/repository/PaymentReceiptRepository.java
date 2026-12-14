@@ -11,4 +11,6 @@ public interface PaymentReceiptRepository
         extends JpaRepository<PaymentReceipt, Long> {
 
     Optional<PaymentReceipt> findByPaymentId(Long paymentId);
+
+    boolean existsByReceiptNumber(String receiptNumber);
 }

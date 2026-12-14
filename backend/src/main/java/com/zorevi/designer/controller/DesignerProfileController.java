@@ -48,7 +48,7 @@ public class DesignerProfileController {
 
     private UserEntity requireUser(Authentication authentication) {
         if (authentication == null || !(authentication.getPrincipal() instanceof UserEntity user)) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sign in to access your designer profile.");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sign in to access your personal stylist profile.");
         }
         return user;
     }

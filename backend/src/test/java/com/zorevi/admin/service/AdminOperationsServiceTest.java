@@ -84,8 +84,8 @@ class AdminOperationsServiceTest {
 
     @Test
     void summaryAggregatesAllMarketplaceOperationCounts() {
-        when(users.countByRolesContaining(UserRole.CUSTOMER)).thenReturn(12L);
-        when(users.countByRolesContaining(UserRole.DESIGNER)).thenReturn(21L);
+        when(users.countWithExclusiveRole(UserRole.CUSTOMER)).thenReturn(12L);
+        when(users.countWithExclusiveRole(UserRole.DESIGNER)).thenReturn(21L);
         when(bookings.count()).thenReturn(8L);
         when(paymentAttempts.count()).thenReturn(5L);
         when(refunds.count()).thenReturn(2L);

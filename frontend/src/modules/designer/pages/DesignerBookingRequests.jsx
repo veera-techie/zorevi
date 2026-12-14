@@ -490,7 +490,7 @@ export default function DesignerBookingRequests() {
                 <strong style={{ color: '#1E1B4B' }}>{selectedReqForDetails.shoppingBudget || 'Up to ₹20,000'}</strong>
               </div>
               <div>
-                <span style={{ color: '#6B7280', display: 'block', fontSize: '0.75rem', textTransform: 'uppercase' }}>Your Designer Service Fee</span>
+                <span style={{ color: '#6B7280', display: 'block', fontSize: '0.75rem', textTransform: 'uppercase' }}>Your Personal Stylist Service Fee</span>
                 <strong style={{ color: '#7C3AED' }}>₹{selectedReqForDetails.designerFee || 999}</strong>
               </div>
             </div>

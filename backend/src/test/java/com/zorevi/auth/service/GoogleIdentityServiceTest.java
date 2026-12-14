@@ -79,6 +79,7 @@ class GoogleIdentityServiceTest {
         when(users.saveAndFlush(any(UserEntity.class))).thenReturn(created);
         when(created.getId()).thenReturn(userId);
         when(created.getRoles()).thenReturn(Set.of(UserRole.CUSTOMER));
+        when(created.hasExclusiveRole(UserRole.CUSTOMER)).thenReturn(true);
         when(created.isEnabled()).thenReturn(true);
         when(created.isEmailVerified()).thenReturn(true);
         when(accounts.saveGoogleLogin(created)).thenReturn(created);
@@ -89,6 +90,7 @@ class GoogleIdentityServiceTest {
         ArgumentCaptor<UserEntity> newAccount = ArgumentCaptor.forClass(UserEntity.class);
         verify(users).saveAndFlush(newAccount.capture());
         assertFalse(newAccount.getValue().hasAcceptedTerms());
+        assertEquals(Set.of(UserRole.CUSTOMER), newAccount.getValue().getRoles());
         verify(customerProfiles).save(any(CustomerProfileEntity.class));
         verify(identities).save(any(ExternalIdentityEntity.class));
         verify(created).verifyEmail(any(Instant.class));
@@ -190,6 +192,25 @@ class GoogleIdentityServiceTest {
 
         assertEquals("This email is already registered. Sign in with your existing account.", error.getReason());
         verify(identities, never()).save(any(ExternalIdentityEntity.class));
+    }
+
+    @Test
+    void linkedGoogleAccountCannotSwitchRoles() {
+        UUID userId = UUID.randomUUID();
+        ExternalIdentityEntity identity = mock(ExternalIdentityEntity.class);
+        UserEntity existing = verifiedCustomer();
+        when(identity.getUserId()).thenReturn(userId);
+        when(identities.findByProviderAndProviderSubject("google", "google-subject")).thenReturn(Optional.of(identity));
+        when(users.findById(userId)).thenReturn(Optional.of(existing));
+
+        ResponseStatusException designerError = assertThrows(ResponseStatusException.class,
+                () -> service.resolve("google-subject", "person@example.com", "Person", true, "designer"));
+        ResponseStatusException adminError = assertThrows(ResponseStatusException.class,
+                () -> service.resolve("google-subject", "person@example.com", "Person", true, "admin"));
+
+        assertEquals(403, designerError.getStatusCode().value());
+        assertEquals(403, adminError.getStatusCode().value());
+        verify(accounts, never()).saveGoogleLogin(any());
     }
 
     private UserEntity verifiedCustomer() {

@@ -32,7 +32,7 @@ public class DesignerApplicationAccountLinkService {
         var application = applications.findById(applicationId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Application not found."));
         if ("APPROVED".equalsIgnoreCase(application.getStatus())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "This application is already approved. Sign in to your designer account.");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This application is already approved. Sign in to your personal stylist account.");
         }
         UserEntity user = accounts.registerDesignerApplicant(application.getFullName(), application.getEmail(), password, termsAccepted);
         return new ApplicantRegistrationResponse("Check your email for a verification code.", user.getEmail(), user.getAccountUsername());
@@ -60,7 +60,7 @@ public class DesignerApplicationAccountLinkService {
     @Transactional(transactionManager = "transactionManager", readOnly = true)
     public ApplicationStatusResponse myApplication(UserEntity user) {
         var link = links.findTopByUserIdOrderByLinkedAtDesc(user.getId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No designer application is linked to this account yet."));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No personal stylist application is linked to this account yet."));
         var application = applications.findById(link.getApplicationId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "The linked application could not be found."));
         return new ApplicationStatusResponse(application.getApplicationId(), application.getStatus());

@@ -968,7 +968,7 @@ export default function PartnersPage() {
           <div className="partners-tracker-info">
             <ShieldCheck size={18} aria-hidden="true" />
             <p>
-              Looking to join Zorevi as an independent <strong>Personal Fashion Stylist</strong> instead?{' '}
+              Looking to join Zorevi as an independent <strong>Personal Stylist</strong> instead?{' '}
               <Link to="/for-personal-stylists">Go to For Personal Stylists</Link>.
             </p>
           </div>

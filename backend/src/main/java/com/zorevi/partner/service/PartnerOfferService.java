@@ -9,6 +9,7 @@ import java.util.UUID;
 
 import com.zorevi.catalog.entity.FashionHubEntity;
 import com.zorevi.catalog.repository.FashionHubRepository;
+import com.zorevi.common.util.PublicIdGenerator;
 import com.zorevi.partner.dto.PartnerDtos.NewsletterRequest;
 import com.zorevi.partner.dto.PartnerDtos.NewsletterResponse;
 import com.zorevi.partner.dto.PartnerDtos.PartnerOfferRequest;
@@ -90,7 +91,7 @@ public class PartnerOfferService {
 
         String brandsJson = writeJson(request.applicableBrands() == null ? List.of()
                 : request.applicableBrands().stream().map(String::trim).filter(StringUtils::hasText).toList());
-        String key = StringUtils.hasText(id) ? id.trim() : "offer-" + UUID.randomUUID().toString().substring(0, 8);
+        String key = StringUtils.hasText(id) ? id.trim() : PublicIdGenerator.generateUniqueCode("offer", offers::existsById);
         Instant now = Instant.now();
 
         PartnerOfferEntity entity = offers.findById(key).orElse(null);

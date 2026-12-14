@@ -8,6 +8,7 @@ import com.zorevi.admin.repository.DesignerPayoutRepository;
 import com.zorevi.booking.entity.BookingEntity;
 import com.zorevi.booking.repository.BookingRepository;
 import com.zorevi.catalog.service.PlatformAdminSettingService;
+import com.zorevi.common.util.PublicIdGenerator;
 import com.zorevi.customer.entity.CustomerProfileEntity;
 import com.zorevi.customer.repository.CustomerProfileRepository;
 import com.zorevi.dashboard.entity.UserNotificationEntity;
@@ -115,7 +116,7 @@ public class AdminOperationsService {
         UserEntity target = users.findById(id).orElseThrow(this::notFound);
         if (target.getRoles().contains(UserRole.ADMIN)) conflict("Admin accounts cannot be suspended through this endpoint.");
         if (target.getId().equals(admin.getId()) && Boolean.FALSE.equals(request.enabled())) conflict("You cannot suspend your own account.");
-        if (!target.getRoles().contains(UserRole.CUSTOMER) && !target.getRoles().contains(UserRole.DESIGNER)) bad("Only customer or designer accounts can be suspended here.");
+        if (!target.hasExclusiveRole(UserRole.CUSTOMER) && !target.hasExclusiveRole(UserRole.DESIGNER)) bad("Only customer or personal stylist accounts can be suspended here.");
         target.setEnabled(request.enabled(), java.time.Instant.now());
         users.save(target);
         audit.record(admin, request.enabled() ? "ACCOUNT_REACTIVATED" : "ACCOUNT_SUSPENDED", "USER", id.toString(),
@@ -125,8 +126,8 @@ public class AdminOperationsService {
     @Transactional(readOnly = true, transactionManager = "transactionManager")
     public AdminOperationsSummary summary(UserEntity admin) {
         requireAdmin(admin);
-        long customerCount = users.countByRolesContaining(UserRole.CUSTOMER);
-        long designerCount = users.countByRolesContaining(UserRole.DESIGNER);
+        long customerCount = users.countWithExclusiveRole(UserRole.CUSTOMER);
+        long designerCount = users.countWithExclusiveRole(UserRole.DESIGNER);
         long bookingCount = bookings.count();
         long paymentCount = paymentAttempts.count();
         long refundCount = refunds.count();
@@ -146,7 +147,7 @@ public class AdminOperationsService {
     public AccountDetailsResponse accountDetails(UserEntity admin, UUID id) {
         requireAdmin(admin);
         UserEntity target = users.findById(id).orElseThrow(this::notFound);
-        boolean isDesigner = target.getRoles().contains(UserRole.DESIGNER);
+        boolean isDesigner = target.hasExclusiveRole(UserRole.DESIGNER);
         CustomerProfileEntity cp = customerProfiles == null ? null : customerProfiles.findById(id).orElse(null);
         DesignerProfileEntity dp = designerProfiles == null ? null : designerProfiles.findById(id).orElse(null);
 
@@ -203,7 +204,7 @@ public class AdminOperationsService {
                 target.getEmail(),
                 target.getAccountUsername(),
                 isDesigner ? target.getDesignerCode() : target.getCustomerCode(),
-                target.getRoles().stream().map(Enum::name).sorted().toList(),
+                target.getRoles().size() == 1 ? List.of(target.getRoles().iterator().next().name()) : List.of(),
                 target.isEnabled(),
                 target.isEmailVerified(),
                 target.getCreatedAt(),
@@ -231,11 +232,11 @@ public class AdminOperationsService {
     public void setDesignerVisibility(UserEntity admin, UUID id, DesignerVisibilityRequest request) {
         requireAdmin(admin);
         UserEntity target = users.findById(id).orElseThrow(this::notFound);
-        if (!target.getRoles().contains(UserRole.DESIGNER)) {
-            bad("Target user is not a registered stylist/designer.");
+        if (!target.hasExclusiveRole(UserRole.DESIGNER)) {
+            bad("Target user is not a registered personal stylist.");
         }
         if (designerProfiles == null) {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Designer profile storage unavailable.");
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Personal stylist profile storage unavailable.");
         }
         DesignerProfileEntity profile = designerProfiles.findById(id).orElseThrow(this::notFound);
         boolean active = Boolean.TRUE.equals(request.active());
@@ -258,7 +259,7 @@ public class AdminOperationsService {
     public void sendAccountNotice(UserEntity admin, UUID id, AdminNoticeRequest request) {
         requireAdmin(admin);
         UserEntity target = users.findById(id).orElseThrow(this::notFound);
-        String link = target.getRoles().contains(UserRole.DESIGNER) ? "/designer/notifications" : "/customer/notifications";
+        String link = target.hasExclusiveRole(UserRole.DESIGNER) ? "/designer/notifications" : "/customer/notifications";
         notifications.save(new UserNotificationEntity(
                 id,
                 "ADMIN_NOTICE",
@@ -417,8 +418,8 @@ public class AdminOperationsService {
 
     @Transactional(transactionManager = "transactionManager")
     public PayoutItem requestPayout(UserEntity designer, String bookingReference, PayoutDetailsRequest details) {
-        if (designer == null || !designer.getRoles().contains(UserRole.DESIGNER)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "A designer account is required.");
+        if (designer == null || !designer.hasExclusiveRole(UserRole.DESIGNER)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "A personal stylist account is required.");
         }
         BookingEntity booking = bookings.findByBookingReferenceForUpdate(bookingReference.trim()).orElseThrow(this::notFound);
         if (!booking.getDesignerId().equals(designer.getId())) throw notFound();
@@ -504,7 +505,7 @@ public class AdminOperationsService {
                 if (!"APPROVED".equals(p.getStatus())) conflict("Only approved payouts can be marked paid.");
                 String ref = StringUtils.hasText(request.providerReference())
                         ? request.providerReference().trim()
-                        : "DEMO-PAYOUT-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT);
+                        : PublicIdGenerator.generateUniqueCode("DEMO-PAYOUT", payouts::existsByProviderReference);
                 p.markPaid(admin.getId(), ref);
                 bookings.findByBookingReferenceForUpdate(p.getBookingReference()).ifPresent(b -> {
                     b.markEscrowReleased();
@@ -526,7 +527,7 @@ public class AdminOperationsService {
         StringBuilder out = new StringBuilder();
         switch (kind) {
             case "BOOKINGS" -> {
-                out.append("booking_reference,customer,designer,service,status,payment_status,cancellation_type,refund_status,amount,paid_advance,paid_balance,created_at\r\n");
+                out.append("booking_reference,customer,personal_stylist,service,status,payment_status,cancellation_type,refund_status,amount,paid_advance,paid_balance,created_at\r\n");
                 for (var b : bookings.findAll()) {
                     row(out, b.getBookingReference(), b.getCustomerName(), b.getDesignerName(), b.getServiceName(),
                             b.getStatus(), b.getPaymentStatus(), b.getCancellationType(), b.getRefundStatus(),
@@ -545,12 +546,12 @@ public class AdminOperationsService {
                 }
             }
             case "PAYOUTS" -> {
-                out.append("id,booking_reference,designer_id,gross,commission,net,status,provider_reference,created_at,updated_at\r\n");
+                out.append("id,booking_reference,personal_stylist_id,gross,commission,net,status,provider_reference,created_at,updated_at\r\n");
                 for (var p : payouts.findAllByOrderByCreatedAtDesc()) row(out, p.getId(), p.getBookingReference(), p.getDesignerId(), p.getGrossAmount(), p.getCommissionAmount(), p.getNetAmount(), p.getStatus(), p.getProviderReference(), p.getCreatedAt(), p.getUpdatedAt());
             }
             case "ACCOUNTS" -> {
                 out.append("id,name,email,roles,enabled,created_at\r\n");
-                for (var u : users.findAll()) row(out, u.getId(), u.getFullName(), u.getEmail(), u.getRoles(), u.isEnabled(), u.getCreatedAt());
+                for (var u : users.findAll()) row(out, u.getId(), u.getFullName(), u.getEmail(), u.exclusiveRole().map(Enum::name).orElse(""), u.isEnabled(), u.getCreatedAt());
             }
             default -> bad("Report must be BOOKINGS, PAYMENTS, REFUNDS, PAYOUTS, or ACCOUNTS.");
         }
@@ -612,7 +613,7 @@ public class AdminOperationsService {
         int from = Math.min(rows.size(), safePage * safeSize), to = Math.min(rows.size(), from + safeSize);
         return new RecordPage<>(rows.subList(from, to), safePage, safeSize, rows.size(), (rows.size() + safeSize - 1) / safeSize);
     }
-    private void requireAdmin(UserEntity u) { if (u == null || !u.getRoles().contains(UserRole.ADMIN)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Admin access is required."); }
+    private void requireAdmin(UserEntity u) { if (u == null || !u.hasExclusiveRole(UserRole.ADMIN)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Admin access is required."); }
     private void bad(String s) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST, s); }
     private void conflict(String s) { throw new ResponseStatusException(HttpStatus.CONFLICT, s); }
     private ResponseStatusException notFound() { return new ResponseStatusException(HttpStatus.NOT_FOUND, "Admin record not found."); }

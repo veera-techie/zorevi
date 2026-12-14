@@ -57,10 +57,10 @@ export default function PublicFooter({ role }) {
               </span>
             </Link>
             <p className="zorevi-footer__tagline">
-              Your Personal Fashion Stylist. Your Shopping Experience.
+              Your Personal Stylist. Your Shopping Experience.
             </p>
             <p className="zorevi-footer__desc">
-              Connecting shoppers with verified personal fashion stylists across top malls, luxury ateliers, and partner brand stores.
+              Connecting shoppers with verified personal stylists across top malls, luxury ateliers, and partner brand stores.
             </p>
             <div className="zorevi-footer__badge">
               <Sparkles size={14} /> Personal styling sessions starting at ₹499 / 2 hours

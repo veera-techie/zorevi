@@ -36,7 +36,7 @@ public class DesignerStoreLocationController {
 
     private UserEntity requireUser(Authentication authentication) {
         if (authentication == null || !(authentication.getPrincipal() instanceof UserEntity user)) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sign in to manage your designer locations.");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sign in to manage your personal stylist locations.");
         }
         return user;
     }

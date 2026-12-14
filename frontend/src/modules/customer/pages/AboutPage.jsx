@@ -17,7 +17,7 @@ const PILLARS = [
     title: 'Verified Personal Stylists',
     short: 'Credential-checked fashion consultants ready for one-on-one styling.',
     detail:
-      'Every personal fashion stylist on Zorevi completes credential, portfolio, and identity verification before appearing in customer searches. Explore real specialties, session pricing, and published client reviews before you book.',
+      'Every personal stylist on Zorevi completes credential, portfolio, and identity verification before appearing in customer searches. Explore real specialties, session pricing, and published client reviews before you book.',
     highlights: [
       'Specialties across Bridal, Ethnic, Menswear, Corporate & Casual edits',
       'Clear per-session duration and transparent upfront pricing',
@@ -104,7 +104,7 @@ const ECOSYSTEMS = [
     description:
       'Showcase your fashion specialties, set weekly availability across your favourite malls, and manage bookings and client reviews in one place.',
     image: '/assets/images/stylist-community-hero.jpg',
-    alt: 'Personal fashion stylist adjusting an outfit for a client in a sunlit atelier',
+    alt: 'Personal stylist adjusting an outfit for a client in a sunlit atelier',
     points: [
       'Publish verified expertise tags, lookbooks, and clear session packages',
       'Manage weekly schedules, alternative slot proposals, and vacation mode',
@@ -215,7 +215,7 @@ export default function AboutPage() {
   usePageMeta({
     title: 'About Zorevi — Personal Fashion Styling Marketplace',
     description:
-      'Discover how Zorevi connects shoppers with verified personal fashion stylists, premier malls, brand stores, and exclusive styling privileges.',
+      'Discover how Zorevi connects shoppers with verified personal stylists, premier malls, brand stores, and exclusive styling privileges.',
   });
 
   const heroRef = useRef(null);
@@ -342,7 +342,7 @@ export default function AboutPage() {
               <span className="about-hero__accent">Your Shopping Experience.</span>
             </h1>
             <p className="about-hero__lead">
-              Zorevi connects shoppers with verified personal fashion stylists and helps you discover premier shopping malls, flagship brand stores, exclusive privileges, and effortless personalized styling.
+              Zorevi connects shoppers with verified personal stylists and helps you discover premier shopping malls, flagship brand stores, exclusive privileges, and effortless personalized styling.
             </p>
 
             <div className="about-hero__actions">
@@ -680,7 +680,7 @@ export default function AboutPage() {
             <div className="about-final-banner__copy">
               <h2 id="about-final-title">Ready to Experience Shopping Made Personal?</h2>
               <p>
-                Book your personal fashion stylist, explore nearby shopping hubs, or partner your brand or retail store with Zorevi.
+                Book your personal stylist, explore nearby shopping hubs, or partner your brand or retail store with Zorevi.
               </p>
             </div>
             <div className="about-final-banner__actions">

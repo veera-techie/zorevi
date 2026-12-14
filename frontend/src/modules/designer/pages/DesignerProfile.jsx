@@ -121,7 +121,7 @@ export default function DesignerProfile() {
       }
       setProfileLoadError('');
     }).catch((error) => {
-      if (active) setProfileLoadError(error.message || 'Could not load your designer profile.');
+      if (active) setProfileLoadError(error.message || 'Could not load your personal stylist profile.');
     }).finally(() => {
       if (active) setProfileLoading(false);
     });
@@ -184,7 +184,7 @@ export default function DesignerProfile() {
       setSocialAccounts({ instagram: '', youtube: '', facebook: '', pinterest: '', ...(response.data.socialAccounts || {}) });
       addToast(successMessage, 'success');
     } catch (error) {
-      addToast(error.message || 'Could not save your designer profile.', 'error');
+      addToast(error.message || 'Could not save your personal stylist profile.', 'error');
     } finally {
       setProfileSaving(false);
     }
@@ -325,7 +325,7 @@ export default function DesignerProfile() {
 
   const handleSave = async (e) => {
     e.preventDefault();
-    await saveProfile('Designer profile and specializations saved.');
+    await saveProfile('Personal stylist profile and specializations saved.');
   };
 
   const toggleMall = (mallId) => {
@@ -423,7 +423,7 @@ export default function DesignerProfile() {
             My Stylist Profile
           </h1>
           <p style={{ fontSize: '0.85rem', color: '#6B7280', margin: 0 }}>
-            Keep your designer bio, service radius, and fashion credentials updated for clients.
+            Keep your personal stylist bio, service radius, and styling credentials updated for clients.
           </p>
         </div>
 
@@ -583,7 +583,7 @@ export default function DesignerProfile() {
           </div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginTop: '14px' }}>
             <small style={{ color: '#6B7280' }}>Social profile preview · icons activate when a valid URL is saved.</small>
-            <SocialProfileLinks accounts={socialAccounts} owner={name || 'Designer'} />
+            <SocialProfileLinks accounts={socialAccounts} owner={name || 'Personal Stylist'} />
           </div>
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '14px' }}><button type="button" className="zorevi-btn zorevi-btn--primary" onClick={saveSocialAccounts}><Save size={15} /> Save social accounts</button></div>
         </div>

@@ -58,14 +58,14 @@ export default function DesignerDashboard() {
       if (!active) return;
       const profile = {
         ...loadSavedProfile(), id: data.userId, designerCode: data.designerCode,
-        name: data.displayName || user?.name || 'Designer', title: data.title || '',
+        name: data.displayName || user?.name || 'Personal Stylist', title: data.title || '',
         location: data.city || '', serviceRadius: data.serviceRadius || '', experience: data.experience || '', bio: data.bio || '',
         startingPrice: Number(data.startingPrice || 0), specializations: data.specializations || [],
         socialAccounts: data.socialAccounts || {}, profileImagePath: data.profileImagePath || null,
       };
       setSavedProfile(profile);
       try { localStorage.setItem('zorevi-designer-profile', JSON.stringify(profile)); } catch { /* The API response remains in component state. */ }
-    }).catch((error) => addToast(error.message || 'Could not load your designer profile.', 'error'));
+    }).catch((error) => addToast(error.message || 'Could not load your personal stylist profile.', 'error'));
     apiClient.get('/designer/reviews').then(({ data }) => { if (active && Array.isArray(data)) setDashboardReviews(data); })
       .catch((error) => { if (active) addToast(error.message || 'Could not load your review summary.', 'error'); });
     return () => { active = false; };
@@ -298,7 +298,7 @@ export default function DesignerDashboard() {
       </section>
 
       <section className="studio-trust" aria-label="Platform benefits">
-        <div><span><ShieldCheck size={19} /></span><p><strong>Verified designer</strong><small>Trusted by clients</small></p></div>
+        <div><span><ShieldCheck size={19} /></span><p><strong>Verified personal stylist</strong><small>Trusted by clients</small></p></div>
         <div><span><LockKeyhole size={18} /></span><p><strong>Secure payments</strong><small>Protected transactions</small></p></div>
         <div><span><Heart size={18} /></span><p><strong>Loved by customers</strong><small>{averageRating}/5 from {dashboardReviews.length} reviews</small></p></div>
         <Link to="/designer/booking-requests"><span><Users size={18} /></span><p><strong>Ready for your next booking?</strong><small>Review new client requests</small></p><ArrowRight size={16} /></Link>

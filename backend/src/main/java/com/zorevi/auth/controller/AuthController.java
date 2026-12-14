@@ -92,8 +92,9 @@ public class AuthController {
         Authentication authentication = authenticationService.authenticate(request.identifier(), request.password(), request.role());
         if (servletRequest.getSession(false) != null) servletRequest.changeSessionId();
         saveAuthentication(authentication, servletRequest, servletResponse);
-        servletRequest.getSession(true).setAttribute("ZOREVI_ACTIVE_ROLE", request.role().toLowerCase(Locale.ROOT));
-        return authenticationService.toResponse((UserEntity) authentication.getPrincipal(), request.role());
+        String requestedRole = request.role().trim().toLowerCase(Locale.ROOT);
+        servletRequest.getSession(true).setAttribute("ZOREVI_ACTIVE_ROLE", requestedRole);
+        return authenticationService.toResponse((UserEntity) authentication.getPrincipal(), requestedRole);
     }
 
     @GetMapping("/me")
@@ -123,8 +124,10 @@ public class AuthController {
         Authentication authentication = UsernamePasswordAuthenticationToken.authenticated(user, null, user.getAuthorities());
         if (servletRequest.getSession(false) != null) servletRequest.changeSessionId();
         saveAuthentication(authentication, servletRequest, servletResponse);
-        String activeRole = user.getRoles().contains(com.zorevi.user.entity.UserRole.DESIGNER_APPLICANT)
-                ? "designer_applicant" : "customer";
+        String activeRole = user.exclusiveRole()
+                .map(role -> role.name().toLowerCase(Locale.ROOT))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
+                        "This account cannot sign in until it has exactly one role."));
         servletRequest.getSession(true).setAttribute("ZOREVI_ACTIVE_ROLE", activeRole);
         return authenticationService.toResponse(user, activeRole);
     }

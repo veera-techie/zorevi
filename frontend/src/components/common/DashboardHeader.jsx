@@ -128,7 +128,7 @@ export default function DashboardHeader({ onToggleSidebar, profileDrawerOpen = f
           />
           {role !== 'customer' && (
             <span className={`zorevi-dash-header__role-badge zorevi-dash-header__role-badge--${role}`}>
-              {role === 'designer' ? 'Stylish Studio' : 'Admin'}
+              {role === 'designer' ? 'Stylist Workspace' : 'Admin'}
             </span>
           )}
         </Link>
@@ -197,15 +197,15 @@ export default function DashboardHeader({ onToggleSidebar, profileDrawerOpen = f
               role === 'designer'
                 ? 'Search bookings, services or customers'
                 : role === 'admin'
-                  ? 'Search customers, designers, bookings'
+                  ? 'Search customers, personal stylists, bookings'
                   : 'Search personal stylists, malls, services or occasions'
             }
             placeholder={
               role === 'designer'
                 ? 'Search bookings, services or customers...'
                 : role === 'admin'
-                  ? 'Search customers, designers, bookings...'
-                  : 'Search designers, malls, services or occasions...'
+                  ? 'Search customers, personal stylists, bookings...'
+                  : 'Search personal stylists, malls, services or occasions...'
             }
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}

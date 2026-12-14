@@ -85,7 +85,7 @@ class PartnerServiceTest {
                 "+91 9876543210", "Hyderabad", "Madhapur, Hyderabad", "https://inorbit.example",
                 "@inorbit", "Host stylist lounge", "10% OFF with stylist", "11 AM - 6 PM"), List.of());
 
-        assertTrue(response.applicationId().startsWith("PRT-"));
+        assertTrue(response.applicationId().matches("^PRT-[A-HJ-NP-Z]{5}[1-9]{5}$"));
         assertEquals("PENDING_REVIEW", response.status());
         assertEquals("SHOPPING_MALL", response.businessType());
     }

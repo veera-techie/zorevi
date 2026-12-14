@@ -183,8 +183,8 @@ export default function DesignerApplicationStatus() {
     }
   };
 
-  const fullName = application?.fullName?.trim() || 'Designer';
-  const initials = fullName === 'Designer'
+  const fullName = application?.fullName?.trim() || 'Personal Stylist';
+  const initials = fullName === 'Personal Stylist'
     ? ''
     : fullName.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
   const location = application?.location || [application?.address, application?.city].filter(Boolean).join(', ');
@@ -211,8 +211,8 @@ export default function DesignerApplicationStatus() {
   const progressWidth = simulatedStatus === 'approved' ? '76%' : '25%';
   const statusCopy = simulatedStatus === 'approved'
     ? {
-      heading: 'Your Studio Is Live!',
-      description: 'Your designer application has been approved. Your studio is ready to welcome customers.',
+      heading: 'Your Profile Is Live!',
+      description: 'Your personal stylist application has been approved. You are ready to welcome customers.',
       note: 'Your application is approved and your studio is live.',
     }
     : isRejected
@@ -229,7 +229,7 @@ export default function DesignerApplicationStatus() {
       }
       : {
         heading: 'Application is Under Verification',
-        description: 'Our onboarding team is reviewing your credentials, portfolio, and identity documents to complete your designer verification.',
+        description: 'Our onboarding team is reviewing your credentials, portfolio, and identity documents to complete your personal stylist verification.',
         note: 'Estimated turnaround: within 24 hours. We’ll update your application status once the review is complete.',
       };
 
@@ -329,7 +329,7 @@ export default function DesignerApplicationStatus() {
         </Link>
         <nav className="zorevi-status-header__actions" aria-label="Support and account">
           <a className="zorevi-status-header__help" href="#designer-status-support">Help &amp; Support</a>
-          <Link to="/designer/login" className="zorevi-status-login">Designer Login</Link>
+          <Link to="/designer/login" className="zorevi-status-login">Personal Stylist Login</Link>
         </nav>
       </header>
 
@@ -345,7 +345,7 @@ export default function DesignerApplicationStatus() {
                     ? <img src={application.profileImage} alt={`${fullName} profile`} className="zorevi-status-avatar" />
                     : <div className="zorevi-status-avatar zorevi-status-avatar--initials" aria-label={`${fullName} profile`}>{initials || <UserRound size={28} />}</div>}
                   <div className="zorevi-status-meta">
-                    <p className="designer-status-eyebrow">DESIGNER APPLICATION</p>
+                    <p className="designer-status-eyebrow">PERSONAL STYLIST APPLICATION</p>
                     <h1>{fullName}</h1>
                     <div className="zorevi-status-meta-pills">
                       <span className="zorevi-meta-pill id-pill"><FileCheck2 size={14} />{application.applicationId}</span>
@@ -443,7 +443,7 @@ export default function DesignerApplicationStatus() {
                   {isApproved && (
                     <div className="zorevi-status-approved-note" role="status">
                       <BadgeCheck size={18} />
-                      <span>Your designer application is approved and your studio is live.</span>
+                      <span>Your personal stylist application is approved and your profile is live.</span>
                     </div>
                   )}
 
@@ -544,7 +544,7 @@ export default function DesignerApplicationStatus() {
                 </button>
               </div>
             </form>
-            <Link to="/designer/apply" className="zorevi-status-empty__back">Return to designer application</Link>
+            <Link to="/designer/apply" className="zorevi-status-empty__back">Return to personal stylist application</Link>
           </section>
         )}
       </main>

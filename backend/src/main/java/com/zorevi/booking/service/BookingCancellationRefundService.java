@@ -8,6 +8,7 @@ import com.zorevi.booking.entity.BookingEntity;
 import com.zorevi.booking.entity.BookingHistoryEntity;
 import com.zorevi.booking.repository.BookingHistoryRepository;
 import com.zorevi.booking.repository.BookingRepository;
+import com.zorevi.common.util.PublicIdGenerator;
 import com.zorevi.catalog.service.PlatformAdminSettingService;
 import com.zorevi.catalog.service.PlatformAdminSettingService.CancellationPolicyConfig;
 import com.zorevi.catalog.service.PlatformAdminSettingService.RefundTier;
@@ -306,7 +307,7 @@ public class BookingCancellationRefundService {
         }
         String ref = StringUtils.hasText(providerReference)
                 ? providerReference.trim()
-                : "DEMO-REF-RETRY-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT);
+                : PublicIdGenerator.generateUniqueCode("DEMO-REF-RETRY", refunds::existsByProviderReference);
         refund.resetForRetry();
         refund.markPaid(admin.getId(), ref);
         refunds.save(refund);
@@ -383,7 +384,7 @@ public class BookingCancellationRefundService {
         entity.setPolicy(refundMethod, policyReason, BigDecimal.ZERO);
         entity.attachAuditMetadata(idempotencyKey, sourcePaymentId, pct, graceApplied, adminOverride, overrideNote);
         if (autoCompleteDemo) {
-            String demoRef = "DEMO-REF-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT);
+            String demoRef = PublicIdGenerator.generateUniqueCode("DEMO-REF", refunds::existsByProviderReference);
             entity.decide(createdBy, true);
             entity.markPaid(createdBy, demoRef);
             if ("WALLET".equalsIgnoreCase(refundMethod)) {

@@ -52,7 +52,7 @@ const FAQS = [
   {
     category: 'bookings',
     q: 'How do personal stylist sessions and pricing work?',
-    a: 'Verified personal fashion stylists list their session fee and duration (typically starting from ₹499 / 2 hours). After your stylist confirms your request, you pay a 30% advance to lock the booking and settle the remaining 70% after the session.',
+    a: 'Verified personal stylists list their session fee and duration (typically starting from ₹499 / 2 hours). After your stylist confirms your request, you pay a 30% advance to lock the booking and settle the remaining 70% after the session.',
   },
   {
     category: 'destinations',

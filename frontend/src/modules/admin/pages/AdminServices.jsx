@@ -160,7 +160,7 @@ const AdminServices = ({ initialTab }) => {
         }}
       >
         {[
-          { id: 'services', label: 'Designer Services', icon: Layers },
+          { id: 'services', label: 'Personal Stylist Services', icon: Layers },
           { id: 'categories', label: 'Fashion Categories', icon: Tag },
           { id: 'pricing', label: 'Pricing Configuration', icon: DollarSign },
           { id: 'commissions', label: 'Commission Settings', icon: Percent }
@@ -196,13 +196,13 @@ const AdminServices = ({ initialTab }) => {
       {activeTab === 'services' && (
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-            <h3 style={{ margin: 0, fontSize: '1.1rem', color: '#1e1b4b' }}>Designer-Added Services</h3>
+            <h3 style={{ margin: 0, fontSize: '1.1rem', color: '#1e1b4b' }}>Personal Stylist-Added Services</h3>
             <span style={{ fontSize: '0.78rem', color: '#6b7280' }}>{designerServices.length} services</span>
           </div>
 
           {designerServices.length === 0 ? (
             <div className="zorevi-admin-card" style={{ textAlign: 'center', color: '#6b7280' }}>
-              No designer-added services have been created yet.
+              No personal stylist-added services have been created yet.
             </div>
           ) : (
             <div className="zorevi-admin-card" style={{ padding: 0, overflow: 'hidden' }}>
@@ -210,7 +210,7 @@ const AdminServices = ({ initialTab }) => {
                 <table className="zorevi-admin-table">
                   <thead>
                     <tr>
-                      <th>Designer</th>
+                      <th>Personal Stylist</th>
                       <th>Service</th>
                       <th>Category</th>
                       <th>Price</th>
@@ -259,7 +259,7 @@ const AdminServices = ({ initialTab }) => {
               <tr>
                 <th>Category Name</th>
                 <th>Slug</th>
-                <th>Active Designers</th>
+                <th>Active Personal Stylists</th>
                 <th>Status</th>
                 <th style={{ textAlign: 'right' }}>Action</th>
               </tr>
@@ -526,7 +526,7 @@ const AdminServices = ({ initialTab }) => {
 
                 <div>
                   <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '6px' }}>
-                    Top Rated / VIP Designer Rate (%)
+                    Top Rated / VIP Stylist Rate (%)
                   </label>
                   <input
                     type="number"
@@ -536,7 +536,7 @@ const AdminServices = ({ initialTab }) => {
                     }
                     style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db' }}
                   />
-                  <span style={{ fontSize: '0.72rem', color: '#6b7280' }}>Reduced rate for designers with 50+ bookings</span>
+                  <span style={{ fontSize: '0.72rem', color: '#6b7280' }}>Reduced rate for personal stylists with 50+ bookings</span>
                 </div>
               </div>
 

@@ -12,6 +12,7 @@ import java.util.UUID;
 
 import com.zorevi.auth.dto.AccountDtos.RegisterRequest;
 import com.zorevi.auth.service.AccountEmailService;
+import com.zorevi.common.util.PublicIdGenerator;
 import com.zorevi.customer.entity.CustomerProfileEntity;
 import com.zorevi.customer.repository.CustomerProfileRepository;
 import com.zorevi.user.entity.AuthChallengeEntity;
@@ -63,8 +64,10 @@ public class UserAccountService implements UserDetailsService {
         if (users.existsByEmail(email)) throw new ResponseStatusException(HttpStatus.CONFLICT, "An account with this email already exists.");
         String username = uniqueUsername(email, request.username(), UserRole.CUSTOMER);
         Instant now = Instant.now();
-        UserEntity user = users.saveAndFlush(new UserEntity(request.fullName().trim(), email, username,
-                passwordEncoder.encode(request.password()), now, UserRole.CUSTOMER));
+        UserEntity newUser = new UserEntity(request.fullName().trim(), email, username,
+                passwordEncoder.encode(request.password()), now, UserRole.CUSTOMER);
+        newUser.assignCustomerCode(PublicIdGenerator.generateUniqueCode("ZCU", users::existsByCustomerCode), now);
+        UserEntity user = users.saveAndFlush(newUser);
         customerProfiles.save(new CustomerProfileEntity(user.getId(), now));
         sendChallenge(user, Purpose.EMAIL_VERIFICATION);
         return user;
@@ -128,6 +131,11 @@ public class UserAccountService implements UserDetailsService {
 
     @Transactional(transactionManager = "transactionManager")
     public void bootstrapAdmin(String emailValue, String nameValue, String rawPassword) {
+        bootstrapAdmin(emailValue, nameValue, rawPassword, false);
+    }
+
+    @Transactional(transactionManager = "transactionManager")
+    public void bootstrapAdmin(String emailValue, String nameValue, String rawPassword, boolean promoteExisting) {
         String email = normalizeEmail(emailValue);
         if (email.isBlank() || !isStrongPassword(rawPassword)) {
             throw new IllegalStateException("Admin bootstrap requires a password of 8-72 characters and no more than 72 UTF-8 bytes, with uppercase, lowercase, a number, and a special character.");
@@ -146,15 +154,19 @@ public class UserAccountService implements UserDetailsService {
             return;
         }
         if (user.getRoles().contains(UserRole.ADMIN)) {
+            if (!user.hasExclusiveRole(UserRole.ADMIN)) user.replaceWithRole(UserRole.ADMIN, now);
             if (!user.getAccountUsername().equals("admin")) user.changeUsername("admin", now);
             users.save(user);
             return;
+        }
+        if (!promoteExisting) {
+            throw new IllegalStateException("Existing account was not promoted. Promotion requires an explicit approved bootstrap action.");
         }
         if (!user.isEmailVerified() || !passwordEncoder.matches(rawPassword, user.getPassword())) {
             throw new IllegalStateException("Existing account was not promoted: verify its email and provide its current password for the controlled bootstrap.");
         }
         user.changeUsername("admin", now);
-        user.addRole(UserRole.ADMIN, now);
+        user.replaceWithRole(UserRole.ADMIN, now);
         users.save(user);
     }
 
@@ -195,6 +207,12 @@ public class UserAccountService implements UserDetailsService {
             if (user.getAccountUsername() == null || user.getAccountUsername().isBlank()) {
                 UserRole role = user.getRoles().contains(UserRole.ADMIN) ? UserRole.ADMIN : UserRole.CUSTOMER;
                 user.changeUsername(uniqueUsername(user.getEmail(), null, role), now);
+            }
+            if (user.getRoles().contains(UserRole.CUSTOMER) && user.getCustomerCode() == null) {
+                user.assignCustomerCode(PublicIdGenerator.generateUniqueCode("ZCU", users::existsByCustomerCode), now);
+            }
+            if (user.getRoles().contains(UserRole.DESIGNER) && user.getDesignerCode() == null) {
+                user.assignDesignerCode(PublicIdGenerator.generateUniqueCode("ZFD", users::existsByDesignerCode), now);
             }
             user.ensurePublicIdentifiers(now);
             // Make each generated username visible to the next uniqueness check in this backfill.

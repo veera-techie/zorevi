@@ -47,13 +47,13 @@ export default function AdminSidebar({ isOpen, onClose }) {
       icon: Store,
       items: [
         { label: 'Manage Customers', path: '/admin/customers', icon: Users },
-        { label: 'Manage Designers', path: '/admin/designers', icon: UserCheck },
-        { label: 'Designer Verification', path: '/admin/verification', icon: ShieldCheck },
+        { label: 'Manage Personal Stylists', path: '/admin/designers', icon: UserCheck },
+        { label: 'Personal Stylist Verification', path: '/admin/verification', icon: ShieldCheck },
         { label: 'Partners & Offers', path: '/admin/partners', icon: Building2 },
         { label: 'Manage Bookings', path: '/admin/bookings', icon: Calendar },
         { label: 'Manage Payments', path: '/admin/payments', icon: CreditCard },
         { label: 'Manage Refunds', path: '/admin/refunds', icon: RotateCcw },
-        { label: 'Designer Payouts', path: '/admin/payouts', icon: CreditCard },
+        { label: 'Personal Stylist Payouts', path: '/admin/payouts', icon: CreditCard },
       ],
     },
     {

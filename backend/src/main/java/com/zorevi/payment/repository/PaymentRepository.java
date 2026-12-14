@@ -5,4 +5,5 @@ import com.zorevi.payment.entity.Payment;
 
 public interface PaymentRepository
         extends JpaRepository<Payment, Long> {
+    boolean existsByTransactionReference(String transactionReference);
 }

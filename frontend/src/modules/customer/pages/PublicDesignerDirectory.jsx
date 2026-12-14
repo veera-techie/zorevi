@@ -28,7 +28,7 @@ export default function PublicDesignerDirectory() {
 
   usePageMeta({
     title: 'Personal Stylists Near You',
-    description: 'Browse verified personal fashion stylists near you. Search and filter by city, specialization, occasion, and rating.',
+    description: 'Browse verified personal stylists near you. Search and filter by city, specialization, occasion, and rating.',
   });
 
   const [searchQuery, setSearchQuery] = useState(searchParams.get('search') || '');
@@ -97,7 +97,7 @@ export default function PublicDesignerDirectory() {
   return (
     <div className="discovery-page">
       <header className="discovery-page__header">
-        <p className="discovery-eyebrow">Verified Personal Fashion Stylists</p>
+        <p className="discovery-eyebrow">Verified Personal Stylists</p>
         <h1>Personal Stylists {locationFilter === 'all' ? 'Across India' : `in ${locationFilter}`}</h1>
         <p>Find verified personal stylists who understand your style, occasion, and budget.</p>
       </header>

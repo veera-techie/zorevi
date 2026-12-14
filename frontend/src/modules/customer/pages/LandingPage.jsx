@@ -52,7 +52,7 @@ const HERO_EXPERIENCES = [
     searchTerm: "Festive",
     sessionMeta: "2-Hr Guided Store Walk • From ₹499",
     image: "/assets/images/hero-personal-stylist.jpg",
-    alt: "Personal fashion stylist assisting a customer with an embroidered pastel lavender outfit in a modern Indian fashion boutique",
+    alt: "Personal stylist assisting a customer with an embroidered pastel lavender outfit in a modern Indian fashion boutique",
   },
   {
     id: "wedding",
@@ -76,7 +76,7 @@ const HERO_EXPERIENCES = [
     searchTerm: "Styling",
     sessionMeta: "Tailored Fit & Capsule Session • Partner Brands",
     image: "/assets/images/hero-exp-suit-fitting.jpg",
-    alt: "Personal fashion stylist guiding a customer through tailored outfits in a modern boutique",
+    alt: "Personal stylist guiding a customer through tailored outfits in a modern boutique",
   },
   {
     id: "casual",
@@ -105,7 +105,7 @@ const HOW_IT_WORKS_STEPS = [
     description:
       "Browse verified personal stylists near you. Explore their profiles, ratings, specialties and session prices.",
     image: "/assets/images/how-step-1.jpg",
-    alt: "Customer browsing personal fashion stylist profiles on a smartphone in a sunlit cafe",
+    alt: "Customer browsing personal stylist profiles on a smartphone in a sunlit cafe",
     ctaLabel: "Browse Personal Stylists",
     ctaTo: "/personal-stylists",
     highlight:
@@ -129,7 +129,7 @@ const HOW_IT_WORKS_STEPS = [
     description:
       "Meet your stylist at a selected mall or partner store and enjoy personalized shopping assistance.",
     image: "/assets/images/how-step-3.jpg",
-    alt: "Personal fashion stylist showing curated outfits to a smiling customer inside a boutique",
+    alt: "Personal stylist showing curated outfits to a smiling customer inside a boutique",
     ctaLabel: "Discover Shopping Destinations",
     ctaTo: "/explore/fashion-hubs",
     highlight:
@@ -160,7 +160,7 @@ export default function LandingPage() {
   usePageMeta({
     title: "Your Personal Stylist. Your Shopping Experience.",
     description:
-      "Shop smarter with expert personal fashion stylists who help you find the right look across top malls, brand stores, and fashion hubs.",
+      "Shop smarter with expert personal stylists who help you find the right look across top malls, brand stores, and fashion hubs.",
   });
 
   const { selectedCity, addToast } = useApp();

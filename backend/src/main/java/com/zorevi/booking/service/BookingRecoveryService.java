@@ -8,6 +8,7 @@ import com.zorevi.booking.entity.BookingEntity;
 import com.zorevi.booking.entity.BookingHistoryEntity;
 import com.zorevi.booking.repository.BookingHistoryRepository;
 import com.zorevi.booking.repository.BookingRepository;
+import com.zorevi.common.util.PublicIdGenerator;
 import com.zorevi.dashboard.entity.BookingReviewEntity;
 import com.zorevi.dashboard.entity.UserNotificationEntity;
 import com.zorevi.dashboard.repository.BookingReviewRepository;
@@ -155,7 +156,7 @@ public class BookingRecoveryService {
             refund.setPolicy(refundMethod, "STYLIST_CANCELLATION_FULL_REFUND", BigDecimal.ZERO);
             refund.attachAuditMetadata(key, sourceId, new BigDecimal("100.00"), false, false, null);
             if (demoEnabled) {
-                String ref = "DEMO-REF-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT);
+                String ref = PublicIdGenerator.generateUniqueCode("DEMO-REF", refunds::existsByProviderReference);
                 refund.decide(customer.getId(), true);
                 refund.markPaid(customer.getId(), ref);
                 if ("WALLET".equals(refundMethod)) {
@@ -203,7 +204,7 @@ public class BookingRecoveryService {
             availability.assertSlotAvailable(targetDesignerId, original.getScheduledDate(), original.getStartTime(), original.getEndTime(), null);
             availability.assertCustomerNoConflict(original.getCustomerId(), original.getScheduledDate(), original.getStartTime(), original.getEndTime(), original.getBookingReference(), null);
 
-            String newRef = "ZV-" + UUID.randomUUID().toString().toUpperCase(Locale.ROOT);
+            String newRef = PublicIdGenerator.generateUniqueCode("ZV", bookings::existsByBookingReference);
             BookingEntity replacement = new BookingEntity(
                     newRef,
                     original.getCustomerId(),

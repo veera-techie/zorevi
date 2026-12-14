@@ -1,5 +1,6 @@
 package com.zorevi.designer.service;
 
+import com.zorevi.common.util.PublicIdGenerator;
 import com.zorevi.designer.dto.DesignerApplicationRequest;
 import com.zorevi.designer.dto.DesignerApplicationResponse;
 import com.zorevi.designer.dto.StoredApplicationFile;
@@ -97,7 +98,7 @@ public class DesignerApplicationService {
 			fileStorage.deleteApplicationFiles(applicationId);
 			throw exception instanceof ResponseStatusException statusException
 					? statusException
-					: new IllegalStateException("Could not save the designer application.", exception);
+					: new IllegalStateException("Could not save the personal stylist application.", exception);
 		}
 	}
 
@@ -193,16 +194,7 @@ public class DesignerApplicationService {
 	}
 
 	String newApplicationId() {
-		while (true) {
-			Long sequenceValue = jdbcTemplate.queryForObject(
-					"SELECT nextval('designer_application_short_id_seq')", Long.class);
-			if (sequenceValue == null || sequenceValue < 0 || sequenceValue > 1_679_615L) {
-				throw new IllegalStateException("The designer application ID sequence returned an invalid value.");
-			}
-			String suffix = Long.toString(sequenceValue, 36).toUpperCase(Locale.ROOT);
-			String applicationId = "DSN-" + "0".repeat(4 - suffix.length()) + suffix;
-			if (!repository.existsById(applicationId)) return applicationId;
-		}
+		return PublicIdGenerator.generateUniqueCode("DSN", repository::existsById);
 	}
 
 	private String writeJson(Object value) {

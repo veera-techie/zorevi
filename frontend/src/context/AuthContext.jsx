@@ -191,10 +191,11 @@ export function AuthProvider({ children }) {
   }, [publishSessionChange]);
 
   const isAuthenticated = !!user;
-  const roles = user?.roles || (user?.role ? [user.role] : []);
-  const isCustomer = roles.includes('customer');
-  const isDesigner = roles.includes('designer');
-  const isAdmin = roles.includes('admin');
+  const roles = Array.isArray(user?.roles) ? user.roles.filter(Boolean) : (user?.role ? [user.role] : []);
+  const hasExclusiveRole = (targetRole) => user?.role === targetRole && roles.length === 1 && roles[0] === targetRole;
+  const isCustomer = hasExclusiveRole('customer');
+  const isDesigner = hasExclusiveRole('designer');
+  const isAdmin = hasExclusiveRole('admin');
 
   return (
     <AuthContext.Provider value={{

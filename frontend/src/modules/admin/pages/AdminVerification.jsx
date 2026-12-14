@@ -27,7 +27,7 @@ export default function AdminVerification() {
         email: application.email,
         phone: application.phone,
         location: [application.city, application.address].filter(Boolean).join(', '),
-        title: (application.skills || []).join(', ') || 'Fashion Designer',
+        title: (application.skills || []).join(', ') || 'Personal Stylist',
         specializations: application.skills || [],
         status: ({ PENDING_REVIEW: 'Pending', IN_REVIEW: 'In Review', CHANGES_REQUESTED: 'Resubmitted', APPROVED: 'Approved', REJECTED: 'Rejected' })[application.status] || application.status,
         submittedDate: application.submittedAt ? new Date(application.submittedAt).toLocaleDateString() : '—',
@@ -55,7 +55,7 @@ export default function AdminVerification() {
       setApplications(items);
       setSelectedId((current) => items.some((item) => item.id === current) ? current : items[0]?.id || null);
     } catch (error) {
-      setLoadError(error.message || 'Could not load designer applications.');
+      setLoadError(error.message || 'Could not load personal stylist applications.');
     } finally {
       setLoading(false);
     }
@@ -79,7 +79,7 @@ export default function AdminVerification() {
     setActionBusy(true);
     try {
       await apiClient.post(`/admin/designer-applications/${encodeURIComponent(selectedApp.id)}/review`, { decision });
-      addToast(decision === 'APPROVE' ? `Approved ${selectedApp.name}. Designer sign-in is enabled.` : decision === 'REJECT' ? `Application rejected for ${selectedApp.name}.` : `Changes requested from ${selectedApp.name}.`, 'success');
+      addToast(decision === 'APPROVE' ? `Approved ${selectedApp.name}. Personal Stylist sign-in is enabled.` : decision === 'REJECT' ? `Application rejected for ${selectedApp.name}.` : `Changes requested from ${selectedApp.name}.`, 'success');
       await loadApplications();
     } catch (error) {
       addToast(error.message || 'Could not update this application.', 'error');
@@ -92,7 +92,7 @@ export default function AdminVerification() {
     <div className="zorevi-admin-dash">
       <div className="zorevi-admin-dash__header">
         <div>
-          <h1 className="zorevi-admin-dash__title">Designer Verification Queue</h1>
+          <h1 className="zorevi-admin-dash__title">Personal Stylist Verification Queue</h1>
           <p className="zorevi-admin-dash__sub">
             Review stylist applications, verify government documents & portfolios, and grant marketplace access.
           </p>
@@ -289,12 +289,12 @@ export default function AdminVerification() {
               <div style={{ display: 'flex', gap: '10px', paddingTop: '16px', borderTop: '1px solid #F3F4F6' }}>
                 {selectedApp.duplicateOfApprovedApplicationId
                   ? <span role="status" style={{ alignSelf: 'center', display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', color: '#047857' }}>
-                    <CheckCircle2 size={16} /> This email already has an approved application. Designer account access is enabled. Approved application: {selectedApp.duplicateOfApprovedApplicationId}.
+                    <CheckCircle2 size={16} /> This email already has an approved application. Personal Stylist account access is enabled. Approved application: {selectedApp.duplicateOfApprovedApplicationId}.
                   </span>
                   : ['Approved', 'Rejected'].includes(selectedApp.status)
                   ? <span role="status" style={{ alignSelf: 'center', display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', color: selectedApp.status === 'Approved' ? '#047857' : '#B42318' }}>
                     {selectedApp.status === 'Approved' && <CheckCircle2 size={16} />}
-                    {selectedApp.status === 'Approved' ? 'Approved & verified. Designer access is enabled.' : 'Application rejected. No further review action is available.'}
+                    {selectedApp.status === 'Approved' ? 'Approved & verified. Personal Stylist access is enabled.' : 'Application rejected. No further review action is available.'}
                   </span>
                   : <>
                     {!selectedApp.linkedToAccount && <span role="status" style={{ alignSelf: 'center', fontSize: '0.8rem', color: '#92400E' }}>Applicant must verify email and link their account before approval.</span>}

@@ -23,7 +23,7 @@ export default function DesignerRegister() {
 
   useEffect(() => {
     if (!applicationId) {
-      setApplicationError('Open this page from your designer application status link.');
+      setApplicationError('Open this page from your personal stylist application status link.');
       setLoadingApplication(false);
       return undefined;
     }
@@ -70,7 +70,7 @@ export default function DesignerRegister() {
   return (
     <AuthShell image="/images/family-shopping-fashion.jpg">
       <header className="zorevi-auth-form-header">
-        <h2 className="zorevi-auth-form-title">Create your designer account</h2>
+        <h2 className="zorevi-auth-form-title">Create your personal stylist account</h2>
         <p className="zorevi-auth-form-sub">Create an account with the email on your application. Verify it, then link it before approval.</p>
       </header>
 

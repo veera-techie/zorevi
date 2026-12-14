@@ -48,7 +48,7 @@ export function mapPublicDesigner(designer) {
   const image = resolveStylistImage({
     id: designer.id,
     name: designer.name,
-    title: designer.title || 'Personal Fashion Stylist',
+    title: designer.title || 'Personal Stylist',
     specializations,
     image: rawImage,
     avatar: rawImage,
@@ -61,7 +61,7 @@ export function mapPublicDesigner(designer) {
     id: designer.id,
     designerCode: designer.designerCode,
     name: designer.name,
-    title: designer.title || 'Personal Fashion Stylist',
+    title: designer.title || 'Personal Stylist',
     city,
     location: city,
     locality: '',

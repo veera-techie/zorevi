@@ -16,7 +16,7 @@ export default function AccountTypeSelection() {
           <span className="zorevi-auth-role-icon"><Sparkles size={21} aria-hidden="true" /></span>
           <span className="zorevi-auth-role-kicker">For customers</span>
           <h3>Find your style</h3>
-          <p>Discover designers, get inspired, and create looks for every occasion.</p>
+          <p>Discover personal stylists, get inspired, and create looks for every occasion.</p>
           <span className="zorevi-auth-role-action">Create a customer account <ArrowRight size={16} aria-hidden="true" /></span>
         </Link>
 
@@ -30,13 +30,13 @@ export default function AccountTypeSelection() {
       </div>
 
       <p className="zorevi-auth-note zorevi-auth-role-review">
-        Designer applications are reviewed before booking access is enabled.
+        Personal stylist applications are reviewed before booking access is enabled.
       </p>
       <div className="zorevi-auth-role-signin">
         <span>Already have an account?</span>
         <Link to="/customer/login" className="zorevi-auth-link">Customer sign in</Link>
         <span aria-hidden="true">·</span>
-        <Link to="/designer/login" className="zorevi-auth-link">Designer studio sign in</Link>
+        <Link to="/designer/login" className="zorevi-auth-link">Personal stylist sign in</Link>
       </div>
     </AuthShell>
   );

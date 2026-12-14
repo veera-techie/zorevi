@@ -1,11 +1,13 @@
 package com.zorevi.user.entity;
 
 import java.time.Instant;
-import java.time.Year;
 import java.util.HashSet;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+
+import com.zorevi.common.util.PublicIdGenerator;
 
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
@@ -116,6 +118,15 @@ public class UserEntity implements UserDetails {
     public boolean isEmailVerified() { return emailVerified; }
     public boolean hasAcceptedTerms() { return termsAcceptedAt != null; }
     public Set<UserRole> getRoles() { return Set.copyOf(roles); }
+
+    public boolean hasExclusiveRole(UserRole role) {
+        return role != null && roles.size() == 1 && roles.contains(role);
+    }
+
+    public Optional<UserRole> exclusiveRole() {
+        if (roles.size() != 1) return Optional.empty();
+        return Optional.of(roles.iterator().next());
+    }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getLastLoginAt() { return lastLoginAt; }
 
@@ -135,6 +146,16 @@ public class UserEntity implements UserDetails {
     }
 
     public void addRole(UserRole role, Instant now) {
+        this.roles.add(role);
+        if (role == UserRole.CUSTOMER && customerCode == null) customerCode = newPublicCode("ZCU");
+        if (role == UserRole.DESIGNER && designerCode == null) designerCode = newPublicCode("ZFD");
+        this.updatedAt = now;
+    }
+
+    /** Replaces every role row with one role. Callers must run this inside a transaction. */
+    public void replaceWithRole(UserRole role, Instant now) {
+        if (role == null) throw new IllegalArgumentException("A role is required.");
+        this.roles.clear();
         this.roles.add(role);
         if (role == UserRole.CUSTOMER && customerCode == null) customerCode = newPublicCode("ZCU");
         if (role == UserRole.DESIGNER && designerCode == null) designerCode = newPublicCode("ZFD");
@@ -162,6 +183,16 @@ public class UserEntity implements UserDetails {
         this.updatedAt = now;
     }
 
+    public void assignCustomerCode(String customerCode, Instant now) {
+        this.customerCode = customerCode;
+        this.updatedAt = now;
+    }
+
+    public void assignDesignerCode(String designerCode, Instant now) {
+        this.designerCode = designerCode;
+        this.updatedAt = now;
+    }
+
     public void removeRole(UserRole role, Instant now) {
         this.roles.remove(role);
         this.updatedAt = now;
@@ -180,7 +211,7 @@ public class UserEntity implements UserDetails {
     }
 
     private static String newPublicCode(String prefix) {
-        return prefix + "-" + Year.now() + "-" + UUID.randomUUID().toString().toUpperCase(Locale.ROOT);
+        return PublicIdGenerator.generateCode(prefix);
     }
 
     private static String defaultUsername(String email, UserRole role) {

@@ -6,6 +6,7 @@ import com.zorevi.booking.entity.BookingEntity;
 import com.zorevi.booking.entity.BookingHistoryEntity;
 import com.zorevi.booking.repository.BookingHistoryRepository;
 import com.zorevi.booking.repository.BookingRepository;
+import com.zorevi.common.util.PublicIdGenerator;
 import com.zorevi.dashboard.entity.UserNotificationEntity;
 import com.zorevi.dashboard.repository.UserNotificationRepository;
 import com.zorevi.designer.entity.DesignerProfileEntity;
@@ -132,7 +133,7 @@ public class BookingService {
         }
         DesignerProfileEntity profile = profiles.findByUserIdForUpdate(designer.getId())
                 .filter(DesignerProfileEntity::isActive)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Active designer profile not found."));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Active personal stylist profile not found."));
         LocalTime start = parseTime(request.time());
         DesignerServiceEntity service = resolveService(designer.getId(), request);
         int duration = service == null ? 60 : service.getDurationMinutes();
@@ -148,14 +149,14 @@ public class BookingService {
 
         BigDecimal amount = service == null ? profile.getStartingPrice() : service.getPrice();
         if (amount == null || amount.signum() <= 0) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "The designer has not configured a paid service price.");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The personal stylist has not configured a paid service price.");
         }
         BigDecimal advance = amount.multiply(new BigDecimal("0.30")).setScale(2, RoundingMode.HALF_UP);
         BigDecimal balance = amount.subtract(advance).setScale(2, RoundingMode.HALF_UP);
         String serviceName = service == null
                 ? (StringUtils.hasText(request.serviceName()) ? request.serviceName().trim() : "Styling consultation")
                 : service.getName();
-        String reference = "ZV-" + UUID.randomUUID().toString().toUpperCase(Locale.ROOT);
+        String reference = PublicIdGenerator.generateUniqueCode("ZV", bookings::existsByBookingReference);
         BookingEntity booking = new BookingEntity(reference, customer.getId(), designer.getId(),
                 service == null ? null : service.getId(),
                 customer.getFullName(), customer.getEmail(), profile.getDisplayName(), designer.getDesignerCode(),
@@ -188,7 +189,7 @@ public class BookingService {
                     .map(this::response)
                     .toList();
         }
-        throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bookings are available to customer and designer accounts.");
+        throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bookings are available to customer and personal stylist accounts.");
     }
 
     @Transactional(readOnly = true, transactionManager = "transactionManager")
@@ -294,7 +295,7 @@ public class BookingService {
             conflict("This booking can no longer be rescheduled via proposal.");
         }
         profiles.findByUserIdForUpdate(actor.getId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Designer profile not found."));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Personal stylist profile not found."));
         LocalDate oldDate = b.getScheduledDate();
         LocalTime oldStart = b.getStartTime(), oldEnd = b.getEndTime();
         String oldStatus = b.getStatus();
@@ -540,7 +541,7 @@ public class BookingService {
             d = users.findByDesignerCode(r.designerCode().trim()).orElse(null);
         }
         if (d == null || !d.getRoles().contains(UserRole.DESIGNER)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Designer account not found.");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Personal stylist account not found.");
         }
         return d;
     }
@@ -550,7 +551,7 @@ public class BookingService {
             try {
                 return services.findByIdAndDesignerId(UUID.fromString(r.serviceId().trim()), designerId)
                         .filter(DesignerServiceEntity::isActive)
-                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Active service not found for this designer."));
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Active service not found for this personal stylist."));
             } catch (IllegalArgumentException e) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid service id.");
             }

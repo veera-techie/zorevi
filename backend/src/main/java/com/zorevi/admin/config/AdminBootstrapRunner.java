@@ -17,6 +17,7 @@ public class AdminBootstrapRunner implements ApplicationRunner {
     @Value("${zorevi.admin.bootstrap.email:}") private String email;
     @Value("${zorevi.admin.bootstrap.name:Zorevi Administrator}") private String name;
     @Value("${zorevi.admin.bootstrap.password:}") private String password;
+    @Value("${zorevi.admin.bootstrap.promote-existing:false}") private boolean promoteExisting;
 
     public AdminBootstrapRunner(UserAccountService accounts) { this.accounts = accounts; }
 
@@ -26,6 +27,6 @@ public class AdminBootstrapRunner implements ApplicationRunner {
             log.info("Admin bootstrap skipped because ADMIN_BOOTSTRAP_EMAIL or ADMIN_BOOTSTRAP_PASSWORD is not configured.");
             return;
         }
-        accounts.bootstrapAdmin(email, name, password);
+        accounts.bootstrapAdmin(email, name, password, promoteExisting);
     }
 }

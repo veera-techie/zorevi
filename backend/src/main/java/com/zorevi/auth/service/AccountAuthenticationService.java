@@ -49,14 +49,19 @@ public class AccountAuthenticationService {
         UserRole required;
         try { required = UserRole.valueOf(requestedRole.trim().toUpperCase(Locale.ROOT)); }
         catch (Exception exception) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown account role."); }
-        if (!user.getRoles().contains(required)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This account does not have that role.");
+        if (!user.hasExclusiveRole(required)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "This account cannot sign in on this page. Use the login page for your account role.");
+        }
         UserEntity refreshed = accounts.recordLogin(user.getEmail());
         return UsernamePasswordAuthenticationToken.authenticated(refreshed, null, refreshed.getAuthorities());
     }
 
     public UserResponse toResponse(UserEntity user, String activeRole) {
-        Set<String> roles = user.getRoles().stream().map(role -> role.name().toLowerCase(Locale.ROOT)).collect(Collectors.toUnmodifiableSet());
-        String role = activeRole == null ? roles.stream().sorted().findFirst().orElse("customer") : activeRole.toLowerCase(Locale.ROOT);
+        String exclusive = user.exclusiveRole().map(role -> role.name().toLowerCase(Locale.ROOT)).orElse("");
+        String requested = activeRole == null ? "" : activeRole.trim().toLowerCase(Locale.ROOT);
+        String role = exclusive.equals(requested) ? requested : exclusive;
+        Set<String> roles = role.isBlank() ? Set.of() : Set.of(role);
         String imageUrl = profileImages != null ? profileImages.publicUrl(user.getId()) : null;
         return new UserResponse(user.getId(), user.getAccountUsername(), user.getCustomerCode(), user.getDesignerCode(), user.getFullName(),
                 user.getEmail(), role, roles, user.isEmailVerified(), user.getCreatedAt(), imageUrl);

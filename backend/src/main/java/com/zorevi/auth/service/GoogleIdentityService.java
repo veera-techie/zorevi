@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import com.zorevi.auth.entity.ExternalIdentityEntity;
 import com.zorevi.auth.repository.ExternalIdentityRepository;
+import com.zorevi.common.util.PublicIdGenerator;
 import com.zorevi.customer.entity.CustomerProfileEntity;
 import com.zorevi.customer.repository.CustomerProfileRepository;
 import com.zorevi.user.entity.UserEntity;
@@ -54,7 +55,7 @@ public class GoogleIdentityService {
             if (user != null) {
                 boolean allowAutoLink = user.isEmailVerified()
                         && (role == UserRole.CUSTOMER || role == UserRole.DESIGNER)
-                        && user.getRoles().contains(role);
+                        && user.hasExclusiveRole(role);
                 if (!allowAutoLink) {
                     throw new ResponseStatusException(HttpStatus.CONFLICT,
                             "This email is already registered. Sign in with your existing account.");
@@ -73,8 +74,11 @@ public class GoogleIdentityService {
                 }
                 String name = nameValue == null || nameValue.isBlank() ? email : nameValue.trim();
                 String username = accounts.uniqueUsername(email, null, UserRole.CUSTOMER);
-                user = users.saveAndFlush(UserEntity.googleCustomer(name, email, username,
-                        passwordEncoder.encode(randomUnusablePassword()), now));
+                UserEntity newGoogleUser = UserEntity.googleCustomer(name, email, username,
+                        passwordEncoder.encode(randomUnusablePassword()), now);
+                newGoogleUser.assignCustomerCode(
+                        PublicIdGenerator.generateUniqueCode("ZCU", users::existsByCustomerCode), now);
+                user = users.saveAndFlush(newGoogleUser);
                 user.verifyEmail(now);
                 customerProfiles.save(new CustomerProfileEntity(user.getId(), now));
                 shouldLinkIdentity = true;
@@ -87,7 +91,7 @@ public class GoogleIdentityService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This account is currently disabled.");
         }
         if (!user.isEmailVerified()) user.verifyEmail(now);
-        if (!user.getRoles().contains(role)) {
+        if (!user.hasExclusiveRole(role)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "This Google account is not approved for the selected sign-in role.");
         }

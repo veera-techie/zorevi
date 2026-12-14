@@ -33,7 +33,7 @@ public class PublicDesignerProfilePhotoController {
     @GetMapping("/{id}/profile-photo")
     public ResponseEntity<Resource> profilePhoto(@PathVariable UUID id) {
         DesignerProfileEntity profile = profiles.findById(id).filter(DesignerProfileEntity::isActive)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Designer profile not found."));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Personal stylist profile not found."));
         String storageKey = profile.getProfileImagePath();
         if (!photos.isManagedKey(storageKey, id)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Profile photo not found.");

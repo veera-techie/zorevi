@@ -221,7 +221,7 @@ export default function DesignerApply() {
       return;
     }
     if (step > 1 && !accountVerified) {
-      setAccountError('Create your designer account and verify this email before continuing.');
+      setAccountError('Create your personal stylist account and verify this email before continuing.');
       addToast('Verify your email before continuing with the application.', 'warning');
       return;
     }
@@ -283,7 +283,7 @@ export default function DesignerApply() {
       setAccountPassword('');
       setConfirmAccountPassword('');
     } catch (error) {
-      setAccountError(error.message || 'Could not create your designer account.');
+      setAccountError(error.message || 'Could not create your personal stylist account.');
       if (/already exists|already registered|email.*taken/i.test(error.message || '')) setAccountExists(true);
     } finally {
       setAccountBusy(false);
@@ -479,9 +479,9 @@ export default function DesignerApply() {
         <main className="designer-confirmation">
           <div className="designer-confirmation__hero">
             <span className="designer-confirmation__icon"><CheckCircle2 size={32} /></span>
-            <p className="designer-eyebrow">Designer registration</p>
+            <p className="designer-eyebrow">Personal Stylist registration</p>
             <h1>Application Submitted Successfully!</h1>
-            <p>Your designer application has been received and is awaiting review.</p>
+            <p>Your personal stylist application has been received and is awaiting review.</p>
           </div>
 
           <div className="designer-confirmation__id">
@@ -593,7 +593,7 @@ export default function DesignerApply() {
               </div>
 
               <div className="designer-subsection designer-applicant-account">
-                <div className="designer-subsection__heading"><ShieldCheck size={18} /><div><h3>Designer account &amp; email verification</h3><p>Create and verify your login before continuing. Use this same email on the application.</p></div></div>
+                <div className="designer-subsection__heading"><ShieldCheck size={18} /><div><h3>Personal Stylist account &amp; email verification</h3><p>Create and verify your login before continuing. Use this same email on the application.</p></div></div>
                 {accountVerified ? (
                   <p className="designer-account-verified" role="status"><CheckCircle2 size={17} /> Verified as {user.email}. Your application will link to this account when you submit.</p>
                 ) : user?.emailVerified && user.email?.trim().toLowerCase() !== formData.email.trim().toLowerCase() ? (

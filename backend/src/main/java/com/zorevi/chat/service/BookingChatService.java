@@ -115,7 +115,7 @@ public class BookingChatService {
         });
         if (!booking.getCustomerId().equals(user.getId()) && !booking.getDesignerId().equals(user.getId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                    "Only the customer and designer on this booking can access its chat.");
+                    "Only the customer and personal stylist on this booking can access its chat.");
         }
         return booking;
     }

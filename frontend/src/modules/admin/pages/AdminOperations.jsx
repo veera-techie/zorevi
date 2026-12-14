@@ -194,7 +194,7 @@ const AdminOperations = ({ initialTab }) => {
             email: row.email,
             phone: row.phone || 'Not provided',
             city: row.city || 'Not set',
-            brandName: row.title || 'Personal Fashion Stylist',
+            brandName: row.title || 'Personal Stylist',
             specializations: Array.isArray(row.specializations) ? row.specializations : [],
             experience: row.experience || 'Experience not added',
             rating: row.rating != null ? Number(row.rating) : 0,
@@ -331,9 +331,9 @@ const AdminOperations = ({ initialTab }) => {
         : row)));
       setSelectedItem((row) => (row?.id === id ? { ...row, directoryActive: nextActive, isVerified: nextActive } : row));
       setAccountDetails((prev) => (prev?.id === id ? { ...prev, directoryActive: nextActive } : prev));
-      addToast(nextActive ? 'Designer profile listed in marketplace.' : 'Designer profile hidden from public discovery.', 'success');
+      addToast(nextActive ? 'Personal stylist profile listed in marketplace.' : 'Personal stylist profile hidden from public discovery.', 'success');
     } catch (error) {
-      addToast(error.message || 'Could not update designer directory visibility.', 'error');
+      addToast(error.message || 'Could not update personal stylist directory visibility.', 'error');
     }
   };
 
@@ -468,7 +468,7 @@ const AdminOperations = ({ initialTab }) => {
 
   const tabItems = useMemo(() => [
     { id: 'customers', label: 'Customers', icon: Users, count: summary?.customers ?? customers.length },
-    { id: 'designers', label: 'Designers', icon: Scissors, count: summary?.designers ?? designers.length },
+    { id: 'designers', label: 'Personal Stylists', icon: Scissors, count: summary?.designers ?? designers.length },
     { id: 'bookings', label: 'Bookings', icon: Calendar, count: summary?.bookings ?? bookings.length },
     { id: 'payments', label: 'ZorWallet Payments', icon: CreditCard, count: summary?.payments ?? transactions.length },
     { id: 'refunds', label: 'Refunds', icon: RotateCcw, count: summary?.refunds ?? refunds.length },
@@ -482,7 +482,7 @@ const AdminOperations = ({ initialTab }) => {
       return 'Customer Actions: Inspect contact info, style preferences, booking history & spend • Send direct notices • Suspend or reactivate accounts • Jump to customer bookings.';
     }
     if (activeTab === 'designers') {
-      return 'Designer Actions: Inspect city, specializations, ratings, bookings & earnings • Toggle public marketplace visibility • Suspend or reactivate stylists • Send notices • Review applications.';
+      return 'Personal Stylist Actions: Inspect city, specializations, ratings, bookings & earnings • Toggle public marketplace visibility • Suspend or reactivate stylists • Send notices • Review applications.';
     }
     if (activeTab === 'bookings') {
       return 'Booking Actions: Inspect schedule, customer/stylist contact, payment & refund state • Trigger Admin Cancellation Override with automatic audit logging.';
@@ -810,7 +810,7 @@ const AdminOperations = ({ initialTab }) => {
             <table className="zorevi-admin-table">
               <thead>
                 <tr>
-                  <th>Designer</th>
+                  <th>Personal Stylist</th>
                   <th>Specialization</th>
                   <th>Experience &amp; City</th>
                   <th>Rating</th>
@@ -928,7 +928,7 @@ const AdminOperations = ({ initialTab }) => {
                 <tr>
                   <th>Booking ID</th>
                   <th>Customer</th>
-                  <th>Designer</th>
+                  <th>Personal Stylist</th>
                   <th>Service &amp; Date</th>
                   <th>Amount &amp; Payment</th>
                   <th>Status</th>
@@ -1153,7 +1153,7 @@ const AdminOperations = ({ initialTab }) => {
               <thead>
                 <tr>
                   <th>Booking</th>
-                  <th>Designer</th>
+                  <th>Personal Stylist</th>
                   <th>Gross</th>
                   <th>Commission ({commissionRate}%)</th>
                   <th>Net payout</th>

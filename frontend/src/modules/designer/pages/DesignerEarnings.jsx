@@ -96,7 +96,7 @@ export default function DesignerEarnings() {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '18px', flexWrap: 'wrap', gap: '12px' }}>
         <div>
           <h1 style={{ fontSize: '1.85rem', fontWeight: '850', color: '#1E1B4B', margin: '0 0 4px 0', letterSpacing: '-0.02em' }}>
-            Stylist Earnings &amp; Simulated Payouts
+            Personal Stylist Earnings &amp; Simulated Payouts
           </h1>
           <p style={{ fontSize: '0.88rem', color: '#6B7280', margin: 0 }}>
             Track completed sessions, {commissionPct}% Zorevi platform commission, available vs. held earnings, and simulated payouts.

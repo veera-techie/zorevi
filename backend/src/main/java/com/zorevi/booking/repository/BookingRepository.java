@@ -39,6 +39,8 @@ public interface BookingRepository extends JpaRepository<BookingEntity, UUID> {
 
     Optional<BookingEntity> findByBookingReference(String reference);
 
+    boolean existsByBookingReference(String bookingReference);
+
     Optional<BookingEntity> findByBookingReferenceAndCustomerId(String reference, UUID customerId);
 
     Optional<BookingEntity> findByBookingReferenceAndDesignerId(String reference, UUID designerId);

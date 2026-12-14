@@ -116,12 +116,7 @@ export default function CustomerLogin() {
     if (Object.keys(nextErrors).length) return;
 
     try {
-      let result = { success: false, error: 'Invalid email or password.' };
-      const rolesToTry = applicationId || continueToApply ? ['designer_applicant', 'customer', 'designer'] : ['customer'];
-      for (const role of rolesToTry) {
-        result = await login(role, identifier.trim(), password);
-        if (result.success) break;
-      }
+      const result = await login('customer', identifier.trim(), password);
       if (!result.success) {
         setSubmitError(result.error || 'Sign-in could not be completed.');
         return;

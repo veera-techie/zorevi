@@ -72,7 +72,7 @@ public class DesignerProfileService {
     public ProfileResponse get(UserEntity user) {
         requireDesigner(user);
         DesignerProfileEntity profile = profiles.findById(user.getId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Designer profile not found."));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Personal stylist profile not found."));
         return toResponse(user, profile);
     }
 
@@ -80,7 +80,7 @@ public class DesignerProfileService {
     public ProfileResponse update(UserEntity user, UpdateProfileRequest request) {
         requireDesigner(user);
         DesignerProfileEntity profile = profiles.findById(user.getId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Designer profile not found."));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Personal stylist profile not found."));
         Map<String, String> socials = normalizeSocialAccounts(request.socialAccounts());
         profile.update(request.displayName().trim(), request.title().trim(), request.phone().trim(),
                 request.address().trim(), request.city().trim(), clean(request.serviceRadius()), request.experience().trim(),
@@ -94,7 +94,7 @@ public class DesignerProfileService {
     public ProfileResponse uploadProfilePhoto(UserEntity user, MultipartFile upload) throws IOException {
         requireDesigner(user);
         DesignerProfileEntity profile = profiles.findById(user.getId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Designer profile not found."));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Personal stylist profile not found."));
         String oldPath = profile.getProfileImagePath();
         if (profileImages != null) {
             profileImages.upload(user, user.getId(), upload);
@@ -114,7 +114,7 @@ public class DesignerProfileService {
     public ProfileResponse deleteProfilePhoto(UserEntity user) {
         requireDesigner(user);
         DesignerProfileEntity profile = profiles.findById(user.getId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Designer profile not found."));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Personal stylist profile not found."));
         String oldPath = profile.getProfileImagePath();
         if (profileImages != null) profileImages.delete(user, user.getId());
         profile.updateProfileImagePath(null, Instant.now());
@@ -132,13 +132,13 @@ public class DesignerProfileService {
                 availability.ensureDefaultWeeklySchedule(user.getId());
                 return current.get();
             }
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "This account already has a designer profile.");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This account already has a personal stylist profile.");
         }
         if (profiles.findByApplicationId(application.getApplicationId()).isPresent()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "This application already has a designer profile.");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This application already has a personal stylist profile.");
         }
         List<String> skills = readJson(application.getSkillsJson(), STRINGS_TYPE);
-        String title = skills.isEmpty() ? "Fashion Designer" : skills.get(0);
+        String title = skills.isEmpty() ? "Personal Stylist" : skills.get(0);
         DesignerProfileEntity profile = profiles.save(new DesignerProfileEntity(user.getId(), application.getApplicationId(),
                 application.getFullName(), title, application.getPhone(), application.getAddress(), application.getCity(),
                 application.getExperience(), application.getSkillsJson(), application.getSkillsJson(),
@@ -154,7 +154,7 @@ public class DesignerProfileService {
         if (profile == null) {
             Instant now = Instant.now();
             List<String> demoSkills = List.of("Fashion Styling");
-            profiles.save(new DesignerProfileEntity(user.getId(), null, user.getFullName(), "Fashion Designer",
+            profiles.save(new DesignerProfileEntity(user.getId(), null, user.getFullName(), "Personal Stylist",
                     "", "Hyderabad", "Hyderabad", "1 year", writeJson(demoSkills), writeJson(demoSkills),
                     DEFAULT_DEVELOPMENT_STARTING_PRICE, null, now));
         } else if (profile.getStartingPrice().signum() == 0) {
@@ -166,7 +166,7 @@ public class DesignerProfileService {
 
     private void requireDesigner(UserEntity user) {
         if (user == null || !user.getRoles().contains(UserRole.DESIGNER)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "An approved designer account is required.");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "An approved personal stylist account is required.");
         }
     }
 
@@ -245,12 +245,12 @@ public class DesignerProfileService {
 
     private String writeJson(Object value) {
         try { return jsonMapper.writeValueAsString(value); }
-        catch (JacksonException exception) { throw new IllegalStateException("Could not save designer profile details.", exception); }
+        catch (JacksonException exception) { throw new IllegalStateException("Could not save personal stylist profile details.", exception); }
     }
 
     private <T> T readJson(String value, TypeReference<T> type) {
         try { return jsonMapper.readValue(value, type); }
-        catch (JacksonException exception) { throw new IllegalStateException("Could not read designer profile details.", exception); }
+        catch (JacksonException exception) { throw new IllegalStateException("Could not read personal stylist profile details.", exception); }
     }
 
     private String clean(String value) { return value == null || value.isBlank() ? null : value.trim(); }

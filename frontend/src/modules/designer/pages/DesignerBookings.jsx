@@ -190,7 +190,7 @@ export default function DesignerBookings() {
 
                   <div>
                     <span style={{ display: 'block', fontSize: '0.72rem', color: '#9CA3AF', textTransform: 'uppercase', fontWeight: '600', marginBottom: '2px' }}>
-                      Designer Service Fee
+                      Personal Stylist Service Fee
                     </span>
                     <strong style={{ color: '#7C3AED' }}>₹{fee}</strong>
                     <small style={{ display: 'block', color: '#6B7280', fontSize: '0.72rem' }}>Advance: ₹{advance} • Due at session: ₹{remaining}</small>

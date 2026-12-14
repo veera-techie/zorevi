@@ -29,9 +29,14 @@ public interface UserRepository extends JpaRepository<UserEntity, UUID> {
 
     @org.springframework.data.jpa.repository.Query("select count(distinct u) from UserEntity u join u.roles role where role = :role")
     long countByRolesContaining(@org.springframework.data.repository.query.Param("role") com.zorevi.user.entity.UserRole role);
+
+    @Query("select count(u) from UserEntity u where size(u.roles) = 1 and :role member of u.roles")
+    long countWithExclusiveRole(@Param("role") UserRole role);
     Optional<UserEntity> findByEmail(String email);
     Optional<UserEntity> findByUsername(String username);
     Optional<UserEntity> findByDesignerCode(String designerCode);
     boolean existsByEmail(String email);
     boolean existsByUsername(String username);
+    boolean existsByCustomerCode(String customerCode);
+    boolean existsByDesignerCode(String designerCode);
 }

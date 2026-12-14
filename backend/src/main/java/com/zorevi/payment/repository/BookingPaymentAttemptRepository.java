@@ -17,6 +17,8 @@ public interface BookingPaymentAttemptRepository extends JpaRepository<BookingPa
 
     Optional<BookingPaymentAttemptEntity> findByProviderEventId(String eventId);
 
+    boolean existsByProviderEventId(String providerEventId);
+
     Optional<BookingPaymentAttemptEntity> findByBookingIdAndPaymentStageAndIdempotencyKey(
             UUID bookingId, String paymentStage, String idempotencyKey);
 

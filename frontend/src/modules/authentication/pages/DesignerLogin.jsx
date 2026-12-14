@@ -3,7 +3,6 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { CalendarDays, Diamond, Mail, Shirt, ShoppingBag, Sparkles, UsersRound } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { useApp } from '../../../context/AppContext';
-import apiClient from '../../../services/apiClient';
 import {
   AuthField,
   AuthPasswordField,
@@ -86,33 +85,13 @@ export default function DesignerLogin() {
     if (Object.keys(nextErrors).length) return;
 
     try {
-      let res = { success: false, error: 'Invalid designer credentials.' };
-      let activeRole = '';
-      for (const role of ['designer', 'designer_applicant', 'customer']) {
-        res = await login(role, email.trim(), password);
-        if (res.success) {
-          activeRole = role;
-          break;
-        }
-      }
-      if (res.success && activeRole === 'designer') {
+      const res = await login('designer', email.trim(), password);
+      if (res.success) {
         addToast('Welcome back to your Personal Stylist Studio!', 'success');
         navigate('/designer');
-      } else if (res.success && continueToApply) {
-        addToast('Signed in! Continue your stylist application below.', 'success');
-        navigate('/designer/apply');
-      } else if (res.success) {
-        try {
-          const { data } = await apiClient.get('/auth/designer-applications/mine');
-          addToast('Your application is awaiting admin review.', 'success');
-          navigate(`/designer/application-status?applicationId=${encodeURIComponent(data.applicationId)}`);
-        } catch {
-          addToast('Your designer account is ready. Continue your application.', 'success');
-          navigate('/designer/apply');
-        }
       } else {
-        setSubmitError(res.error || 'Invalid designer credentials.');
-        addToast(res.error || 'Invalid designer credentials', 'error');
+        setSubmitError(res.error || 'Invalid personal stylist credentials.');
+        addToast(res.error || 'Invalid personal stylist credentials', 'error');
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Sign-in could not be completed.';
@@ -142,16 +121,16 @@ export default function DesignerLogin() {
       pageRef={pageRef}
       className="zorevi-designer-login"
       image="/images/Stylish%20login.png"
-      imageAlt="Fashion styling in the Zorevi Personal Stylist Studio"
+      imageAlt="Fashion styling in the Zorevi Personal Stylist Workspace"
       eyebrow=""
-      tagline="Your Creative Studio"
+      tagline="Your Stylist Workspace"
       title={
         <>
           Your Style.
           <br />
           Your Story.
           <br />
-          <span>Your Creative Studio.</span>
+          <span>Your Stylist Workspace.</span>
         </>
       }
       description="Design • Showcase • Inspire"
@@ -177,7 +156,7 @@ export default function DesignerLogin() {
     >
       <header className="zorevi-auth-form-header">
         <div className="zorevi-auth-badge">
-          <Sparkles size={13} /> PERSONAL STYLIST STUDIO
+          <Sparkles size={13} /> PERSONAL STYLIST WORKSPACE
         </div>
         <h2 className="zorevi-auth-form-title">Welcome Back! ✨</h2>
         <p className="zorevi-auth-form-sub">Your styling journey continues here.</p>
@@ -227,7 +206,7 @@ export default function DesignerLogin() {
 
         {submitError && <p className="zorevi-auth-error" role="alert">{submitError}</p>}
 
-        <AuthSubmit loading={isLoading}>Sign In to Your Studio →</AuthSubmit>
+        <AuthSubmit loading={isLoading}>Sign In to Your Workspace →</AuthSubmit>
       </form>
 
       <AuthDivider />

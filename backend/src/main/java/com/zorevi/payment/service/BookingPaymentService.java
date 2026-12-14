@@ -5,6 +5,7 @@ import com.zorevi.booking.entity.BookingHistoryEntity;
 import com.zorevi.booking.repository.BookingHistoryRepository;
 import com.zorevi.booking.repository.BookingRepository;
 import com.zorevi.booking.service.BookingService;
+import com.zorevi.common.util.PublicIdGenerator;
 import com.zorevi.catalog.service.PlatformAdminSettingService;
 import com.zorevi.dashboard.entity.UserNotificationEntity;
 import com.zorevi.dashboard.repository.UserNotificationRepository;
@@ -133,7 +134,7 @@ public class BookingPaymentService {
         if (!attempt.getCustomerId().equals(customer.getId())) throw attemptNotFound();
         if (!"demo".equals(attempt.getProvider())) conflict("This payment attempt does not use the demo provider.");
         return applyResult(attempt, outcome, attempt.getAmount(), attempt.getCurrency(),
-                "DEMO-" + UUID.randomUUID(), true, customer);
+                PublicIdGenerator.generateUniqueCode("DEMO", attempts::existsByProviderEventId), true, customer);
     }
 
     @Transactional(transactionManager = "transactionManager")

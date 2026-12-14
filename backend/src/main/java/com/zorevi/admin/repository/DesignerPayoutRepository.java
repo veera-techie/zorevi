@@ -12,6 +12,7 @@ public interface DesignerPayoutRepository extends JpaRepository<DesignerPayoutEn
     List<DesignerPayoutEntity> findAllByOrderByCreatedAtDesc();
     List<DesignerPayoutEntity> findAllByDesignerIdOrderByCreatedAtDesc(UUID designerId);
     Optional<DesignerPayoutEntity> findByBookingId(UUID bookingId);
+    boolean existsByProviderReference(String providerReference);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @org.springframework.data.jpa.repository.Query("select p from DesignerPayoutEntity p where p.id = :id")
     Optional<DesignerPayoutEntity> findByIdForUpdate(@org.springframework.data.repository.query.Param("id") UUID id);

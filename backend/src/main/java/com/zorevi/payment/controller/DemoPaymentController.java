@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.zorevi.common.util.PublicIdGenerator;
 import com.zorevi.payment.entity.Payment;
 import com.zorevi.payment.entity.PaymentReceipt;
 import com.zorevi.payment.repository.PaymentRepository;
@@ -104,9 +105,7 @@ public class DemoPaymentController {
         if ("SUCCESS".equals(outcome)) {
             payment.setPaymentStatus("SUCCESS");
             payment.setTransactionReference(
-                    "DEMO-TXN-" + UUID.randomUUID()
-                            .toString().substring(0, 8)
-                            .toUpperCase(Locale.ROOT));
+                    PublicIdGenerator.generateUniqueCode("DEMO-TXN", paymentRepository::existsByTransactionReference));
         } else {
             payment.setPaymentStatus("FAILED");
             payment.setTransactionReference(null);
@@ -197,9 +196,7 @@ public class DemoPaymentController {
             payment.setClearanceStatus("CLEARED");
             payment.setPaymentStatus("SUCCESS");
             payment.setTransactionReference(
-                    "DEMO-CHQ-" + UUID.randomUUID()
-                            .toString().substring(0, 8)
-                            .toUpperCase(Locale.ROOT));
+                    PublicIdGenerator.generateUniqueCode("DEMO-CHQ", paymentRepository::existsByTransactionReference));
         } else {
             payment.setClearanceStatus("REJECTED");
             payment.setPaymentStatus("FAILED");

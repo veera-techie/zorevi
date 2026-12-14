@@ -11,6 +11,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import com.zorevi.admin.service.AdminActionAuditService;
+import com.zorevi.common.util.PublicIdGenerator;
 import com.zorevi.designer.dto.StoredApplicationFile;
 import com.zorevi.designer.service.DesignerApplicationFileStorage;
 import com.zorevi.partner.dto.PartnerDtos.PartnerApplicationRequest;
@@ -61,7 +62,7 @@ public class PartnerApplicationService {
                     "A partnership request for this business email is already active. Track it using your reference ID.");
         }
 
-        String applicationId = "PRT-" + Year.now() + "-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT);
+        String applicationId = PublicIdGenerator.generateUniqueCode("PRT", applications::existsById);
         try {
             List<StoredApplicationFile> files = (supportingDocuments != null && !supportingDocuments.isEmpty())
                     ? fileStorage.save(applicationId, null, supportingDocuments, null)

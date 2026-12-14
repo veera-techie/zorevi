@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 export default function usePageMeta({ title, description, ogTitle, ogDescription }) {
   useEffect(() => {
     const fullTitle = title ? `${title} | Zorevi` : 'Zorevi — Your Personal Stylist. Your Shopping Experience.';
-    const desc = description || 'Shop smarter with expert personal fashion stylists who help you find the right look across top malls and brand stores.';
+    const desc = description || 'Shop smarter with expert personal stylists who help you find the right look across top malls and brand stores.';
     document.title = fullTitle;
 
     const setMeta = (selector, attrName, attrVal, content) => {

@@ -5,9 +5,9 @@ import './PublicDiscovery.css';
 const content = {
   terms: {
     title: 'Terms & Conditions',
-    intro: 'These terms govern your access to and use of Zorevi’s personal fashion stylist marketplace, shopping destination directory, and partner promotions.',
+    intro: 'These terms govern your access to and use of Zorevi’s personal stylist marketplace, shopping destination directory, and partner promotions.',
     sections: [
-      ['Marketplace Scope', 'Zorevi connects shoppers with verified personal fashion stylists and participating shopping destinations, malls, and retail brands.'],
+      ['Marketplace Scope', 'Zorevi connects shoppers with verified personal stylists and participating shopping destinations, malls, and retail brands.'],
       ['Booking Fees vs. Shopping Budgets', 'Customers submit styling session requests with preferred dates, slots, and venues. Confirmed appointments require a 30% advance payment of the stylist service fee, with the remaining 70% payable after session completion. Customer shopping budgets paid to retail stores remain separate and are never charged as platform styling income.'],
       ['Demo Checkout Environment', 'DEMO PAYMENT – NO REAL MONEY IS TRANSFERRED. Payment and payout modules currently operate in simulated demo mode for verification and workflow testing.'],
       ['Cancellations, Refunds & Policies', 'All paid advance bookings include a 10-minute penalty-free cancellation grace period after successful advance payment verification, including appointments scheduled within 24 hours. Review our dedicated Cancellation Policy and Refund Policy for full details.'],
@@ -57,7 +57,7 @@ const content = {
   },
   'stylist-terms': {
     title: 'Personal Stylist Terms',
-    intro: 'Guidelines governing verified personal fashion stylists, availability integrity, commission structure, and simulated payouts on Zorevi.',
+    intro: 'Guidelines governing verified personal stylists, availability integrity, commission structure, and simulated payouts on Zorevi.',
     sections: [
       ['Verification & Professional Conduct', 'Personal stylists must maintain accurate credentials, specialty tags, service fees, and venue availability. Stylists meet shoppers only at approved malls, boutiques, or designated studio spaces.'],
       ['Commission & Earnings Availability', 'Zorevi charges a standard 5% commission (configurable through Admin) on eligible stylist service fees. Client shopping budgets paid at retail stores are excluded. Earnings become eligible for simulated payout only after session completion, collection of the remaining 70% balance, and clearance of any active dispute or no-show review.'],

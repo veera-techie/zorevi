@@ -71,7 +71,7 @@ export default function AdminDashboard() {
         </div>
 
         <div className="zorevi-admin-stat-card">
-          <span className="zorevi-admin-stat-label">Total Designers</span>
+          <span className="zorevi-admin-stat-label">Total Personal Stylists</span>
           <div className="zorevi-admin-stat-val">{overview?.designers?.toLocaleString() ?? '—'}</div>
           <span className="zorevi-admin-stat-sub">Accounts in database</span>
         </div>
@@ -95,7 +95,7 @@ export default function AdminDashboard() {
         </div>
 
         <div className="zorevi-admin-stat-card">
-          <span className="zorevi-admin-stat-label">Awaiting Designer Approval</span>
+          <span className="zorevi-admin-stat-label">Awaiting Stylist Approval</span>
           <div className="zorevi-admin-stat-val">{overview?.pendingBookings?.toLocaleString() ?? '—'}</div>
           <span style={{ fontSize: '0.7rem', color: '#6B7280' }}>Awaiting a status transition</span>
         </div>
@@ -108,7 +108,7 @@ export default function AdminDashboard() {
         {/* Verification Queue Preview */}
         <div className="zorevi-admin-card">
           <div className="zorevi-admin-card__title">
-            <span>Designer Verification Queue</span>
+            <span>Personal Stylist Verification Queue</span>
             <Link to="/admin/verification" style={{ fontSize: '0.8rem', color: '#7C3AED', fontWeight: '600', textDecoration: 'none' }}>
               View queue →
             </Link>
@@ -126,7 +126,7 @@ export default function AdminDashboard() {
                   />
                   <div>
                     <strong style={{ fontSize: '0.85rem', color: '#1E1B4B' }}>{app.fullName}</strong>
-                    <div style={{ fontSize: '0.72rem', color: '#6B7280' }}>{app.skills?.[0] || 'Designer'} • {app.city}</div>
+                    <div style={{ fontSize: '0.72rem', color: '#6B7280' }}>{app.skills?.[0] || 'Personal Stylist'} • {app.city}</div>
                   </div>
                 </div>
 

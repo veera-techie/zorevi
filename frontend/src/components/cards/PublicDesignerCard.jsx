@@ -69,7 +69,7 @@ export default function PublicDesignerCard({ designer, role = 'public' }) {
               srcHint={designer.avatar || designer.image}
               fallbackImage={designer.cardImage || resolveStylistImage(designer)}
               className="public-designer-card__image"
-              alt={`${designer.name}, Personal Fashion Stylist`}
+              alt={`${designer.name}, Personal Stylist`}
             />
           </Link>
           <span className="public-designer-card__verified">
@@ -94,7 +94,7 @@ export default function PublicDesignerCard({ designer, role = 'public' }) {
           </div>
 
           <p className="public-designer-card__role">
-            {designer.title || 'Personal Fashion Stylist'} &middot; {designer.location || designer.city || 'India'}
+            {designer.title || 'Personal Stylist'} &middot; {designer.location || designer.city || 'India'}
           </p>
 
           <div className="public-designer-card__rating-line">

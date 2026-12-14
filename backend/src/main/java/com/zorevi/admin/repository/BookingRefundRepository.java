@@ -15,6 +15,7 @@ public interface BookingRefundRepository extends JpaRepository<BookingRefundEnti
     List<BookingRefundEntity> findAllByBookingId(UUID bookingId);
     List<BookingRefundEntity> findAllByBookingReferenceOrderByCreatedAtDesc(String bookingReference);
     Optional<BookingRefundEntity> findByBookingIdAndIdempotencyKey(UUID bookingId, String idempotencyKey);
+    boolean existsByProviderReference(String providerReference);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from BookingRefundEntity r where r.id = :id")

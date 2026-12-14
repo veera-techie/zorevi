@@ -118,7 +118,7 @@ public class PublicDesignerService {
         DesignerProfileEntity profile = profiles.findById(userId).filter(DesignerProfileEntity::isActive)
                 .filter(candidate -> users.findById(candidate.getUserId()).map(user -> user.getRoles().contains(UserRole.DESIGNER)).orElse(false))
                 .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
-                        org.springframework.http.HttpStatus.NOT_FOUND, "Designer profile not found."));
+                        org.springframework.http.HttpStatus.NOT_FOUND, "Personal stylist profile not found."));
         List<PublicReviewResponse> publicReviews = publicReviews(userId);
         double averageRating = roundRating(publicReviews.stream().mapToInt(PublicReviewResponse::rating).average().orElse(0));
         String imageUrl = profileImages != null ? profileImages.publicUrl(userId) : null;
@@ -175,6 +175,6 @@ public class PublicDesignerService {
 
     private <T> T read(String value, TypeReference<T> type) {
         try { return mapper.readValue(value, type); }
-        catch (Exception exception) { throw new IllegalStateException("Could not read public designer profile data.", exception); }
+        catch (Exception exception) { throw new IllegalStateException("Could not read public personal stylist profile data.", exception); }
     }
 }

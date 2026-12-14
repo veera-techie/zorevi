@@ -10,6 +10,7 @@ import com.zorevi.admin.dto.DesignerApplicationReviewDtos.ApplicationItem;
 import com.zorevi.admin.dto.DesignerApplicationReviewDtos.ReviewResponse;
 import com.zorevi.admin.entity.DesignerApplicationReviewEntity;
 import com.zorevi.admin.repository.DesignerApplicationReviewRepository;
+import com.zorevi.common.util.PublicIdGenerator;
 import com.zorevi.designer.dto.DesignerApplicationResponse;
 import com.zorevi.designer.dto.StoredApplicationFile;
 import com.zorevi.designer.entity.DesignerApplicationEntity;
@@ -98,8 +99,15 @@ public class DesignerApplicationReviewService {
                         || !UserAccountService.normalizeEmail(applicant.getEmail()).equals(UserAccountService.normalizeEmail(application.getEmail()))) {
                     throw new ResponseStatusException(HttpStatus.CONFLICT, "The linked account email is not verified for this application.");
                 }
-                applicant.removeRole(UserRole.DESIGNER_APPLICANT, Instant.now());
-                applicant.addRole(UserRole.DESIGNER, Instant.now());
+                if (applicant.getRoles().contains(UserRole.ADMIN)) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, "Admin accounts cannot be converted to personal stylist accounts.");
+                }
+                Instant approvalTime = Instant.now();
+                if (applicant.getDesignerCode() == null) {
+                    applicant.assignDesignerCode(
+                            PublicIdGenerator.generateUniqueCode("ZFD", users::existsByDesignerCode), approvalTime);
+                }
+                applicant.replaceWithRole(UserRole.DESIGNER, approvalTime);
                 users.save(applicant);
                 designerProfiles.createFromApprovedApplication(applicant, application);
                 newStatus = "APPROVED";
@@ -132,7 +140,7 @@ public class DesignerApplicationReviewService {
                     files.stream().filter(file -> file.category().equals("certificate")).map(com.zorevi.designer.dto.StoredApplicationFile::storageName).toList(),
                     files.stream().anyMatch(file -> file.category().equals("government-id")), entity.getStatus(), entity.getSubmittedAt());
         } catch (Exception exception) {
-            throw new IllegalStateException("Could not read the saved designer application.", exception);
+            throw new IllegalStateException("Could not read the saved personal stylist application.", exception);
         }
     }
 

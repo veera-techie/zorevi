@@ -371,7 +371,7 @@ export default function BookingChat({ isDesigner = false, role: requestedRole })
                 <CheckCircle2 size={16} color="#10B981" />
               </div>
               <span className="zorevi-chat-header__role">
-                {isCustomer ? 'Personal Fashion Stylist' : 'Customer'} • {currentBooking.status} ({currentBooking.paymentStatus || 'Unpaid'})
+                {isCustomer ? 'Personal Stylist' : 'Customer'} • {currentBooking.status} ({currentBooking.paymentStatus || 'Unpaid'})
               </span>
             </div>
           </div>

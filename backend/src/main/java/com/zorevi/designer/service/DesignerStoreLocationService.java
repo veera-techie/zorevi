@@ -39,7 +39,7 @@ public class DesignerStoreLocationService {
     public List<StoreLocationResponse> replace(UserEntity user, ReplaceStoreLocationsRequest request) {
         requireDesigner(user);
         if (!profiles.existsById(user.getId())) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Designer profile not found.");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Personal stylist profile not found.");
         }
         Set<String> keys = new HashSet<>();
         for (StoreLocationRequest location : request.locations()) {
@@ -59,7 +59,7 @@ public class DesignerStoreLocationService {
 
     private void requireDesigner(UserEntity user) {
         if (user == null || !user.getRoles().contains(UserRole.DESIGNER)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "An approved designer account is required.");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "An approved personal stylist account is required.");
         }
     }
 

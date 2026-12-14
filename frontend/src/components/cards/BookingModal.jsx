@@ -546,7 +546,7 @@ export default function BookingModal({
       title={
         viewMode === 'payment'
           ? (paymentDone ? 'Booking Confirmed!' : '30% Advance Payment')
-          : `Book Styling Session with ${designer?.name || 'Designer'}`
+          : `Book Styling Session with ${designer?.name || 'Personal Stylist'}`
       }
       maxWidth="820px"
     >
@@ -657,7 +657,7 @@ export default function BookingModal({
                 <div>
                   <h4 className="zorevi-section-title">Estimated Shopping Purchase Budget</h4>
                   <small className="zorevi-section-sub">
-                    Estimated budget for purchasing outfits at stores (Designer fee is separate)
+                    Estimated budget for purchasing outfits at stores (Personal Stylist fee is separate)
                   </small>
                 </div>
               </div>
@@ -715,7 +715,7 @@ export default function BookingModal({
                 <div className="zorevi-meeting-type-tabs">
                   {[
                     { id: 'Mall Styling Session', label: 'Fashion Hub / Shopping Mall', icon: Building2 },
-                    { id: 'Designer Studio', label: 'Designer Studio Atelier', icon: Sparkles },
+                    { id: 'Designer Studio', label: 'Stylist Studio Atelier', icon: Sparkles },
                     { id: 'Online Consultation', label: '1:1 Video Consultation', icon: Clock },
                   ].map((type) => (
                     <button

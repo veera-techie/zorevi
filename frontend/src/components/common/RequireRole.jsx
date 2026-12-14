@@ -29,7 +29,8 @@ export default function RequireRole({ role, children }) {
     );
   }
   if (!user) return <Navigate to={LOGIN_PATHS[role]} replace />;
-  const roles = user.roles || [user.role];
-  if (!roles.includes(role)) return <Navigate to={LOGIN_PATHS[role]} replace />;
+  const roles = Array.isArray(user.roles) ? user.roles.filter(Boolean) : (user.role ? [user.role] : []);
+  const hasExactRole = user.role === role && roles.length === 1 && roles[0] === role;
+  if (!hasExactRole) return <Navigate to={LOGIN_PATHS[role]} replace />;
   return children;
 }

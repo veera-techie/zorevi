@@ -56,9 +56,9 @@ const showcaseOptions = [
     label: 'Stylist Profile & Discovery',
     title: 'Get discovered by high-intent shoppers.',
     description:
-      'Build a verified Personal Fashion Stylist profile featuring your specialties, experience, pricing, reviews, and meeting locations.',
+      'Build a verified Personal Stylist profile featuring your specialties, experience, pricing, reviews, and meeting locations.',
     image: '/assets/images/stylist-editorial-1.jpg',
-    alt: 'Personal fashion stylist smiling in a bright contemporary fashion boutique',
+    alt: 'Personal stylist smiling in a bright contemporary fashion boutique',
     icon: Sparkles,
     details: [
       'Highlight Wedding, Festive, Corporate, Ethnic & Western specialties',
@@ -133,7 +133,7 @@ const faqs = [
   {
     question: 'Who can join Zorevi as a Personal Stylist?',
     answer:
-      'Certified personal stylists, fashion consultants, wardrobe curators, and independent designers experienced in personal shopping, bridal, ethnic, menswear, or everyday styling can apply.',
+      'Certified personal stylists, fashion consultants, wardrobe curators, and independent personal stylists experienced in personal shopping, bridal, ethnic, menswear, or everyday styling can apply.',
   },
   {
     question: 'How is this different from Become a Partner?',
@@ -303,7 +303,7 @@ export default function ForDesignersPage() {
             <div className="stylist-hero__image-frame">
               <img
                 src="/assets/images/stylist-community-hero.jpg"
-                alt="Personal fashion stylist assisting a client trying on a pastel lilac outfit in a luxury boutique"
+                alt="Personal stylist assisting a client trying on a pastel lilac outfit in a luxury boutique"
                 loading="eager"
               />
             </div>

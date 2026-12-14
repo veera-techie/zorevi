@@ -45,7 +45,7 @@ function StepGroup({ eyebrow, title, steps, action, to }) {
 export default function HowItWorksPage() {
   usePageMeta({
     title: 'How Zorevi Works',
-    description: 'Learn how customers, personal fashion stylists, and retail partners connect on Zorevi for personalized shopping experiences.',
+    description: 'Learn how customers, personal stylists, and retail partners connect on Zorevi for personalized shopping experiences.',
   });
 
   return (
@@ -53,7 +53,7 @@ export default function HowItWorksPage() {
       <header className="public-info-hero">
         <p className="discovery-eyebrow">PERSONALIZED SHOPPING WORKFLOW</p>
         <h1>How Zorevi Works</h1>
-        <p>One marketplace connecting shoppers, verified personal fashion stylists, and premier shopping destinations.</p>
+        <p>One marketplace connecting shoppers, verified personal stylists, and premier shopping destinations.</p>
       </header>
       <div className="public-steps-stack" style={{ marginTop: '24px' }}>
         <StepGroup eyebrow="FOR SHOPPERS" title="Your Personalized Shopping Journey" steps={customerSteps} action="Find Personal Stylists" to="/personal-stylists" />

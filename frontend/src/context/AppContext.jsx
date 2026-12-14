@@ -35,15 +35,15 @@ async function resolveBookingDesigner(designer, fallbackId, fallbackCode) {
   if (designerCode) return { designerCode };
 
   const name = designer?.name?.trim().toLocaleLowerCase('en');
-  if (!name) throw new Error('Select a designer profile linked to an active account.');
+  if (!name) throw new Error('Select a personal stylist profile linked to an active account.');
 
   const { data } = await apiClient.get('/catalog/designers');
-  if (!Array.isArray(data)) throw new Error('Could not resolve the selected designer profile.');
+  if (!Array.isArray(data)) throw new Error('Could not resolve the selected personal stylist profile.');
   const matches = data.filter((profile) => profile.name?.trim().toLocaleLowerCase('en') === name);
   if (matches.length !== 1) {
     throw new Error(matches.length
-      ? 'More than one active designer has this name. Open a verified designer profile and try again.'
-      : 'This sample designer profile is not linked to an active designer account yet.');
+      ? 'More than one active personal stylist has this name. Open a verified personal stylist profile and try again.'
+      : 'This sample personal stylist profile is not linked to an active personal stylist account yet.');
   }
   return { designerId: matches[0].id, designerCode: matches[0].designerCode };
 }
