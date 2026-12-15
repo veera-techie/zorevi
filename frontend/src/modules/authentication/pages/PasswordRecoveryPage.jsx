@@ -24,6 +24,10 @@ export default function PasswordRecoveryPage({ role }) {
   const handleRequest = async (event) => {
     event.preventDefault();
     setError('');
+    if (!event.currentTarget.checkValidity()) {
+      setError('Enter a valid email address.');
+      return;
+    }
     setLoading(true);
     try {
       await requestPasswordReset(email.trim());
@@ -36,6 +40,10 @@ export default function PasswordRecoveryPage({ role }) {
   const handleConfirm = async (event) => {
     event.preventDefault();
     setError('');
+    if (!/^\d{6}$/.test(code.trim())) {
+      setError('Enter the 6-digit recovery code sent to your email.');
+      return;
+    }
     if (password.length < 8 || password.length > 72 || new TextEncoder().encode(password).length > 72
       || !/[A-Z]/.test(password) || !/[a-z]/.test(password)
       || !/[0-9]/.test(password) || !/[^A-Za-z0-9]/.test(password)) {
@@ -59,7 +67,7 @@ export default function PasswordRecoveryPage({ role }) {
         <h2 className="zorevi-auth-form-title">{step === 'done' ? 'Password updated' : config.title}</h2>
         <p className="zorevi-auth-form-sub">
           {step === 'request' && 'Enter the email address associated with your account.'}
-          {step === 'confirm' && 'If that account exists, a reset code was sent. Enter it with your new password.'}
+          {step === 'confirm' && 'If that account exists, a recovery code was sent. Enter it with your new password.'}
           {step === 'done' && 'Your password has been updated. You can sign in now.'}
         </p>
       </header>
@@ -68,11 +76,11 @@ export default function PasswordRecoveryPage({ role }) {
       ) : step === 'request' ? (
         <form onSubmit={handleRequest} noValidate>
           <AuthField id={`${role}-recovery-email`} label="Account email" icon={Mail} type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} error={error} required />
-          <AuthSubmit loading={loading}>Send reset code</AuthSubmit>
+          <AuthSubmit loading={loading}>Send recovery code</AuthSubmit>
         </form>
       ) : (
         <form onSubmit={handleConfirm} noValidate>
-          <AuthField id="reset-code" label="6-digit reset code" type="text" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))} error={error} required />
+          <AuthField id="reset-code" label="6-digit recovery code" type="text" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))} error={error} required />
           <AuthPasswordField id="new-password" label="New password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
           <AuthPasswordField id="confirm-new-password" label="Confirm new password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required />
           <AuthSubmit loading={loading}>Update password</AuthSubmit>
