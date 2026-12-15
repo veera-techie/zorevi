@@ -2,6 +2,7 @@ package com.zorevi.security;
 
 import java.util.List;
 import com.zorevi.auth.config.EnabledAccountFilter;
+import jakarta.servlet.DispatcherType;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -43,6 +44,7 @@ public class PaymentDemoSecurityConfiguration {
                                 "/api/payment-webhooks/**",
                                 "/api/receipts/**"))
                 .authorizeHttpRequests(authorize -> authorize
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 						.requestMatchers("/api/admin/**").hasRole("ADMIN")
 						.requestMatchers("/api/designer/availability/**").hasRole("DESIGNER")
 						.requestMatchers("/api/designer/earnings/**").hasRole("DESIGNER")

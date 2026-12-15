@@ -2,6 +2,7 @@ package com.zorevi.security;
 
 import java.util.List;
 import com.zorevi.auth.config.EnabledAccountFilter;
+import jakarta.servlet.DispatcherType;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -29,6 +30,7 @@ public class DesignerApplicationSecurityConfiguration {
 						.csrfTokenRequestHandler(csrfRequestHandler)
 						.ignoringRequestMatchers("/api/designer-applications/**", "/api/partner-applications/**", "/api/public/newsletter", "/api/payment-webhooks/**"))
 				.authorizeHttpRequests(authorize -> authorize
+						.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 						.requestMatchers("/api/admin/**").hasRole("ADMIN")
 						.requestMatchers("/api/designer/availability/**").hasRole("DESIGNER")
 						.requestMatchers("/api/designer/earnings/**").hasRole("DESIGNER")

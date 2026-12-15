@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  ArrowLeft, ArrowRight, Award, CalendarDays, Check, CheckCircle2, Copy, FileText,
+  ArrowLeft, ArrowRight, Award, CalendarDays, Check, CheckCircle2, Copy, Eye, EyeOff, FileText,
   Image as ImageIcon, Info, Link2, MapPin, ShieldCheck, Sparkles, UploadCloud, UserRound, X,
 } from 'lucide-react';
 import { useApp } from '../../../context/AppContext';
@@ -79,6 +79,8 @@ export default function DesignerApply() {
   const [submittedApplication, setSubmittedApplication] = useState(null);
   const [accountPassword, setAccountPassword] = useState('');
   const [confirmAccountPassword, setConfirmAccountPassword] = useState('');
+  const [showAccountPassword, setShowAccountPassword] = useState(false);
+  const [showConfirmAccountPassword, setShowConfirmAccountPassword] = useState(false);
   const [emailVerificationCode, setEmailVerificationCode] = useState('');
   const [accountTermsAccepted, setAccountTermsAccepted] = useState(false);
   const [verificationSent, setVerificationSent] = useState(false);
@@ -283,8 +285,11 @@ export default function DesignerApply() {
       setAccountPassword('');
       setConfirmAccountPassword('');
     } catch (error) {
+      if (error.status === 409 || /already exists|already registered|email.*taken/i.test(error.message || '')) {
+        setAccountExists(true);
+        return;
+      }
       setAccountError(error.message || 'Could not create your personal stylist account.');
-      if (/already exists|already registered|email.*taken/i.test(error.message || '')) setAccountExists(true);
     } finally {
       setAccountBusy(false);
     }
@@ -618,11 +623,23 @@ export default function DesignerApply() {
                     <div className="designer-form-grid">
                       <div className="zorevi-apply-field">
                         <label htmlFor="designer-account-password">Create password</label>
-                        <input id="designer-account-password" className="zorevi-input" type="password" autoComplete="new-password" value={accountPassword} onChange={(event) => setAccountPassword(event.target.value)} placeholder="Uppercase, lowercase, number, and symbol" />
+                        <div className="designer-account-password">
+                          <input id="designer-account-password" className="zorevi-input" type={showAccountPassword ? 'text' : 'password'} autoComplete="new-password" value={accountPassword} onChange={(event) => setAccountPassword(event.target.value)} placeholder="Uppercase, lowercase, number, and symbol" />
+                          <button type="button" className="designer-account-password__toggle" onClick={() => setShowAccountPassword((visible) => !visible)} aria-label={showAccountPassword ? 'Hide password' : 'Show password'} aria-pressed={showAccountPassword}>
+                            {showAccountPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+                            {showAccountPassword ? 'Hide' : 'Show'}
+                          </button>
+                        </div>
                       </div>
                       <div className="zorevi-apply-field">
                         <label htmlFor="designer-account-password-confirm">Confirm password</label>
-                        <input id="designer-account-password-confirm" className="zorevi-input" type="password" autoComplete="new-password" value={confirmAccountPassword} onChange={(event) => setConfirmAccountPassword(event.target.value)} placeholder="Re-enter your password" />
+                        <div className="designer-account-password">
+                          <input id="designer-account-password-confirm" className="zorevi-input" type={showConfirmAccountPassword ? 'text' : 'password'} autoComplete="new-password" value={confirmAccountPassword} onChange={(event) => setConfirmAccountPassword(event.target.value)} placeholder="Re-enter your password" />
+                          <button type="button" className="designer-account-password__toggle" onClick={() => setShowConfirmAccountPassword((visible) => !visible)} aria-label={showConfirmAccountPassword ? 'Hide password' : 'Show password'} aria-pressed={showConfirmAccountPassword}>
+                            {showConfirmAccountPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+                            {showConfirmAccountPassword ? 'Hide' : 'Show'}
+                          </button>
+                        </div>
                       </div>
                     </div>
                     <label className="designer-account-terms" htmlFor="designer-account-terms">

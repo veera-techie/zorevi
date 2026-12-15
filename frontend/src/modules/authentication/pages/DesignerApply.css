@@ -1248,6 +1248,39 @@
   gap: 16px;
 }
 
+.designer-account-password {
+  position: relative;
+}
+
+.designer-account-password > .zorevi-input {
+  padding-right: 76px;
+}
+
+.designer-account-password__toggle {
+  position: absolute;
+  top: 50%;
+  right: 7px;
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 8px;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--designer-purple);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.designer-account-password__toggle:hover {
+  background: #f1eafb;
+}
+
 .designer-account-terms {
   display: flex;
   align-items: flex-start;

@@ -6,7 +6,7 @@ import { AuthField, AuthPasswordField, AuthSubmit, AuthShell } from '../AuthShel
 
 const configs = {
   customer: { title: 'Reset your password', back: '/customer/login', backLabel: 'Back to sign in' },
-  designer: { title: 'Designer password recovery', back: '/designer/login', backLabel: 'Back to studio sign in' },
+  designer: { title: 'Personal Stylist password recovery', back: '/designer/login', backLabel: 'Back to studio sign in' },
   admin: { title: 'Admin password recovery', back: '/admin/login', backLabel: 'Back to Admin Console' },
 };
 
@@ -15,6 +15,8 @@ export default function PasswordRecoveryPage({ role }) {
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [step, setStep] = useState('request');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -81,8 +83,26 @@ export default function PasswordRecoveryPage({ role }) {
       ) : (
         <form onSubmit={handleConfirm} noValidate>
           <AuthField id="reset-code" label="6-digit recovery code" type="text" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))} error={error} required />
-          <AuthPasswordField id="new-password" label="New password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
-          <AuthPasswordField id="confirm-new-password" label="Confirm new password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required />
+          <AuthPasswordField
+            id="new-password"
+            label="New password"
+            autoComplete="new-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            showPassword={showPassword}
+            onTogglePassword={() => setShowPassword((visible) => !visible)}
+            required
+          />
+          <AuthPasswordField
+            id="confirm-new-password"
+            label="Confirm new password"
+            autoComplete="new-password"
+            value={confirmPassword}
+            onChange={(event) => setConfirmPassword(event.target.value)}
+            showPassword={showConfirmPassword}
+            onTogglePassword={() => setShowConfirmPassword((visible) => !visible)}
+            required
+          />
           <AuthSubmit loading={loading}>Update password</AuthSubmit>
         </form>
       )}
