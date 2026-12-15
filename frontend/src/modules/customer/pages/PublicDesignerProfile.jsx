@@ -10,6 +10,7 @@ import { publicDesigners } from '../../../services/publicDiscoveryData';
 import BookingModal from '../../../components/cards/BookingModal';
 import CustomerAccessDialog from '../../../components/common/CustomerAccessDialog';
 import GlobalProfileImage from '../../../components/common/GlobalProfileImage';
+import ImageWithFallback from '../../../components/common/ImageWithFallback';
 import SocialProfileLinks from '../../../components/common/SocialProfileLinks';
 import { resolveStylistImage } from '../../../utils/stylistImage';
 import { useAuth } from '../../../context/AuthContext';
