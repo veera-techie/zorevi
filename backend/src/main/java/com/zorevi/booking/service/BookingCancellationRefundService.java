@@ -179,7 +179,7 @@ public class BookingCancellationRefundService {
         }
 
         Instant now = clock.instant();
-        boolean isDesignerActor = actor.getRoles().contains(UserRole.DESIGNER) && actor.getId().equals(b.getDesignerId())
+        boolean isDesignerActor = actor.getRoles().contains(UserRole.PERSONAL_STYLIST) && actor.getId().equals(b.getDesignerId())
                 && !actor.getId().equals(b.getCustomerId());
         boolean isAdminActor = actor.getRoles().contains(UserRole.ADMIN);
 
@@ -346,11 +346,11 @@ public class BookingCancellationRefundService {
             BigDecimal verifiedPaid, String refundMethod, String key, Instant now) {
         String reason = cleanReason == null ? "Personal stylist cancelled appointment" : cleanReason;
         boolean offerChoice = verifiedPaid.signum() > 0;
-        b.applyCancellation("DESIGNER", reason, "STYLIST_CANCELLED",
+        b.applyCancellation("PERSONAL_STYLIST", reason, "STYLIST_CANCELLED",
                 verifiedPaid.signum() > 0 ? new BigDecimal("100.00") : BigDecimal.ZERO,
                 offerChoice ? "CHOICE_PENDING" : "NONE", offerChoice);
         bookings.save(b);
-        recordHistory(b, actor, "DESIGNER", "STYLIST_CANCELLED", previousStatus, reason);
+        recordHistory(b, actor, "PERSONAL_STYLIST", "STYLIST_CANCELLED", previousStatus, reason);
         notifications.save(new UserNotificationEntity(b.getCustomerId(), "BOOKING",
                 "Stylist cancelled — Choose full refund or free reassignment",
                 b.getDesignerName() + " cancelled booking " + b.getBookingReference()

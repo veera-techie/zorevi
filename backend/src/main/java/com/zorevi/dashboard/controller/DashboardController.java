@@ -34,8 +34,8 @@ public class DashboardController {
  @GetMapping("/public/website-reviews") public List<WebsiteReviewResponse> publicWebsiteReviews(){return dashboard.publicWebsiteReviews();}
  @GetMapping("/customer/support-tickets") public List<SupportTicketResponse> customerTickets(Authentication a){return dashboard.customerTickets(user(a));}
  @PostMapping("/customer/support-tickets") public SupportTicketResponse createTicket(Authentication a,@Valid @RequestBody SupportTicketRequest body){return dashboard.createTicket(user(a),body);}
- @GetMapping("/designer/reviews") public List<ReviewResponse> designerReviews(Authentication a){return dashboard.designerReviews(user(a));}
- @PostMapping("/designer/reviews/{id}/response") public ReviewResponse respond(Authentication a,@PathVariable UUID id,@RequestBody Map<String,String> body){return dashboard.respondToReview(user(a),id,body.get("response"));}
+ @GetMapping({"/personal-stylist/reviews", "/designer/reviews"}) public List<ReviewResponse> designerReviews(Authentication a){return dashboard.designerReviews(user(a));}
+ @PostMapping({"/personal-stylist/reviews/{id}/response", "/designer/reviews/{id}/response"}) public ReviewResponse respond(Authentication a,@PathVariable UUID id,@RequestBody Map<String,String> body){return dashboard.respondToReview(user(a),id,body.get("response"));}
 
  @GetMapping("/admin/dashboard/overview") public AdminOverview adminOverview(Authentication a){return dashboard.adminOverview(user(a));}
  @GetMapping("/admin/dashboard/recent-bookings") public List<com.zorevi.booking.dto.BookingDtos.BookingResponse> adminRecentBookings(Authentication a){return dashboard.adminRecentBookings(user(a));}

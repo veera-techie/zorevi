@@ -256,7 +256,7 @@ export default function BookingModal({
     if (initialServices?.length) return undefined;
 
     let active = true;
-    apiClient.get(`/catalog/designers/${encodeURIComponent(designerId)}`)
+    apiClient.get(`/catalog/personal-stylists/${encodeURIComponent(designerId)}`)
       .then(({ data }) => {
         if (!active) return;
         const services = normalizeDesignerServices(data?.services);
@@ -645,7 +645,7 @@ export default function BookingModal({
                   );
                 })}
                 {availableServices.length === 0 && (
-                  <p className="zorevi-note" role="status">This designer has not added any styling services yet.</p>
+                  <p className="zorevi-note" role="status">This Personal Stylist has not added any styling services yet.</p>
                 )}
               </div>
             </div>

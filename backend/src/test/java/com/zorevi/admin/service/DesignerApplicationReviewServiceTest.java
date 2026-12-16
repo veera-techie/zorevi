@@ -83,7 +83,7 @@ class DesignerApplicationReviewServiceTest {
 
         assertEquals("APPROVED", response.status());
         assertTrue(response.designerSignInEnabled());
-        assertEquals(Set.of(UserRole.DESIGNER), applicant.getRoles());
+        assertEquals(Set.of(UserRole.PERSONAL_STYLIST), applicant.getRoles());
         assertTrue(applicant.getDesignerCode().matches("^ZFD-[A-HJ-NP-Z]{5}[1-9]{5}$"));
         verify(users, times(2)).existsByDesignerCode(any());
         verify(users).save(applicant);
@@ -108,10 +108,10 @@ class DesignerApplicationReviewServiceTest {
 
         service.review("DSN-2026-1002", adminId, "REQUEST_CHANGES", "Add portfolio");
         assertEquals("CHANGES_REQUESTED", application.getStatus());
-        assertEquals(Set.of(UserRole.DESIGNER_APPLICANT), applicant.getRoles());
+        assertEquals(Set.of(UserRole.PERSONAL_STYLIST_APPLICANT), applicant.getRoles());
 
         service.review("DSN-2026-1002", adminId, "REJECT", "Insufficient docs");
         assertEquals("REJECTED", application.getStatus());
-        assertEquals(Set.of(UserRole.DESIGNER_APPLICANT), applicant.getRoles());
+        assertEquals(Set.of(UserRole.PERSONAL_STYLIST_APPLICANT), applicant.getRoles());
     }
 }

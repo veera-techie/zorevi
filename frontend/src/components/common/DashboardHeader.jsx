@@ -36,7 +36,7 @@ export default function DashboardHeader({ onToggleSidebar, profileDrawerOpen = f
     }
 
     let active = true;
-    apiClient.get('/designer/availability')
+    apiClient.get('/personal-stylist/availability')
       .then(({ data }) => {
         if (active) setVacationMode(Boolean(data.vacationMode));
       })
@@ -78,10 +78,10 @@ export default function DashboardHeader({ onToggleSidebar, profileDrawerOpen = f
       if (isCurrentOnHubs || isFashionHubSearch) {
         navigate(`/customer/fashion-hubs?search=${encodeURIComponent(query)}`);
       } else {
-        navigate(`/customer/designers?search=${encodeURIComponent(query)}`);
+        navigate(`/customer/personal-stylists?search=${encodeURIComponent(query)}`);
       }
     } else if (role === 'designer') {
-      navigate(`/designer/bookings?search=${encodeURIComponent(query)}`);
+      navigate(`/personal-stylist/bookings?search=${encodeURIComponent(query)}`);
     } else {
       navigate(`/admin/customers?search=${encodeURIComponent(query)}`);
     }
@@ -95,7 +95,7 @@ export default function DashboardHeader({ onToggleSidebar, profileDrawerOpen = f
     setAvailabilitySaving(true);
     setVacationMode(nextMode);
     try {
-      const { data } = await apiClient.put('/designer/availability/vacation', { enabled: nextMode });
+      const { data } = await apiClient.put('/personal-stylist/availability/vacation', { enabled: nextMode });
       setVacationMode(Boolean(data.vacationMode));
     } catch (error) {
       setVacationMode(previousMode);
@@ -271,7 +271,7 @@ export default function DashboardHeader({ onToggleSidebar, profileDrawerOpen = f
                 alt={user?.name || 'User'}
                 className={`zorevi-dash-header__avatar ${role === 'designer' ? 'zorevi-dash-header__avatar--designer' : ''}`}
               />
-              : <span className={`zorevi-dash-header__avatar ${role === 'designer' ? 'zorevi-dash-header__avatar--designer' : ''}`} role="img" aria-label={`${user?.name || 'Designer'} has not added a profile photo`} style={{ display: 'grid', placeItems: 'center', background: '#F3F0FA', color: '#7043C5', fontWeight: 700 }}>
+              : <span className={`zorevi-dash-header__avatar ${role === 'designer' ? 'zorevi-dash-header__avatar--designer' : ''}`} role="img" aria-label={`${user?.name || 'Personal Stylist'} has not added a profile photo`} style={{ display: 'grid', placeItems: 'center', background: '#F3F0FA', color: '#7043C5', fontWeight: 700 }}>
                 {(user?.name || 'D').trim().charAt(0).toUpperCase()}
               </span>}
             <div className="zorevi-dash-header__user-label">

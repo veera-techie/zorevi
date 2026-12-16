@@ -18,17 +18,17 @@ export default function DesignerSidebar({ isOpen, onClose }) {
   ).length;
 
   const navItems = [
-    { label: 'Dashboard', path: '/designer', icon: LayoutDashboard, end: true },
-    { label: 'Bookings', path: '/designer/bookings', icon: CalendarCheck2 },
-    { label: 'Client Requests', path: '/designer/booking-requests', icon: CalendarCheck2, badge: pendingRequestsCount },
-    { label: 'Schedule', path: '/designer/availability', icon: CalendarDays },
-    { label: 'Services', path: '/designer/services', icon: Shirt },
-    { label: 'Portfolio', path: '/designer/portfolio', icon: UserRound },
-    { label: 'Earnings', path: '/designer/earnings', icon: Wallet },
-    { label: 'Reviews', path: '/designer/reviews', icon: Star },
-    { label: 'Messages', path: '/designer/messages', icon: MessageSquare },
-    { label: 'Notifications', path: '/designer/notifications', icon: Bell, badge: getUnreadCount('designer'), utility: true },
-    { label: 'Settings', path: '/designer/settings', icon: Settings, utility: true },
+    { label: 'Dashboard', path: '/personal-stylist', icon: LayoutDashboard, end: true },
+    { label: 'Bookings', path: '/personal-stylist/bookings', icon: CalendarCheck2 },
+    { label: 'Client Requests', path: '/personal-stylist/booking-requests', icon: CalendarCheck2, badge: pendingRequestsCount },
+    { label: 'Schedule', path: '/personal-stylist/availability', icon: CalendarDays },
+    { label: 'Services', path: '/personal-stylist/services', icon: Shirt },
+    { label: 'Portfolio', path: '/personal-stylist/portfolio', icon: UserRound },
+    { label: 'Earnings', path: '/personal-stylist/earnings', icon: Wallet },
+    { label: 'Reviews', path: '/personal-stylist/reviews', icon: Star },
+    { label: 'Messages', path: '/personal-stylist/messages', icon: MessageSquare },
+    { label: 'Notifications', path: '/personal-stylist/notifications', icon: Bell, badge: getUnreadCount('designer'), utility: true },
+    { label: 'Settings', path: '/personal-stylist/settings', icon: Settings, utility: true },
   ];
 
   const finishNavigation = () => onClose?.();
@@ -39,7 +39,7 @@ export default function DesignerSidebar({ isOpen, onClose }) {
       <aside className={`zorevi-sidebar zorevi-designer-sidebar ${isOpen ? 'open' : ''}`}>
         <div className="zorevi-designer-sidebar__top">
           <div className="zorevi-designer-sidebar__brand-row">
-            <NavLink to="/designer" className="zorevi-designer-sidebar__brand" onClick={finishNavigation}>
+            <NavLink to="/personal-stylist" className="zorevi-designer-sidebar__brand" onClick={finishNavigation}>
               <span className="zorevi-designer-sidebar__brand-icon"><img src="/images/zorevi-logo.png" alt="" /></span>
               <span className="zorevi-designer-sidebar__brand-name"><strong>Zorevi</strong><small>Personal Stylist</small></span>
               <span className="zorevi-designer-sidebar__brand-pill">STYLIST WORKSPACE</span>
@@ -71,7 +71,7 @@ export default function DesignerSidebar({ isOpen, onClose }) {
             <div className="zorevi-designer-sidebar__promo-icon"><Shirt size={16} /></div>
             <h3>Grow Your Workspace</h3>
             <p>Add services and reach more fashion clients.</p>
-            <NavLink to="/designer/services" className="zorevi-sidebar__promo-btn" onClick={finishNavigation}>Add Service <ArrowRight size={13} /></NavLink>
+            <NavLink to="/personal-stylist/services" className="zorevi-sidebar__promo-btn" onClick={finishNavigation}>Add Service <ArrowRight size={13} /></NavLink>
             <img src="/images/shopping-bags.png" alt="Fashion shopping bags" />
           </div>
         </div>

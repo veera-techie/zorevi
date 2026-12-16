@@ -15,7 +15,7 @@ export default function CustomerMobileNav() {
       </NavLink>
 
       <NavLink
-        to="/customer/designers"
+        to="/customer/personal-stylists"
         className={({ isActive }) => `zorevi-mobile-nav__item ${isActive ? 'active' : ''}`}
       >
         <Compass size={20} />

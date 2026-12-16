@@ -2,15 +2,22 @@ package com.zorevi.dashboard.dto;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 public final class DashboardDtos {
  private DashboardDtos(){}
- public record WishlistRequest(@NotBlank String type,@NotBlank String itemId,Map<String,Object> item){}
- public record WishlistResponse(UUID id,String type,String itemId,Map<String,Object> item,Instant createdAt){}
+ public record WishlistRequest(@JsonAlias("personalStylistType") @NotBlank String type,@NotBlank String itemId,Map<String,Object> item){}
+ public record WishlistResponse(UUID id,String type,String itemId,Map<String,Object> item,Instant createdAt){
+  @JsonProperty("personalStylistType") public String personalStylistType(){return "DESIGNER".equals(type)?"PERSONAL_STYLIST":type;}
+ }
  public record ReviewRequest(@NotBlank String bookingReference,@Min(1) @Max(5) int rating,@NotBlank String comment){}
  public record ReviewResponse(UUID id,UUID customerId,UUID designerId,String bookingReference,String customerName,String designerName,int rating,String comment,String designerResponse,String status,Instant createdAt){
+  @JsonProperty("personalStylistId") public UUID personalStylistId(){return designerId;}
+  @JsonProperty("personalStylistName") public String personalStylistName(){return designerName;}
+  @JsonProperty("personalStylistResponse") public String personalStylistResponse(){return designerResponse;}
   public ReviewResponse(UUID id,String bookingReference,String customerName,String designerName,int rating,String comment,String designerResponse,String status,Instant createdAt){
    this(id,null,null,bookingReference,customerName,designerName,rating,comment,designerResponse,status,createdAt);
   }
@@ -23,7 +30,9 @@ public final class DashboardDtos {
  }
  public record NotificationResponse(UUID id,String type,String title,String message,String link,String bookingReference,boolean read,Instant createdAt){}
  public record PreferencesResponse(Map<String,Object> preferences,Instant updatedAt){}
- public record AdminOverview(long customers,long designers,long pendingApplications,long bookings,long pendingBookings,long totalReviews,long hiddenReviews,long unreadNotifications,java.math.BigDecimal verifiedPaymentTotal){}
+ public record AdminOverview(long customers,long designers,long pendingApplications,long bookings,long pendingBookings,long totalReviews,long hiddenReviews,long unreadNotifications,java.math.BigDecimal verifiedPaymentTotal){
+  @JsonProperty("personalStylists") public long personalStylists(){return designers;}
+ }
  public record AdminOperationItem(
    String id,
    String bookingReference,
@@ -55,6 +64,7 @@ public final class DashboardDtos {
    String cancellationType,
    String refundStatus
  ){
+   @JsonProperty("personalStylistRole") public String personalStylistRole(){return "DESIGNER".equals(role)?"PERSONAL_STYLIST":role;}
   public AdminOperationItem(String id,String bookingReference,String name,String email,String role,String status,String detail,String paymentStatus,java.math.BigDecimal amount,Instant createdAt){
    this(id,bookingReference,name,email,role,status,detail,paymentStatus,amount,createdAt,null,null,null,null,java.util.List.of(),null,null,null,null,null,null,null,null,null,null,null,null,null,null);
   }

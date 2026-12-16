@@ -10,7 +10,7 @@ export default function OAuthCallback() {
   const [params] = useSearchParams();
   const errorCode = params.get('error');
   const oauthError = params.get('oauthError');
-  const role = ['customer', 'designer', 'admin'].includes(params.get('role')) ? params.get('role') : 'customer';
+  const role = ['customer', 'designer', 'personal_stylist', 'admin'].includes(params.get('role')) ? params.get('role') : 'customer';
   const failed = Boolean(errorCode) || (!isLoading && !user);
   const accountErrorMessage = {
     account_exists: 'This email is already registered. Sign in with your existing username and password.',
@@ -40,7 +40,7 @@ export default function OAuthCallback() {
     if (isLoading || failed) return;
     if (!user) return;
     const returnTo = getSafeReturnTo(`?${params.toString()}`);
-    const destination = returnTo || (user.role === 'admin' ? '/admin' : user.role === 'designer' ? '/designer' : '/customer');
+    const destination = returnTo || (user.role === 'admin' ? '/admin' : user.role === 'designer' ? '/personal-stylist' : '/customer');
     navigate(destination, { replace: true });
   }, [failed, isLoading, navigate, user]);
 

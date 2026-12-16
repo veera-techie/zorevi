@@ -309,7 +309,7 @@ export default function CustomerRegister() {
         Already have an account? <Link to={withReturnTo('/customer/login', returnTo)} className="zorevi-auth-link">Sign in</Link>
       </p>
 
-      <Link to="/designer/apply" className="zorevi-auth-designer-cta zorevi-auth-stylist-cta">
+      <Link to="/personal-stylist/apply" className="zorevi-auth-designer-cta zorevi-auth-stylist-cta">
         <Sparkles size={15} aria-hidden="true" />
         <span>Personal Stylist? Join Zorevi →</span>
       </Link>

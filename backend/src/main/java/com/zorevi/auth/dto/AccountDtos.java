@@ -3,6 +3,7 @@ package com.zorevi.auth.dto;
 import java.time.Instant;
 import java.util.Set;
 import java.util.UUID;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -37,6 +38,21 @@ public final class AccountDtos {
         public UserResponse(UUID id, String username, String customerId, String designerId, String name, String email, String role,
                             Set<String> roles, boolean emailVerified, Instant createdAt) {
             this(id, username, customerId, designerId, name, email, role, roles, emailVerified, createdAt, null);
+        }
+
+        @JsonProperty("personalStylistId")
+        public String personalStylistId() {
+            return designerId;
+        }
+
+        @JsonProperty("personalStylistCode")
+        public String personalStylistCode() {
+            return designerId;
+        }
+
+        @JsonProperty("personalStylistRole")
+        public String personalStylistRole() {
+            return "designer".equalsIgnoreCase(role) ? "personal_stylist" : role;
         }
     }
     public record RegistrationResponse(String message, String email, String username, String customerId) {}

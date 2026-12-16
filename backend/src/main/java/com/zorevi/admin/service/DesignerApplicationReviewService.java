@@ -107,7 +107,7 @@ public class DesignerApplicationReviewService {
                     applicant.assignDesignerCode(
                             PublicIdGenerator.generateUniqueCode("ZFD", users::existsByDesignerCode), approvalTime);
                 }
-                applicant.replaceWithRole(UserRole.DESIGNER, approvalTime);
+                applicant.replaceWithRole(UserRole.PERSONAL_STYLIST, approvalTime);
                 users.save(applicant);
                 designerProfiles.createFromApprovedApplication(applicant, application);
                 newStatus = "APPROVED";

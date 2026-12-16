@@ -21,7 +21,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.security.core.Authentication;
 
 @RestController
-@RequestMapping("/api/designer-applications")
+@RequestMapping({"/api/personal-stylist-applications", "/api/designer-applications"})
 public class DesignerApplicationController {
 	private final DesignerApplicationService service;
 

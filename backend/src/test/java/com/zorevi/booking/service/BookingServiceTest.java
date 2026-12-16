@@ -77,7 +77,7 @@ class BookingServiceTest {
 
         UserEntity designer = mock(UserEntity.class);
         when(designer.getId()).thenReturn(designerId);
-        when(designer.getRoles()).thenReturn(Set.of(UserRole.DESIGNER));
+        when(designer.getRoles()).thenReturn(Set.of(UserRole.PERSONAL_STYLIST));
         when(users.findById(designerId)).thenReturn(Optional.of(designer));
         when(profiles.findByUserIdForUpdate(designerId)).thenReturn(Optional.of(profile(designerId)));
         when(services.findByDesignerIdAndNameIgnoreCaseAndActiveTrue(designerId, "Styling consultation"))
@@ -102,7 +102,7 @@ class BookingServiceTest {
         String reference = "ZV-" + UUID.randomUUID();
         UserEntity designer = mock(UserEntity.class);
         when(designer.getId()).thenReturn(designerId);
-        when(designer.getRoles()).thenReturn(Set.of(UserRole.DESIGNER));
+        when(designer.getRoles()).thenReturn(Set.of(UserRole.PERSONAL_STYLIST));
 
         BookingEntity booking = booking(reference, customerId, designerId);
         booking.transition("CONFIRMED", null, null, true);

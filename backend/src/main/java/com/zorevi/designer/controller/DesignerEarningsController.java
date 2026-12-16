@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
-@RequestMapping("/api/designer/earnings")
+@RequestMapping({"/api/personal-stylist/earnings", "/api/designer/earnings"})
 public class DesignerEarningsController {
     private final DesignerEarningsService earningsService;
     private final AdminOperationsService operations;

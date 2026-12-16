@@ -1,10 +1,10 @@
 package com.zorevi.booking.entity;
 import java.time.Instant; import java.time.LocalDate; import java.time.LocalTime; import java.util.UUID;
 import jakarta.persistence.Column; import jakarta.persistence.Entity; import jakarta.persistence.GeneratedValue; import jakarta.persistence.GenerationType; import jakarta.persistence.Id; import jakarta.persistence.Table;
-@Entity @Table(name="designer_availability_exceptions")
+@Entity @Table(name="personal_stylist_availability_exceptions")
 public class DesignerAvailabilityExceptionEntity {
  @Id @GeneratedValue(strategy=GenerationType.UUID) private UUID id;
- @Column(name="designer_id",nullable=false) private UUID designerId;
+ @Column(name="personal_stylist_id",nullable=false) private UUID designerId;
  @Column(name="exception_date",nullable=false) private LocalDate exceptionDate;
  @Column(nullable=false) private boolean unavailable;
  @Column(name="start_time") private LocalTime startTime;

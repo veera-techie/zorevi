@@ -54,10 +54,10 @@ export default function DesignerDashboard() {
   const [isEditingLocations, setIsEditingLocations] = useState(false);
   useEffect(() => {
     let active = true;
-    apiClient.get('/designer/profile').then(({ data }) => {
+    apiClient.get('/personal-stylist/profile').then(({ data }) => {
       if (!active) return;
       const profile = {
-        ...loadSavedProfile(), id: data.userId, designerCode: data.designerCode,
+        ...loadSavedProfile(), id: data.userId, designerCode: data.personalStylistCode || data.designerCode,
         name: data.displayName || user?.name || 'Personal Stylist', title: data.title || '',
         location: data.city || '', serviceRadius: data.serviceRadius || '', experience: data.experience || '', bio: data.bio || '',
         startingPrice: Number(data.startingPrice || 0), specializations: data.specializations || [],
@@ -66,13 +66,13 @@ export default function DesignerDashboard() {
       setSavedProfile(profile);
       try { localStorage.setItem('zorevi-designer-profile', JSON.stringify(profile)); } catch { /* The API response remains in component state. */ }
     }).catch((error) => addToast(error.message || 'Could not load your personal stylist profile.', 'error'));
-    apiClient.get('/designer/reviews').then(({ data }) => { if (active && Array.isArray(data)) setDashboardReviews(data); })
+    apiClient.get('/personal-stylist/reviews').then(({ data }) => { if (active && Array.isArray(data)) setDashboardReviews(data); })
       .catch((error) => { if (active) addToast(error.message || 'Could not load your review summary.', 'error'); });
     return () => { active = false; };
   }, [addToast, user?.id, user?.name]);
   useEffect(() => {
     let active = true;
-    apiClient.get('/designer/profile/locations').then(({ data }) => {
+    apiClient.get('/personal-stylist/profile/locations').then(({ data }) => {
       if (!active || !Array.isArray(data)) return;
       const records = data;
       const ids = records.map((item) => item.mallKey);
@@ -103,7 +103,7 @@ export default function DesignerDashboard() {
     }).catch((error) => addToast(error.message || 'Could not load your saved mall locations.', 'error'));
     return () => { active = false; };
   }, []);
-  const designer = { ...mockDesigners[0], ...savedProfile, id: user?.id || savedProfile.id, name: savedProfile.name || user?.name || 'Designer' };
+  const designer = { ...mockDesigners[0], ...savedProfile, id: user?.id || savedProfile.id, name: savedProfile.name || user?.name || 'Personal Stylist' };
   const profilePhoto = savedProfile.profileImagePath || loadCustomDesignerProfileImage(user?.id)
     || (isDemoDesignerAccount(user?.email) ? loadAarohiProfileImage() : null);
   const availableMalls = [...mockMalls, ...customMalls].map((mall) => ({ ...mall, ...(mallOverrides[mall.id] || {}) })).filter((mall) => mall.fashionStores > 0);
@@ -115,7 +115,7 @@ export default function DesignerDashboard() {
       const idsToSave = [...draftMallIds];
       const selected = availableMalls.filter((mall) => idsToSave.includes(mall.id));
       const nextMallNames = getDesignerStoreNames(savedProfile);
-      await apiClient.put('/designer/profile/locations', {
+      await apiClient.put('/personal-stylist/profile/locations', {
         locations: selected.map((mall) => ({ mallKey: mall.id, mallName: mall.name, address: mall.address, city: mall.location || 'Hyderabad', fashionStores: Math.max(0, Number(mall.fashionStores) || 0), storeName: nextMallNames[mall.id] || null })),
       });
       const updatedProfile = { ...savedProfile, availableMallIds: idsToSave, mallStoreNames: storeNames, mallStoreImages: storeImages, mallStoreNamesConfigured: true, mallStoreImagesConfigured: true };
@@ -193,8 +193,8 @@ export default function DesignerDashboard() {
           <h1>Welcome back, {designer.name.split(' ')[0]}!</h1>
           <p>Design dreams <i>•</i> Style clients <i>•</i> Grow earnings</p>
           <div className="studio-hero__actions">
-            <Link to="/designer/services" className="studio-hero__button">Manage Services <ArrowRight size={15} /></Link>
-            <Link to="/designer/messages" className="studio-hero__button studio-hero__button--glass"><MessageCircle size={15} /> View Messages</Link>
+            <Link to="/personal-stylist/services" className="studio-hero__button">Manage Services <ArrowRight size={15} /></Link>
+            <Link to="/personal-stylist/messages" className="studio-hero__button studio-hero__button--glass"><MessageCircle size={15} /> View Messages</Link>
           </div>
         </div>
         <img src="/images/designer.webp" alt="Stylists at work in a fashion studio" />
@@ -215,7 +215,7 @@ export default function DesignerDashboard() {
 
       <section className="studio-workspace" aria-label="Stylist workspace">
         <SpotlightCard className="studio-card studio-profile studio-workspace__profile">
-          <div className="studio-section-title"><div><span className="studio-kicker">YOUR STUDIO</span><h2>Profile & quick actions <Sparkles size={15} /></h2></div><Link to="/designer/profile" aria-label="Edit profile"><ArrowRight size={16} /></Link></div>
+          <div className="studio-section-title"><div><span className="studio-kicker">YOUR STUDIO</span><h2>Profile & quick actions <Sparkles size={15} /></h2></div><Link to="/personal-stylist/profile" aria-label="Edit profile"><ArrowRight size={16} /></Link></div>
           <div className="studio-profile__identity">
             <GlobalProfileImage
               userId={user?.id}
@@ -234,17 +234,17 @@ export default function DesignerDashboard() {
           <div className="studio-progress-label"><strong>Profile completion</strong><b>{profileCompletion}%</b></div>
           <div className="studio-progress"><span style={{ width: `${profileCompletion}%` }} /></div>
           <div className="studio-quick-actions">
-            <Link to="/designer/messages"><MessageCircle size={14} /> Open client chats</Link>
-            <Link to="/designer/portfolio"><Camera size={14} /> Update portfolio</Link>
+            <Link to="/personal-stylist/messages"><MessageCircle size={14} /> Open client chats</Link>
+            <Link to="/personal-stylist/portfolio"><Camera size={14} /> Update portfolio</Link>
           </div>
           <SocialProfileLinks className="studio-social-links" accounts={savedProfile.socialAccounts} owner={designer.name} />
         </SpotlightCard>
 
         <SpotlightCard className="studio-card studio-requests">
-          <div className="studio-section-title"><div><span className="studio-kicker">CLIENT CONNECTIONS</span><h2>Live client requests <Sparkles size={15} /></h2></div><Link to="/designer/booking-requests" aria-label="View all client requests"><ArrowRight size={16} /></Link></div>
+          <div className="studio-section-title"><div><span className="studio-kicker">CLIENT CONNECTIONS</span><h2>Live client requests <Sparkles size={15} /></h2></div><Link to="/personal-stylist/booking-requests" aria-label="View all client requests"><ArrowRight size={16} /></Link></div>
           {pendingRequests.length ? <div className="studio-request-list">
             {pendingRequests.slice(0, 3).map((booking) => (
-              <Link to="/designer/booking-requests" className="studio-request" key={booking.id}>
+              <Link to="/personal-stylist/booking-requests" className="studio-request" key={booking.id}>
                 <GlobalProfileImage
                   userId={booking.customerId}
                   srcHint={booking.customerAvatar}
@@ -259,7 +259,7 @@ export default function DesignerDashboard() {
               </Link>
             ))}
           </div> : <div className="studio-empty-state"><CalendarDays size={21} /><p>No new client requests just yet.</p><span>New inquiries will appear here when they arrive.</span></div>}
-          <div className="studio-rating-strip"><Star size={15} fill="currentColor" /><strong>{averageRating}/5</strong><span>from {dashboardReviews.length} client reviews</span><Link to="/designer/reviews">View reviews</Link></div>
+          <div className="studio-rating-strip"><Star size={15} fill="currentColor" /><strong>{averageRating}/5</strong><span>from {dashboardReviews.length} client reviews</span><Link to="/personal-stylist/reviews">View reviews</Link></div>
         </SpotlightCard>
 
         <SpotlightCard className="studio-card studio-boosters">
@@ -267,18 +267,18 @@ export default function DesignerDashboard() {
           <div className="studio-boosters__balance"><span>Verified earnings</span><strong>{money(verifiedEarnings)}</strong><small>Payments confirmed against your bookings</small></div>
           <div className="studio-boosters__progress"><div><strong>Studio profile</strong><span>{profileCompletion}% complete</span></div><div className="studio-progress"><span style={{ width: `${profileCompletion}%` }} /></div></div>
           <div className="studio-top-services">
-            <div className="studio-subheading"><strong>Top services</strong><Link to="/designer/services">Manage <ArrowRight size={12} /></Link></div>
+            <div className="studio-subheading"><strong>Top services</strong><Link to="/personal-stylist/services">Manage <ArrowRight size={12} /></Link></div>
             {topServices.length ? topServices.map((service) => <div className="studio-service-row" key={service.name}><span>{service.name}<small>{service.count} booking{service.count === 1 ? '' : 's'}</small></span><strong>{money(service.amount)}</strong></div>) : <p className="studio-muted">Service activity will appear here as bookings come in.</p>}
           </div>
           <div className="studio-earnings-trend">
             <div><span>Earnings trend</span><strong>{money(verifiedEarnings)}</strong></div>
             {earningsHistory.length ? <svg viewBox="0 0 100 46" preserveAspectRatio="none" role="img" aria-label="Cumulative verified earnings trend"><polyline points={trendPoints} /></svg> : <span className="studio-earnings-trend__empty">Your trend will appear as payments are recorded.</span>}
           </div>
-          <Link to="/designer/services" className="studio-create-package"><PackagePlus size={14} /> Create a package <ArrowRight size={14} /></Link>
+          <Link to="/personal-stylist/services" className="studio-create-package"><PackagePlus size={14} /> Create a package <ArrowRight size={14} /></Link>
         </SpotlightCard>
       </section>
 
-      <section className="studio-card studio-malls" aria-label="Designer mall locations">
+      <section className="studio-card studio-malls" aria-label="Personal Stylist mall locations">
         <div className="studio-card__heading">
           <div><span className="studio-kicker">IN-PERSON STYLING</span><h2>Where clients can meet me</h2><p>{selectedMalls.length ? `${selectedMalls.length} mall location${selectedMalls.length === 1 ? '' : 's'} selected` : 'Choose the fashion malls where you are available.'}</p></div>
           <button className="studio-text-link studio-malls__edit" onClick={() => { setDraftMallIds(selectedMallIds); setIsEditingLocations((open) => !open); }}><Pencil size={13} />{isEditingLocations ? 'Close editor' : 'Edit locations'}</button>
@@ -291,9 +291,9 @@ export default function DesignerDashboard() {
       </section>
 
       <section className="studio-card studio-bookings" aria-label="Recent booking activity">
-        <div className="studio-card__heading studio-bookings__heading"><div><span className="studio-kicker">KEEP THINGS MOVING</span><h2>Recent booking activity</h2><p>Stay up to date with your styling sessions and client requests.</p></div><Link to="/designer/bookings" className="studio-text-link">View all bookings <ArrowRight size={14} /></Link></div>
+        <div className="studio-card__heading studio-bookings__heading"><div><span className="studio-kicker">KEEP THINGS MOVING</span><h2>Recent booking activity</h2><p>Stay up to date with your styling sessions and client requests.</p></div><Link to="/personal-stylist/bookings" className="studio-text-link">View all bookings <ArrowRight size={14} /></Link></div>
         <div className="studio-table-scroll"><table><thead><tr><th>Customer</th><th>Service</th><th>Date</th><th>Amount</th><th>Status</th><th /></tr></thead><tbody>
-          {sharedBookings.slice(0, 5).map((booking) => <tr key={booking.id}><td><div className="studio-customer"><span>{(booking.customerName || 'Customer').split(' ').map((part) => part[0]).join('').slice(0, 2)}</span><strong>{booking.customerName || 'Customer'}</strong></div></td><td>{booking.occasion || booking.service}</td><td>{booking.date} · {booking.time || booking.startTime}</td><td className="studio-amount">{money(booking.designerFee || booking.amount)}</td><td><span className={`studio-booking-status ${(booking.status || '').toLowerCase().replace(/\s+/g, '-')}`}>{booking.status}</span></td><td><Link to="/designer/booking-requests" className="studio-row-link" aria-label={`View ${booking.customerName}'s booking`}><ArrowRight size={15} /></Link></td></tr>)}
+          {sharedBookings.slice(0, 5).map((booking) => <tr key={booking.id}><td><div className="studio-customer"><span>{(booking.customerName || 'Customer').split(' ').map((part) => part[0]).join('').slice(0, 2)}</span><strong>{booking.customerName || 'Customer'}</strong></div></td><td>{booking.occasion || booking.service}</td><td>{booking.date} · {booking.time || booking.startTime}</td><td className="studio-amount">{money(booking.designerFee || booking.amount)}</td><td><span className={`studio-booking-status ${(booking.status || '').toLowerCase().replace(/\s+/g, '-')}`}>{booking.status}</span></td><td><Link to="/personal-stylist/booking-requests" className="studio-row-link" aria-label={`View ${booking.customerName}'s booking`}><ArrowRight size={15} /></Link></td></tr>)}
         </tbody></table></div>
       </section>
 
@@ -301,7 +301,7 @@ export default function DesignerDashboard() {
         <div><span><ShieldCheck size={19} /></span><p><strong>Verified personal stylist</strong><small>Trusted by clients</small></p></div>
         <div><span><LockKeyhole size={18} /></span><p><strong>Secure payments</strong><small>Protected transactions</small></p></div>
         <div><span><Heart size={18} /></span><p><strong>Loved by customers</strong><small>{averageRating}/5 from {dashboardReviews.length} reviews</small></p></div>
-        <Link to="/designer/booking-requests"><span><Users size={18} /></span><p><strong>Ready for your next booking?</strong><small>Review new client requests</small></p><ArrowRight size={16} /></Link>
+        <Link to="/personal-stylist/booking-requests"><span><Users size={18} /></span><p><strong>Ready for your next booking?</strong><small>Review new client requests</small></p><ArrowRight size={16} /></Link>
       </section>
     </div>
   );

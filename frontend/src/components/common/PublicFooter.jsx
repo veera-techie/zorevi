@@ -12,7 +12,7 @@ export default function PublicFooter({ role }) {
   const [subscribed, setSubscribed] = useState(false);
 
   const isCustomer = role === 'customer';
-  const stylistsLink = isCustomer ? '/customer/designers' : '/personal-stylists';
+  const stylistsLink = isCustomer ? '/customer/personal-stylists' : '/personal-stylists';
   const fashionHubsLink = isCustomer ? '/customer/fashion-hubs' : '/explore/fashion-hubs';
   const bookingsLink = isCustomer ? '/customer/bookings' : '/bookings';
 
@@ -83,9 +83,9 @@ export default function PublicFooter({ role }) {
             <h4 className="zorevi-footer__title">For Personal Stylists</h4>
             <ul className="zorevi-footer__links">
               <li><Link to="/for-personal-stylists">Join Zorevi</Link></li>
-              <li><Link to="/designer/apply">Stylist Registration</Link></li>
-              <li><Link to="/designer/login">Stylist Login</Link></li>
-              <li><Link to="/designer/application-status">Application Status</Link></li>
+              <li><Link to="/personal-stylist/apply">Stylist Registration</Link></li>
+              <li><Link to="/personal-stylist/login">Stylist Login</Link></li>
+              <li><Link to="/personal-stylist/application-status">Application Status</Link></li>
               <li><Link to="/help">Stylist Support</Link></li>
             </ul>
           </div>

@@ -307,7 +307,7 @@ const AdminSupportReviews = ({ initialTab }) => {
                   <tr key={rev.id}>
                     <td style={{ fontWeight: 700, fontFamily: 'monospace' }}>{rev.id}</td>
                     <td>{rev.customerName || 'Customer'}</td>
-                    <td style={{ fontWeight: 600 }}>{rev.reviewType === 'WEBSITE' ? 'Zorevi Website' : rev.designerName || 'Designer'}</td>
+                    <td style={{ fontWeight: 600 }}>{rev.reviewType === 'WEBSITE' ? 'Zorevi Website' : rev.designerName || 'Personal Stylist'}</td>
                     <td>
                       <span style={{ color: '#f59e0b', fontWeight: 700 }}>
                         {'★'.repeat(rev.rating)} ({rev.rating})
@@ -379,7 +379,7 @@ const AdminSupportReviews = ({ initialTab }) => {
               {[
                 { title: 'Bookings & Styling Log', desc: 'Bookings, payment status and verified totals.', type: 'BOOKINGS' },
                 { title: 'Payment Transactions', desc: 'Payment attempts and verification states.', type: 'PAYMENTS' },
-                { title: 'Designer Payout Settlements', desc: 'Gross, commission and payout settlement records.', type: 'PAYOUTS' },
+                { title: 'Personal Stylist Payout Settlements', desc: 'Gross, commission and payout settlement records.', type: 'PAYOUTS' },
                 { title: 'Customer Refunds & Disputes', desc: 'Refund status and external settlement references.', type: 'REFUNDS' }
               ].map((rep, idx) => (
                 <div

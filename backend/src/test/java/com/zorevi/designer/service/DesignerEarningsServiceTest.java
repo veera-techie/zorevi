@@ -34,7 +34,7 @@ class DesignerEarningsServiceTest {
         UUID stylistId = UUID.randomUUID();
         UserEntity stylist = mock(UserEntity.class);
         when(stylist.getId()).thenReturn(stylistId);
-        when(stylist.getRoles()).thenReturn(Set.of(UserRole.DESIGNER));
+        when(stylist.getRoles()).thenReturn(Set.of(UserRole.PERSONAL_STYLIST));
 
         // 1. Completed + Fully Paid -> Available (Gross 1000, 5% = 50, Net = 950)
         BookingEntity settled = new BookingEntity("ZV-EARN-1", UUID.randomUUID(), stylistId, null,

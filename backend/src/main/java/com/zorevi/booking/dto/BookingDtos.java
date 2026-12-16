@@ -5,6 +5,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -14,8 +16,8 @@ public final class BookingDtos {
     private BookingDtos() {}
 
     public record CreateBookingRequest(
-            @Size(max = 36) String designerId,
-            @Size(max = 64) String designerCode,
+            @JsonAlias("personalStylistId") @Size(max = 36) String designerId,
+            @JsonAlias("personalStylistCode") @Size(max = 64) String designerCode,
             @Size(max = 36) String serviceId,
             @Size(max = 180) String serviceName,
             @NotNull LocalDate date,
@@ -39,7 +41,7 @@ public final class BookingDtos {
     }
 
     public record CreateGroupBookingRequest(
-            @NotEmpty @Size(min = 1, max = 5) List<@NotBlank String> designerIds,
+            @JsonAlias("personalStylistIds") @NotEmpty @Size(min = 1, max = 5) List<@NotBlank String> designerIds,
             @Size(max = 180) String serviceName,
             @NotNull LocalDate date,
             @NotBlank @Size(max = 32) String time,
@@ -82,7 +84,7 @@ public final class BookingDtos {
 
     public record ReassignmentChoiceRequest(
             @NotBlank String choice,
-            @Size(max = 36) String targetDesignerId,
+            @JsonAlias("targetPersonalStylistId") @Size(max = 36) String targetDesignerId,
             @Size(max = 500) String reason,
             @Size(max = 120) String idempotencyKey,
             @Size(max = 16) String refundMethod) {}
@@ -119,7 +121,10 @@ public final class BookingDtos {
             int reviewCount,
             List<String> specialties,
             boolean availableForSlot,
-            boolean lastMinuteSlotOffer) {}
+            boolean lastMinuteSlotOffer) {
+        @JsonProperty("personalStylistId") public UUID personalStylistId() { return designerId; }
+        @JsonProperty("personalStylistCode") public String personalStylistCode() { return designerCode; }
+    }
 
     public record BookingResponse(
             UUID recordId,
@@ -184,7 +189,13 @@ public final class BookingDtos {
             Instant reservationExpiresAt,
             BigDecimal cancellationPolicyPercent,
             String escrowStatus,
-            Instant serverNow) {}
+            Instant serverNow) {
+        @JsonProperty("personalStylistId") public UUID personalStylistId() { return designerId; }
+        @JsonProperty("personalStylistCode") public String personalStylistCode() { return designerCode; }
+        @JsonProperty("personalStylistName") public String personalStylistName() { return designerName; }
+        @JsonProperty("personalStylistFee") public BigDecimal personalStylistFee() { return designerFee; }
+        @JsonProperty("personalStylistNote") public String personalStylistNote() { return designerNote; }
+    }
 
     public record HistoryResponse(
             UUID id,
@@ -200,7 +211,16 @@ public final class BookingDtos {
             String proposedDate,
             String proposedStartTime,
             String proposedEndTime,
-            Instant createdAt) {}
+            Instant createdAt) {
+        @JsonProperty("personalStylistRole")
+        public String personalStylistRole() {
+            return "DESIGNER".equals(actorRole) ? "PERSONAL_STYLIST" : actorRole;
+        }
+
+        public String actorRole() {
+            return "PERSONAL_STYLIST".equals(actorRole) ? "DESIGNER" : actorRole;
+        }
+    }
 
     public record SlotResponse(String startTime, String endTime, int durationMinutes) {}
 }

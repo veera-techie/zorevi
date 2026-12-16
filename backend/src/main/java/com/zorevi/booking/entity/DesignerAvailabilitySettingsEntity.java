@@ -1,9 +1,9 @@
 package com.zorevi.booking.entity;
 import java.time.Instant; import java.util.UUID;
 import jakarta.persistence.Column; import jakarta.persistence.Entity; import jakarta.persistence.Id; import jakarta.persistence.Table;
-@Entity @Table(name="designer_availability_settings")
+@Entity @Table(name="personal_stylist_availability_settings")
 public class DesignerAvailabilitySettingsEntity {
- @Id @Column(name="designer_id",nullable=false) private UUID designerId;
+ @Id @Column(name="personal_stylist_id",nullable=false) private UUID designerId;
  @Column(name="vacation_mode",nullable=false) private boolean vacationMode;
  @Column(name="updated_at",nullable=false) private Instant updatedAt;
  protected DesignerAvailabilitySettingsEntity(){}

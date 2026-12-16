@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/admin/designer-applications")
+@RequestMapping({"/api/admin/personal-stylist-applications", "/api/admin/designer-applications"})
 public class AdminDesignerApplicationController {
     private final DesignerApplicationReviewService service;
 

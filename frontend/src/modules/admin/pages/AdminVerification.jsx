@@ -20,7 +20,7 @@ export default function AdminVerification() {
     setLoading(true);
     setLoadError('');
     try {
-      const response = await apiClient.get('/admin/designer-applications');
+      const response = await apiClient.get('/admin/personal-stylist-applications');
       const items = response.data.map(({ application, linkedToAccount, documents = [] }) => ({
         id: application.applicationId,
         name: application.fullName,
@@ -78,7 +78,7 @@ export default function AdminVerification() {
     if (!selectedApp) return;
     setActionBusy(true);
     try {
-      await apiClient.post(`/admin/designer-applications/${encodeURIComponent(selectedApp.id)}/review`, { decision });
+      await apiClient.post(`/admin/personal-stylist-applications/${encodeURIComponent(selectedApp.id)}/review`, { decision });
       addToast(decision === 'APPROVE' ? `Approved ${selectedApp.name}. Personal Stylist sign-in is enabled.` : decision === 'REJECT' ? `Application rejected for ${selectedApp.name}.` : `Changes requested from ${selectedApp.name}.`, 'success');
       await loadApplications();
     } catch (error) {
@@ -338,7 +338,7 @@ export default function AdminVerification() {
                       <FileText size={18} color="#7C3AED" />
                       <strong>{doc.category === 'government-id' ? 'Government ID' : doc.category === 'certificate' ? `Certificate ${i}` : `Portfolio file ${i}`}</strong>
                     </div>
-                    <a href={`/api/admin/designer-applications/${encodeURIComponent(selectedApp.id)}/documents/${encodeURIComponent(doc.storageName)}`} target="_blank" rel="noreferrer" className="zorevi-btn zorevi-btn--outline zorevi-btn--sm">Preview / download</a>
+                    <a href={`/api/admin/personal-stylist-applications/${encodeURIComponent(selectedApp.id)}/documents/${encodeURIComponent(doc.storageName)}`} target="_blank" rel="noreferrer" className="zorevi-btn zorevi-btn--outline zorevi-btn--sm">Preview / download</a>
                   </div>
                 ))}
                 {selectedApp.uploadedDocuments.length === 0 && <p>No supporting files were attached.</p>}

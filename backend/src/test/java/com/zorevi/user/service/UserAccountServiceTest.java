@@ -75,7 +75,7 @@ class UserAccountServiceTest {
         UserEntity created = service.registerDesignerApplicant(
                 "Aarohi Applicant", "applicant@example.com", "Strong@123", true);
 
-        assertEquals(Set.of(UserRole.DESIGNER_APPLICANT), created.getRoles());
+        assertEquals(Set.of(UserRole.PERSONAL_STYLIST_APPLICANT), created.getRoles());
     }
 
     @Test
@@ -122,7 +122,7 @@ class UserAccountServiceTest {
 
         assertThrows(IllegalStateException.class,
                 () -> service.bootstrapAdmin("user@zorevi.in", "Zorevi Admin", "Strong@123", false));
-        assertEquals(Set.of(UserRole.CUSTOMER, UserRole.DESIGNER), existingCustomer.getRoles());
+        assertEquals(Set.of(UserRole.CUSTOMER, UserRole.PERSONAL_STYLIST), existingCustomer.getRoles());
 
         service.bootstrapAdmin("user@zorevi.in", "Zorevi Admin", "Strong@123", true);
 

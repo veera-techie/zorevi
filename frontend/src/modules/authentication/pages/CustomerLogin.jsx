@@ -57,8 +57,8 @@ export default function CustomerLogin() {
   const applicationId = new URLSearchParams(location.search).get('applicationId') || '';
   const continueToApply = new URLSearchParams(location.search).get('continueToApply') === '1';
   const continuePath = applicationId
-    ? `/designer/application-status?applicationId=${encodeURIComponent(applicationId)}`
-    : continueToApply ? '/designer/apply' : returnTo || '/customer';
+    ? `/personal-stylist/application-status?applicationId=${encodeURIComponent(applicationId)}`
+    : continueToApply ? '/personal-stylist/apply' : returnTo || '/customer';
   const pageRef = useRef(null);
 
   useEffect(() => {
@@ -124,8 +124,8 @@ export default function CustomerLogin() {
       addToast('Welcome back to Zorevi! Successfully signed in.', 'success');
       if (continueToApply && !applicationId) {
         try {
-          const { data } = await apiClient.get('/auth/designer-applications/mine');
-          navigate(`/designer/application-status?applicationId=${encodeURIComponent(data.applicationId)}`);
+          const { data } = await apiClient.get('/auth/personal-stylist-applications/mine');
+          navigate(`/personal-stylist/application-status?applicationId=${encodeURIComponent(data.applicationId)}`);
           return;
         } catch {
           // A verified account without a submitted application should continue the application form.
@@ -259,15 +259,15 @@ export default function CustomerLogin() {
       <p className="zorevi-auth-footer-prompt">
         {continueToApply && !applicationId ? 'New stylist applicant? ' : 'New to Zorevi? '}
         <Link to={applicationId
-          ? `/designer/register?applicationId=${encodeURIComponent(applicationId)}`
+          ? `/personal-stylist/register?applicationId=${encodeURIComponent(applicationId)}`
           : continueToApply
-            ? '/designer/apply'
+            ? '/personal-stylist/apply'
             : withReturnTo('/customer/register', returnTo)} className="zorevi-auth-link">
           {applicationId ? 'Create an account for your application' : continueToApply ? 'Start your application' : 'Create an account'}
         </Link>
       </p>
 
-      <Link to="/designer/apply" className="zorevi-auth-designer-cta zorevi-auth-stylist-cta">
+      <Link to="/personal-stylist/apply" className="zorevi-auth-designer-cta zorevi-auth-stylist-cta">
         <Sparkles size={15} aria-hidden="true" />
         <span>Personal Stylist? Join Zorevi →</span>
       </Link>

@@ -3,7 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import { SkeletonCard } from './MotionPrimitives';
 import './RequireRole.css';
 
-const LOGIN_PATHS = { customer: '/customer/login', designer: '/designer/login', admin: '/admin/login' };
+const LOGIN_PATHS = { customer: '/customer/login', designer: '/personal-stylist/login', admin: '/admin/login' };
 
 export default function RequireRole({ role, children }) {
   const { user, isLoading } = useAuth();

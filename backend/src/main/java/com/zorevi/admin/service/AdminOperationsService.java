@@ -116,7 +116,7 @@ public class AdminOperationsService {
         UserEntity target = users.findById(id).orElseThrow(this::notFound);
         if (target.getRoles().contains(UserRole.ADMIN)) conflict("Admin accounts cannot be suspended through this endpoint.");
         if (target.getId().equals(admin.getId()) && Boolean.FALSE.equals(request.enabled())) conflict("You cannot suspend your own account.");
-        if (!target.hasExclusiveRole(UserRole.CUSTOMER) && !target.hasExclusiveRole(UserRole.DESIGNER)) bad("Only customer or personal stylist accounts can be suspended here.");
+        if (!target.hasExclusiveRole(UserRole.CUSTOMER) && !target.hasExclusiveRole(UserRole.PERSONAL_STYLIST)) bad("Only customer or personal stylist accounts can be suspended here.");
         target.setEnabled(request.enabled(), java.time.Instant.now());
         users.save(target);
         audit.record(admin, request.enabled() ? "ACCOUNT_REACTIVATED" : "ACCOUNT_SUSPENDED", "USER", id.toString(),
@@ -127,7 +127,7 @@ public class AdminOperationsService {
     public AdminOperationsSummary summary(UserEntity admin) {
         requireAdmin(admin);
         long customerCount = users.countWithExclusiveRole(UserRole.CUSTOMER);
-        long designerCount = users.countWithExclusiveRole(UserRole.DESIGNER);
+        long designerCount = users.countWithExclusiveRole(UserRole.PERSONAL_STYLIST);
         long bookingCount = bookings.count();
         long paymentCount = paymentAttempts.count();
         long refundCount = refunds.count();
@@ -147,7 +147,7 @@ public class AdminOperationsService {
     public AccountDetailsResponse accountDetails(UserEntity admin, UUID id) {
         requireAdmin(admin);
         UserEntity target = users.findById(id).orElseThrow(this::notFound);
-        boolean isDesigner = target.hasExclusiveRole(UserRole.DESIGNER);
+        boolean isDesigner = target.hasExclusiveRole(UserRole.PERSONAL_STYLIST);
         CustomerProfileEntity cp = customerProfiles == null ? null : customerProfiles.findById(id).orElse(null);
         DesignerProfileEntity dp = designerProfiles == null ? null : designerProfiles.findById(id).orElse(null);
 
@@ -204,7 +204,7 @@ public class AdminOperationsService {
                 target.getEmail(),
                 target.getAccountUsername(),
                 isDesigner ? target.getDesignerCode() : target.getCustomerCode(),
-                target.getRoles().size() == 1 ? List.of(target.getRoles().iterator().next().name()) : List.of(),
+                target.getRoles().size() == 1 ? List.of(legacyRole(target.getRoles().iterator().next().name())) : List.of(),
                 target.isEnabled(),
                 target.isEmailVerified(),
                 target.getCreatedAt(),
@@ -228,11 +228,19 @@ public class AdminOperationsService {
                 audit.listByEntityReference(id.toString()));
     }
 
+    private String legacyRole(String role) {
+        return switch (role) {
+            case "PERSONAL_STYLIST" -> "DESIGNER";
+            case "PERSONAL_STYLIST_APPLICANT" -> "DESIGNER_APPLICANT";
+            default -> role;
+        };
+    }
+
     @Transactional(transactionManager = "transactionManager")
     public void setDesignerVisibility(UserEntity admin, UUID id, DesignerVisibilityRequest request) {
         requireAdmin(admin);
         UserEntity target = users.findById(id).orElseThrow(this::notFound);
-        if (!target.hasExclusiveRole(UserRole.DESIGNER)) {
+        if (!target.hasExclusiveRole(UserRole.PERSONAL_STYLIST)) {
             bad("Target user is not a registered personal stylist.");
         }
         if (designerProfiles == null) {
@@ -259,7 +267,7 @@ public class AdminOperationsService {
     public void sendAccountNotice(UserEntity admin, UUID id, AdminNoticeRequest request) {
         requireAdmin(admin);
         UserEntity target = users.findById(id).orElseThrow(this::notFound);
-        String link = target.hasExclusiveRole(UserRole.DESIGNER) ? "/designer/notifications" : "/customer/notifications";
+        String link = target.hasExclusiveRole(UserRole.PERSONAL_STYLIST) ? "/designer/notifications" : "/customer/notifications";
         notifications.save(new UserNotificationEntity(
                 id,
                 "ADMIN_NOTICE",
@@ -418,7 +426,7 @@ public class AdminOperationsService {
 
     @Transactional(transactionManager = "transactionManager")
     public PayoutItem requestPayout(UserEntity designer, String bookingReference, PayoutDetailsRequest details) {
-        if (designer == null || !designer.hasExclusiveRole(UserRole.DESIGNER)) {
+        if (designer == null || !designer.hasExclusiveRole(UserRole.PERSONAL_STYLIST)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "A personal stylist account is required.");
         }
         BookingEntity booking = bookings.findByBookingReferenceForUpdate(bookingReference.trim()).orElseThrow(this::notFound);

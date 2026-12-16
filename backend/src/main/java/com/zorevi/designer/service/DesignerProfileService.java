@@ -149,7 +149,7 @@ public class DesignerProfileService {
 
     @Transactional(transactionManager = "transactionManager")
     public void ensureDevelopmentProfile(UserEntity user) {
-        if (user == null || !user.getRoles().contains(UserRole.DESIGNER)) return;
+        if (user == null || !user.getRoles().contains(UserRole.PERSONAL_STYLIST)) return;
         DesignerProfileEntity profile = profiles.findById(user.getId()).orElse(null);
         if (profile == null) {
             Instant now = Instant.now();
@@ -165,7 +165,7 @@ public class DesignerProfileService {
     }
 
     private void requireDesigner(UserEntity user) {
-        if (user == null || !user.getRoles().contains(UserRole.DESIGNER)) {
+        if (user == null || !user.getRoles().contains(UserRole.PERSONAL_STYLIST)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "An approved personal stylist account is required.");
         }
     }

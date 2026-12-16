@@ -58,7 +58,7 @@ public class DesignerStoreLocationService {
     }
 
     private void requireDesigner(UserEntity user) {
-        if (user == null || !user.getRoles().contains(UserRole.DESIGNER)) {
+        if (user == null || !user.getRoles().contains(UserRole.PERSONAL_STYLIST)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "An approved personal stylist account is required.");
         }
     }

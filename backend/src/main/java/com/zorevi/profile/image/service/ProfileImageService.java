@@ -72,7 +72,7 @@ public class ProfileImageService {
         String contentType = validatedContentType(upload.getContentType(), content);
         String filename = safeFilename(upload.getOriginalFilename(), contentType);
 
-        if (target.getRoles().contains(UserRole.DESIGNER)) clearLegacyDesignerImage(target.getId());
+        if (target.getRoles().contains(UserRole.PERSONAL_STYLIST)) clearLegacyDesignerImage(target.getId());
         ProfileImageEntity image = images.findById(target.getId())
                 .orElseGet(() -> new ProfileImageEntity(target.getId(), content, contentType, filename, Instant.now()));
         image.replace(content, contentType, filename, Instant.now());
@@ -89,7 +89,7 @@ public class ProfileImageService {
     public void delete(UserEntity actor, UUID requestedUserId) {
         UserEntity target = authorizedTarget(actor, requestedUserId);
         images.deleteById(target.getId());
-        if (target.getRoles().contains(UserRole.DESIGNER)) clearLegacyDesignerImage(target.getId());
+        if (target.getRoles().contains(UserRole.PERSONAL_STYLIST)) clearLegacyDesignerImage(target.getId());
     }
 
     @Transactional(transactionManager = "transactionManager", readOnly = true)
@@ -129,7 +129,7 @@ public class ProfileImageService {
         UserEntity target = users.findByIdForUpdate(targetId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
         boolean supportedRole = target.getRoles().contains(UserRole.CUSTOMER)
-                || target.getRoles().contains(UserRole.DESIGNER);
+                || target.getRoles().contains(UserRole.PERSONAL_STYLIST);
         if (!supportedRole || (!isAdmin && !target.getId().equals(actor.getId()))) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "A customer or personal stylist account is required.");
         }

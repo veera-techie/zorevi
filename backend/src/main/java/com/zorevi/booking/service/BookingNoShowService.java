@@ -78,7 +78,7 @@ public class BookingNoShowService {
 
     @Transactional(transactionManager = "transactionManager")
     public BookingEntity stylistCheckIn(UserEntity stylist, String reference) {
-        requireRole(stylist, UserRole.DESIGNER);
+        requireRole(stylist, UserRole.PERSONAL_STYLIST);
         BookingEntity b = loadBookingForUpdate(reference);
         if (!b.getDesignerId().equals(stylist.getId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the assigned stylist can check in.");
@@ -89,7 +89,7 @@ public class BookingNoShowService {
         if (b.getCheckedInAt() == null) {
             b.markCheckedIn();
             bookings.save(b);
-            history.save(new BookingHistoryEntity(b.getId(), stylist.getId(), "DESIGNER", "STYLIST_CHECKED_IN",
+            history.save(new BookingHistoryEntity(b.getId(), stylist.getId(), "PERSONAL_STYLIST", "STYLIST_CHECKED_IN",
                     b.getStatus(), b.getStatus(), "Personal stylist checked in at meeting venue",
                     b.getScheduledDate(), b.getStartTime(), b.getEndTime(),
                     b.getScheduledDate(), b.getStartTime(), b.getEndTime()));
@@ -104,7 +104,7 @@ public class BookingNoShowService {
 
     @Transactional(transactionManager = "transactionManager")
     public BookingEntity reportCustomerNoShow(UserEntity stylist, String reference, String note) {
-        requireRole(stylist, UserRole.DESIGNER);
+        requireRole(stylist, UserRole.PERSONAL_STYLIST);
         BookingEntity b = loadBookingForUpdate(reference);
         if (!b.getDesignerId().equals(stylist.getId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the assigned stylist can report a customer no-show.");
@@ -125,7 +125,7 @@ public class BookingNoShowService {
         b.reportCustomerNoShow(cleanNote, graceMinutes, clock.instant());
         bookings.save(b);
 
-        history.save(new BookingHistoryEntity(b.getId(), stylist.getId(), "DESIGNER", "CUSTOMER_NO_SHOW_REPORTED",
+        history.save(new BookingHistoryEntity(b.getId(), stylist.getId(), "PERSONAL_STYLIST", "CUSTOMER_NO_SHOW_REPORTED",
                 b.getStatus(), b.getStatus(),
                 cleanNote + " (" + graceMinutes + "-min grace period started; verification required before settlement)",
                 b.getScheduledDate(), b.getStartTime(), b.getEndTime(),

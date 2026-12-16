@@ -42,7 +42,7 @@ public class GoogleIdentityService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Google must provide a verified email address.");
         }
         UserRole role;
-        try { role = UserRole.valueOf(requestedRole.toUpperCase(Locale.ROOT)); }
+        try { role = UserRole.fromApiValue(requestedRole); }
         catch (Exception ex) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown account role."); }
         String email = UserAccountService.normalizeEmail(emailValue);
         if (email.isBlank()) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Google did not provide an email address.");
@@ -54,7 +54,7 @@ public class GoogleIdentityService {
             user = users.findByEmail(email).orElse(null);
             if (user != null) {
                 boolean allowAutoLink = user.isEmailVerified()
-                        && (role == UserRole.CUSTOMER || role == UserRole.DESIGNER)
+                        && (role == UserRole.CUSTOMER || role == UserRole.PERSONAL_STYLIST)
                         && user.hasExclusiveRole(role);
                 if (!allowAutoLink) {
                     throw new ResponseStatusException(HttpStatus.CONFLICT,

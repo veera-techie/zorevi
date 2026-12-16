@@ -44,7 +44,7 @@ const HELP_CATEGORIES = [
     icon: ShieldCheck,
     description: 'Joining as a Personal Stylist or Mall/Brand Partner',
     linkLabel: 'Track Stylist Status',
-    linkTo: '/designer/application-status',
+    linkTo: '/personal-stylist/application-status',
   },
 ];
 
@@ -72,7 +72,7 @@ const FAQS = [
   {
     category: 'onboarding',
     q: 'How can I track my partner or stylist application?',
-    a: 'Stylists can check status at /designer/application-status, and retail/mall partners can check live status using their Reference ID on the /partners page.',
+    a: 'Stylists can check status at /personal-stylist/application-status, and retail/mall partners can check live status using their Reference ID on the /partners page.',
   },
   {
     category: 'bookings',

@@ -277,7 +277,7 @@ export default function DesignerApply() {
     }
     setAccountBusy(true);
     try {
-      await apiClient.post('/auth/designer-applicants/register', {
+      await apiClient.post('/auth/personal-stylist-applicants/register', {
         fullName: formData.fullName.trim(), email: formData.email.trim(), password: accountPassword, termsAccepted: true,
       });
       setVerificationSent(true);
@@ -394,7 +394,7 @@ export default function DesignerApply() {
       formData.certificates.forEach((file) => formPayload.append('certificates', file));
       formData.portfolioFiles.forEach(({ file }) => formPayload.append('portfolioFiles', file));
 
-      const { data: backendApplication } = await apiClient.postForm('/designer-applications', formPayload);
+      const { data: backendApplication } = await apiClient.postForm('/personal-stylist-applications', formPayload);
       if (!backendApplication?.applicationId) {
         throw new Error('The backend saved no application ID. Please try again or contact support.');
       }
@@ -412,7 +412,7 @@ export default function DesignerApply() {
         addToast('Application saved, but this browser could not clear the local draft.', 'warning');
       }
       setSubmittedApplication(savedApplication);
-      navigate(`/designer/apply?applicationId=${encodeURIComponent(savedApplication.applicationId)}`, { replace: true });
+      navigate(`/personal-stylist/apply?applicationId=${encodeURIComponent(savedApplication.applicationId)}`, { replace: true });
     } catch (error) {
       const message = error.message || 'Could not submit your application to the backend.';
       setSubmitError(message);
@@ -461,7 +461,7 @@ export default function DesignerApply() {
         <main className="designer-confirmation designer-confirmation--error">
           <h1>We couldn’t load this application</h1>
           <p>{submitError}</p>
-          <Link to="/designer/apply" className="zorevi-btn zorevi-btn--outline">Return to application</Link>
+          <Link to="/personal-stylist/apply" className="zorevi-btn zorevi-btn--outline">Return to application</Link>
         </main>
       </div>
     );
@@ -503,7 +503,7 @@ export default function DesignerApply() {
           </div>
 
           <div className="designer-confirmation__actions">
-            <button type="button" className="zorevi-btn zorevi-btn--primary" onClick={() => navigate(`/designer/application-status?applicationId=${encodeURIComponent(submittedApplication.applicationId)}`)}>
+            <button type="button" className="zorevi-btn zorevi-btn--primary" onClick={() => navigate(`/personal-stylist/application-status?applicationId=${encodeURIComponent(submittedApplication.applicationId)}`)}>
               Check Application Status <ArrowRight size={17} />
             </button>
           </div>
@@ -520,7 +520,7 @@ export default function DesignerApply() {
         </Link>
         <div className="zorevi-apply-header-meta">
           <span>Already applied?</span>
-          <Link to="/designer/application-status" className="zorevi-apply-status-link">Check Status</Link>
+          <Link to="/personal-stylist/application-status" className="zorevi-apply-status-link">Check Status</Link>
         </div>
       </header>
 
@@ -648,9 +648,9 @@ export default function DesignerApply() {
                     </label>
                     <div className="designer-account-actions">
                       <button type="button" className="zorevi-btn zorevi-btn--primary" disabled={accountBusy} onClick={createApplicantAccount}>{accountBusy ? 'Sending code…' : 'Create account and send verification code'}</button>
-                      <Link to="/designer/login?continueToApply=1" className="zorevi-btn zorevi-btn--outline">Already have an account? Sign in</Link>
+                      <Link to="/personal-stylist/login?continueToApply=1" className="zorevi-btn zorevi-btn--outline">Already have an account? Sign in</Link>
                     </div>
-                    {accountExists && <p role="status">An account already uses this email. <Link to={`/customer/verify?email=${encodeURIComponent(formData.email.trim())}&continueToApply=1`}>Verify that email</Link> or <Link to="/designer/login?continueToApply=1">sign in</Link>.</p>}
+                    {accountExists && <p role="status">An account already uses this email. <Link to={`/customer/verify?email=${encodeURIComponent(formData.email.trim())}&continueToApply=1`}>Verify that email</Link> or <Link to="/personal-stylist/login?continueToApply=1">sign in</Link>.</p>}
                   </div>
                 )}
                 {accountError && <p className="zorevi-apply-error" role="alert">{accountError}</p>}
@@ -761,7 +761,7 @@ export default function DesignerApply() {
 
           <div className="zorevi-apply-footer-bar">
             <div className="designer-footer-left">
-              {currentStep > 1 ? <button type="button" className="zorevi-btn zorevi-btn--outline" onClick={() => goToStep(currentStep - 1)}><ArrowLeft size={16} /> Back</button> : <Link to="/designer/login" className="zorevi-btn zorevi-btn--ghost">Cancel</Link>}
+              {currentStep > 1 ? <button type="button" className="zorevi-btn zorevi-btn--outline" onClick={() => goToStep(currentStep - 1)}><ArrowLeft size={16} /> Back</button> : <Link to="/personal-stylist/login" className="zorevi-btn zorevi-btn--ghost">Cancel</Link>}
               {currentStep === 3 && <button type="button" className="zorevi-btn zorevi-btn--outline" onClick={handleSaveDraft}>Save as Draft</button>}
               {draftSaved && <span className="designer-draft-saved"><Check size={14} /> Draft saved</span>}
             </div>

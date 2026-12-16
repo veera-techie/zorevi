@@ -62,7 +62,7 @@ public class AuthController {
                             @RequestParam(required = false) String returnTo,
                             HttpSession session, HttpServletResponse response) throws java.io.IOException {
         if (!googleOAuthEnabled) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Google sign-in is not configured.");
-        if (!java.util.Set.of("customer", "designer", "admin").contains(role.toLowerCase(Locale.ROOT))) {
+        if (!java.util.Set.of("customer", "designer", "personal_stylist", "admin").contains(role.toLowerCase(Locale.ROOT))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown sign-in role.");
         }
         session.setAttribute("ZOREVI_GOOGLE_ROLE", role.toLowerCase(Locale.ROOT));
@@ -79,7 +79,7 @@ public class AuthController {
                 user.getAccountUsername(), user.getCustomerCode());
     }
 
-    @PostMapping("/designer-applicants/register")
+    @PostMapping({"/personal-stylist-applicants/register", "/designer-applicants/register"})
     public RegistrationResponse registerDesignerApplicant(@Valid @RequestBody DesignerApplicantRegistrationRequest request) {
         UserEntity user = accounts.registerDesignerApplicant(request.fullName(), request.email(), request.password(), request.termsAccepted());
         return new RegistrationResponse("Check your email for a verification code.", user.getEmail(),

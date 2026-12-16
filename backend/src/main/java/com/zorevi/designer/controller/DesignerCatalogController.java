@@ -27,7 +27,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
-@RequestMapping("/api/designer/catalog")
+@RequestMapping({"/api/personal-stylist/catalog", "/api/designer/catalog"})
 public class DesignerCatalogController {
     private final DesignerCatalogService catalog;
     public DesignerCatalogController(DesignerCatalogService catalog){this.catalog=catalog;}

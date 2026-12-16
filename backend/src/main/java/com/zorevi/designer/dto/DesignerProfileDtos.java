@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
@@ -50,5 +51,10 @@ public final class DesignerProfileDtos {
             String profileImagePath,
             boolean active,
             Instant createdAt,
-            Instant updatedAt) {}
+            Instant updatedAt) {
+        @JsonProperty("personalStylistCode")
+        public String personalStylistCode() {
+            return designerCode;
+        }
+    }
 }

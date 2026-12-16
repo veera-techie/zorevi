@@ -1,6 +1,6 @@
 # Development demo designer accounts
 
-These fictional accounts are seeded automatically when the backend runs with the `dev` profile. They match the designer profiles in the frontend's sample data. The seed runner skips an email that already exists and never changes its password or roles.
+These fictional accounts are seeded automatically when the backend runs with the `dev` or `prod` profile. They match the stylist profiles in the frontend's sample data. The seed runner skips account creation when an email already exists and never changes that account's password or roles. Missing demo profiles, store locations, and services are added where needed.
 
 Use the **Designer sign-in** page with any username or email below and the shared demo password:
 
@@ -21,6 +21,6 @@ Use the **Designer sign-in** page with any username or email below and the share
 | Aisha Khan | `aisha` | `aisha.khan@zorevi.in` |
 | Vikram Rao | `vikra` | `vikram.rao@zorevi.in` |
 
-These are development-only test credentials. Do not use them for real accounts or enable the `dev` profile on a production server.
+These are shared demo credentials, including in production. Anyone with this password can sign in to any seeded demo stylist account. Do not reuse these credentials for real people or real stylist accounts.
 
 The current booking dashboard still uses frontend sample booking data; these accounts do not create backend booking records.

@@ -61,7 +61,7 @@ const AdminOperations = ({ initialTab }) => {
   const getInitialTab = () => {
     if (initialTab) return initialTab;
     const path = location.pathname;
-    if (path.includes('/designers')) return 'designers';
+    if (path.includes('/personal-stylists')) return 'designers';
     if (path.includes('/bookings')) return 'bookings';
     if (path.includes('/payments')) return 'payments';
     if (path.includes('/refunds')) return 'refunds';
@@ -317,7 +317,7 @@ const AdminOperations = ({ initialTab }) => {
 
   const handleToggleDesignerVisibility = async (id, nextActive, customReason = '') => {
     try {
-      await apiClient.patch(`/admin/dashboard/designers/${encodeURIComponent(id)}/visibility`, {
+      await apiClient.patch(`/admin/dashboard/personal-stylists/${encodeURIComponent(id)}/visibility`, {
         active: nextActive,
         reason: customReason || (nextActive ? 'Listed by admin' : 'Temporarily hidden from directory by admin'),
       });

@@ -102,7 +102,7 @@ public class DesignerProfilePhotoStorage {
         if (storageKey != null && isManagedKeyFormat(storageKey, owner)) {
             String filename = storageKey.substring(storageKey.lastIndexOf('/') + 1);
             String version = filename.substring(0, filename.lastIndexOf('.'));
-            return "/api/catalog/designers/" + owner + "/profile-photo?v=" + version;
+            return "/api/catalog/personal-stylists/" + owner + "/profile-photo?v=" + version;
         }
         return storageKey;
     }

@@ -79,7 +79,7 @@ export default function DesignerProfile() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([apiClient.get('/designer/profile'), apiClient.get('/designer/profile/locations')]).then(([{ data }, { data: savedLocations }]) => {
+    Promise.all([apiClient.get('/personal-stylist/profile'), apiClient.get('/personal-stylist/profile/locations')]).then(([{ data }, { data: savedLocations }]) => {
       if (!active) return;
       setProfileRecord(data);
       setProfileImage(data.profileImagePath || null);
@@ -155,7 +155,7 @@ export default function DesignerProfile() {
     }
     setProfileSaving(true);
     try {
-      const response = await apiClient.put('/designer/profile', {
+      const response = await apiClient.put('/personal-stylist/profile', {
         displayName: name.trim(),
         title: title.trim(),
         phone: phone.trim(),
@@ -193,7 +193,7 @@ export default function DesignerProfile() {
   const saveSocialAccounts = () => saveProfile('Social media accounts saved.');
   const persistMallLocations = async (ids, mallList = malls, storeNames = mallStoreNames) => {
     const selected = mallList.filter((mall) => ids.includes(mall.id));
-    const { data } = await apiClient.put('/designer/profile/locations', {
+    const { data } = await apiClient.put('/personal-stylist/profile/locations', {
       locations: selected.map((mall) => ({
         mallKey: mall.id,
         mallName: mall.name,
@@ -428,7 +428,7 @@ export default function DesignerProfile() {
         </div>
 
         <div style={{ display: 'flex', gap: '10px' }}>
-          <Link to="/designers/des-001" target="_blank" className="zorevi-btn zorevi-btn--outline" style={{ background: '#FFFFFF', borderColor: '#7132B5', color: '#7132B5' }}>
+          <Link to="/personal-stylists/des-001" target="_blank" className="zorevi-btn zorevi-btn--outline" style={{ background: '#FFFFFF', borderColor: '#7132B5', color: '#7132B5' }}>
             <Eye size={15} /> Preview Profile
           </Link>
         </div>

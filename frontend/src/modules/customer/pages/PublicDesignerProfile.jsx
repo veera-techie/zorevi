@@ -33,7 +33,7 @@ export default function PublicDesignerProfile({ role = 'public' }) {
     setPublicDetail(null);
     setProfileLoadError('');
     if (!isDatabaseId) return undefined;
-    apiClient.get(`/catalog/designers/${encodeURIComponent(currentId)}`).then(({ data }) => {
+    apiClient.get(`/catalog/personal-stylists/${encodeURIComponent(currentId)}`).then(({ data }) => {
       if (active) setPublicDetail(data);
     }).catch((error) => { if (active) setProfileLoadError(error.message || 'Could not load this personal stylist profile.'); });
     return () => { active = false; };
@@ -41,7 +41,7 @@ export default function PublicDesignerProfile({ role = 'public' }) {
 
   const serverProfile = publicDetail?.designer;
   const rawDesigner = (serverProfile ? {
-    id: serverProfile.id, designerCode: serverProfile.designerCode, name: serverProfile.name,
+    id: serverProfile.id, designerCode: serverProfile.personalStylistCode || serverProfile.designerCode, name: serverProfile.name,
     title: serverProfile.title, city: serverProfile.city, location: serverProfile.city,
     experience: serverProfile.experience, bio: serverProfile.bio,
     specializations: serverProfile.specializations || [], startingPrice: Number(serverProfile.startingPrice ?? 0),
@@ -184,7 +184,7 @@ export default function PublicDesignerProfile({ role = 'public' }) {
     <div className="zorevi-designer-profile container">
       {/* Back button */}
       <div className="zorevi-profile-back-bar">
-        <Link to={role === 'customer' ? '/customer/designers' : '/personal-stylists'} className="zorevi-profile-back-link">
+        <Link to={role === 'customer' ? '/customer/personal-stylists' : '/personal-stylists'} className="zorevi-profile-back-link">
           <ChevronLeft size={16} /> Back to Personal Stylists
         </Link>
       </div>
@@ -516,10 +516,10 @@ export default function PublicDesignerProfile({ role = 'public' }) {
                     </div>
                   </div>
                   <p className="zorevi-review-comment">"{rev.comment}"</p>
-                  {rev.designerResponse && (
+                  {(rev.personalStylistResponse || rev.designerResponse) && (
                     <div className="zorevi-designer-reply">
                       <strong>Response from {designer.name}:</strong>
-                      <p>{rev.designerResponse}</p>
+                      <p>{rev.personalStylistResponse || rev.designerResponse}</p>
                     </div>
                   )}
                 </div>

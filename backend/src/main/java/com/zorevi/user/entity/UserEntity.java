@@ -45,7 +45,7 @@ public class UserEntity implements UserDetails {
     @Column(name = "customer_code", length = 64)
     private String customerCode;
 
-    @Column(name = "designer_code", length = 64)
+    @Column(name = "personal_stylist_code", length = 64)
     private String designerCode;
 
     @Column(name = "password_hash", nullable = false, length = 100)
@@ -71,7 +71,7 @@ public class UserEntity implements UserDetails {
 
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "app_user_roles", joinColumns = @JoinColumn(name = "user_id"))
-    @Column(name = "role", nullable = false, length = 24)
+    @Column(name = "role", nullable = false, length = 32)
     @Enumerated(EnumType.STRING)
     private Set<UserRole> roles = new HashSet<>();
 
@@ -99,9 +99,9 @@ public class UserEntity implements UserDetails {
         this.termsAcceptedAt = termsAcceptedAt;
         this.createdAt = now;
         this.updatedAt = now;
-        this.roles.add(initialRole);
+        this.roles.add(initialRole.canonical());
         if (initialRole == UserRole.CUSTOMER) this.customerCode = newPublicCode("ZCU");
-        if (initialRole == UserRole.DESIGNER) this.designerCode = newPublicCode("ZFD");
+        if (UserRole.isPersonalStylist(initialRole)) this.designerCode = newPublicCode("ZFD");
     }
 
     public static UserEntity googleCustomer(String fullName, String email, String username, String passwordHash,
@@ -117,15 +117,27 @@ public class UserEntity implements UserDetails {
     public String getEmail() { return email; }
     public boolean isEmailVerified() { return emailVerified; }
     public boolean hasAcceptedTerms() { return termsAcceptedAt != null; }
-    public Set<UserRole> getRoles() { return Set.copyOf(roles); }
+    public Set<UserRole> getRoles() {
+        return roles.stream().map(UserRole::canonical).collect(java.util.stream.Collectors.toUnmodifiableSet());
+    }
 
     public boolean hasExclusiveRole(UserRole role) {
-        return role != null && roles.size() == 1 && roles.contains(role);
+        return role != null && roles.size() == 1 && hasRole(role);
+    }
+
+    public boolean hasRole(UserRole role) {
+        if (UserRole.isPersonalStylist(role)) {
+            return roles.contains(UserRole.PERSONAL_STYLIST) || roles.contains(UserRole.DESIGNER);
+        }
+        if (UserRole.isPersonalStylistApplicant(role)) {
+            return roles.contains(UserRole.PERSONAL_STYLIST_APPLICANT) || roles.contains(UserRole.DESIGNER_APPLICANT);
+        }
+        return roles.contains(role);
     }
 
     public Optional<UserRole> exclusiveRole() {
         if (roles.size() != 1) return Optional.empty();
-        return Optional.of(roles.iterator().next());
+        return Optional.of(roles.iterator().next().canonical());
     }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getLastLoginAt() { return lastLoginAt; }
@@ -146,19 +158,21 @@ public class UserEntity implements UserDetails {
     }
 
     public void addRole(UserRole role, Instant now) {
+        role = role.canonical();
         this.roles.add(role);
         if (role == UserRole.CUSTOMER && customerCode == null) customerCode = newPublicCode("ZCU");
-        if (role == UserRole.DESIGNER && designerCode == null) designerCode = newPublicCode("ZFD");
+        if (UserRole.isPersonalStylist(role) && designerCode == null) designerCode = newPublicCode("ZFD");
         this.updatedAt = now;
     }
 
     /** Replaces every role row with one role. Callers must run this inside a transaction. */
     public void replaceWithRole(UserRole role, Instant now) {
         if (role == null) throw new IllegalArgumentException("A role is required.");
+        role = role.canonical();
         this.roles.clear();
         this.roles.add(role);
         if (role == UserRole.CUSTOMER && customerCode == null) customerCode = newPublicCode("ZCU");
-        if (role == UserRole.DESIGNER && designerCode == null) designerCode = newPublicCode("ZFD");
+        if (UserRole.isPersonalStylist(role) && designerCode == null) designerCode = newPublicCode("ZFD");
         this.updatedAt = now;
     }
 
@@ -179,7 +193,7 @@ public class UserEntity implements UserDetails {
 
     public void ensurePublicIdentifiers(Instant now) {
         if (roles.contains(UserRole.CUSTOMER) && customerCode == null) customerCode = newPublicCode("ZCU");
-        if (roles.contains(UserRole.DESIGNER) && designerCode == null) designerCode = newPublicCode("ZFD");
+        if (hasRole(UserRole.PERSONAL_STYLIST) && designerCode == null) designerCode = newPublicCode("ZFD");
         this.updatedAt = now;
     }
 
@@ -194,7 +208,15 @@ public class UserEntity implements UserDetails {
     }
 
     public void removeRole(UserRole role, Instant now) {
-        this.roles.remove(role);
+        if (UserRole.isPersonalStylist(role)) {
+            this.roles.remove(UserRole.PERSONAL_STYLIST);
+            this.roles.remove(UserRole.DESIGNER);
+        } else if (UserRole.isPersonalStylistApplicant(role)) {
+            this.roles.remove(UserRole.PERSONAL_STYLIST_APPLICANT);
+            this.roles.remove(UserRole.DESIGNER_APPLICANT);
+        } else {
+            this.roles.remove(role);
+        }
         this.updatedAt = now;
     }
 
@@ -206,7 +228,7 @@ public class UserEntity implements UserDetails {
     @Override public boolean isEnabled() { return enabled; }
     @Override public Set<GrantedAuthority> getAuthorities() {
         Set<GrantedAuthority> authorities = new HashSet<>();
-        for (UserRole role : roles) authorities.add(new SimpleGrantedAuthority("ROLE_" + role.name()));
+        for (UserRole role : roles) authorities.add(new SimpleGrantedAuthority("ROLE_" + role.canonical().name()));
         return authorities;
     }
 

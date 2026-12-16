@@ -10,12 +10,12 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
-@Entity @Table(name = "designer_payouts")
+@Entity @Table(name = "personal_stylist_payouts")
 public class DesignerPayoutEntity {
     @Id @GeneratedValue(strategy = GenerationType.UUID) private UUID id;
     @Column(name = "booking_id", nullable = false) private UUID bookingId;
     @Column(name = "booking_reference", nullable = false, length = 64) private String bookingReference;
-    @Column(name = "designer_id", nullable = false) private UUID designerId;
+    @Column(name = "personal_stylist_id", nullable = false) private UUID designerId;
     @Column(name = "gross_amount", nullable = false, precision = 12, scale = 2) private BigDecimal grossAmount;
     @Column(name = "commission_amount", nullable = false, precision = 12, scale = 2) private BigDecimal commissionAmount;
     @Column(name = "net_amount", nullable = false, precision = 12, scale = 2) private BigDecimal netAmount;

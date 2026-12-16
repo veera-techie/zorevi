@@ -55,7 +55,7 @@ export default function DesignerApplicationStatus() {
     setAccountLinkError('');
     setAccountLinkState('');
     try {
-      const response = await apiClient.post(`/auth/designer-applications/${encodeURIComponent(application.applicationId)}/link`, {});
+      const response = await apiClient.post(`/auth/personal-stylist-applications/${encodeURIComponent(application.applicationId)}/link`, {});
       setApplicationLinked(true);
       setAccountLinkState(response.data.message || 'Your verified account is linked. The admin team can now approve your application.');
     } catch (linkError) {
@@ -86,7 +86,7 @@ export default function DesignerApplicationStatus() {
         setApplication(savedApplication);
         setSimulatedStatus(getStatusKey(savedApplication.status));
       }
-      apiClient.get(`/designer-applications/${encodeURIComponent(applicationIdFromUrl)}`)
+      apiClient.get(`/personal-stylist-applications/${encodeURIComponent(applicationIdFromUrl)}`)
         .then((response) => {
           setApplication((current) => ({ ...(current || {}), ...response.data }));
           setSimulatedStatus(getStatusKey(response.data.status));
@@ -103,10 +103,32 @@ export default function DesignerApplicationStatus() {
   }, [applicationIdFromUrl]);
 
   useEffect(() => {
+    if (applicationIdFromUrl || user?.role !== 'personal_stylist_applicant') return undefined;
+    let active = true;
+    setLoading(true);
+    setError('');
+    apiClient.get('/auth/personal-stylist-applications/mine')
+      .then(({ data }) => {
+        if (active && data.applicationId) {
+          setSearchParams({ applicationId: data.applicationId }, { replace: true });
+        } else if (active) {
+          setError('No application is linked to this account yet.');
+        }
+      })
+      .catch((requestError) => {
+        if (active) setError(requestError.message || 'Could not load the application linked to this account.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => { active = false; };
+  }, [applicationIdFromUrl, setSearchParams, user?.role]);
+
+  useEffect(() => {
     if (!application?.applicationId || !user?.emailVerified
       || user.email?.trim().toLowerCase() !== application.email?.trim().toLowerCase()) return undefined;
     let active = true;
-    apiClient.get('/auth/designer-applications/mine')
+    apiClient.get('/auth/personal-stylist-applications/mine')
       .then(({ data }) => {
         if (active && data.applicationId === application.applicationId) {
           setApplicationLinked(true);
@@ -153,7 +175,7 @@ export default function DesignerApplicationStatus() {
     setEditError('');
     setEditMessage('');
     try {
-      const response = await apiClient.put(`/designer-applications/${encodeURIComponent(application.applicationId)}`, {
+      const response = await apiClient.put(`/personal-stylist-applications/${encodeURIComponent(application.applicationId)}`, {
         fullName: editDraft.fullName.trim(),
         phone: editDraft.phone.trim(),
         email: editDraft.email.trim(),
@@ -329,7 +351,7 @@ export default function DesignerApplicationStatus() {
         </Link>
         <nav className="zorevi-status-header__actions" aria-label="Support and account">
           <a className="zorevi-status-header__help" href="#designer-status-support">Help &amp; Support</a>
-          <Link to="/designer/login" className="zorevi-status-login">Personal Stylist Login</Link>
+          <Link to="/personal-stylist/login" className="zorevi-status-login">Personal Stylist Login</Link>
         </nav>
       </header>
 
@@ -362,7 +384,7 @@ export default function DesignerApplicationStatus() {
 
               {!isApproved && !changesRequested && !user && (
                 <div className="zorevi-status-account-link">
-                  <Link className="zorevi-btn zorevi-btn--primary" to={`/designer/register?applicationId=${encodeURIComponent(application.applicationId)}`}>
+                  <Link className="zorevi-btn zorevi-btn--primary" to={`/personal-stylist/register?applicationId=${encodeURIComponent(application.applicationId)}`}>
                     Create account and verify email
                   </Link>
                   <p>Create an account with {application.email}. After email verification, you’ll return here to link it before admin approval.</p>
@@ -544,7 +566,7 @@ export default function DesignerApplicationStatus() {
                 </button>
               </div>
             </form>
-            <Link to="/designer/apply" className="zorevi-status-empty__back">Return to personal stylist application</Link>
+            <Link to="/personal-stylist/apply" className="zorevi-status-empty__back">Return to personal stylist application</Link>
           </section>
         )}
       </main>

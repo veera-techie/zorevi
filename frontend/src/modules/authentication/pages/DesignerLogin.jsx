@@ -83,10 +83,17 @@ export default function DesignerLogin() {
     if (Object.keys(nextErrors).length) return;
 
     try {
-      const res = await login('designer', email.trim(), password);
+      const res = await login('personal_stylist', email.trim(), password);
       if (res.success) {
-        addToast('Welcome back to your Personal Stylist Studio!', 'success');
-        navigate('/designer');
+        const isApplicant = res.user?.role === 'personal_stylist_applicant'
+          || res.user?.roles?.includes('personal_stylist_applicant');
+        if (isApplicant) {
+          addToast('Signed in. Here is your application status.', 'success');
+          navigate('/personal-stylist/application-status');
+        } else {
+          addToast('Welcome back to your Personal Stylist Studio!', 'success');
+          navigate('/personal-stylist');
+        }
       } else {
         setSubmitError(res.error || 'Invalid personal stylist credentials.');
         addToast(res.error || 'Invalid personal stylist credentials', 'error');
@@ -181,7 +188,7 @@ export default function DesignerLogin() {
             />
             <span>Keep me logged in</span>
           </label>
-          <Link to="/designer/forgot-password" className="zorevi-auth-link">
+          <Link to="/personal-stylist/forgot-password" className="zorevi-auth-link">
             Forgot password?
           </Link>
         </div>
@@ -193,13 +200,13 @@ export default function DesignerLogin() {
 
       <p className="zorevi-auth-footer-prompt">
         New to Zorevi?{' '}
-        <Link to="/designer/apply" className="zorevi-auth-link">
+        <Link to="/personal-stylist/apply" className="zorevi-auth-link">
           Become a Partner →
         </Link>
       </p>
 
       <div className="zorevi-auth-status-cta">
-        <Link to="/designer/application-status" className="zorevi-auth-status-link">
+        <Link to="/personal-stylist/application-status" className="zorevi-auth-status-link">
           Track Application Status
         </Link>
       </div>

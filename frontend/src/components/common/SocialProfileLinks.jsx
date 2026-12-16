@@ -36,7 +36,7 @@ const safeSocialUrl = (value) => {
   }
 };
 
-export default function SocialProfileLinks({ accounts = {}, owner = 'Designer', className = '' }) {
+export default function SocialProfileLinks({ accounts = {}, owner = 'Personal Stylist', className = '' }) {
   return (
     <div className={`social-profile-links ${className}`.trim()} role="group" aria-label={`${owner} social profiles`}>
       {SOCIAL_PLATFORMS.map(({ key, label, color }) => {

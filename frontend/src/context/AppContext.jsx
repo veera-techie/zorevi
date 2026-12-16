@@ -30,14 +30,14 @@ const DATABASE_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-
 
 async function resolveBookingDesigner(designer, fallbackId, fallbackCode) {
   const designerId = designer?.id || fallbackId;
-  const designerCode = designer?.designerCode || fallbackCode;
+  const designerCode = designer?.personalStylistCode || designer?.designerCode || fallbackCode;
   if (DATABASE_ID_PATTERN.test(designerId || '')) return { designerId, designerCode };
   if (designerCode) return { designerCode };
 
   const name = designer?.name?.trim().toLocaleLowerCase('en');
   if (!name) throw new Error('Select a personal stylist profile linked to an active account.');
 
-  const { data } = await apiClient.get('/catalog/designers');
+  const { data } = await apiClient.get('/catalog/personal-stylists');
   if (!Array.isArray(data)) throw new Error('Could not resolve the selected personal stylist profile.');
   const matches = data.filter((profile) => profile.name?.trim().toLocaleLowerCase('en') === name);
   if (matches.length !== 1) {
@@ -45,7 +45,22 @@ async function resolveBookingDesigner(designer, fallbackId, fallbackCode) {
       ? 'More than one active personal stylist has this name. Open a verified personal stylist profile and try again.'
       : 'This sample personal stylist profile is not linked to an active personal stylist account yet.');
   }
-  return { designerId: matches[0].id, designerCode: matches[0].designerCode };
+  return {
+    designerId: matches[0].id,
+    designerCode: matches[0].personalStylistCode || matches[0].designerCode,
+  };
+}
+
+function normalizeServerBooking(booking) {
+  if (!booking || typeof booking !== 'object') return booking;
+  return {
+    ...booking,
+    designerId: booking.personalStylistId || booking.designerId,
+    designerCode: booking.personalStylistCode || booking.designerCode,
+    designerName: booking.personalStylistName || booking.designerName,
+    designerFee: booking.personalStylistFee ?? booking.designerFee,
+    designerNote: booking.personalStylistNote ?? booking.designerNote,
+  };
 }
 
 function resolveNotificationTimestamp(notif) {
@@ -65,7 +80,7 @@ function normalizeNotification(notif, roleHint = 'customer') {
   const type = notif.type || (notif.paymentStatus || /advance|payment|paid|invoice/i.test(notif.title || '') ? 'payment' : 'booking');
   const link = notif.link || (
     notif.bookingId
-      ? (roleHint === 'designer' ? '/designer/booking-requests' : `/customer/bookings/${notif.bookingId}`)
+      ? (roleHint === 'designer' ? '/personal-stylist/booking-requests' : `/customer/bookings/${notif.bookingId}`)
       : undefined
   );
   return {
@@ -143,8 +158,9 @@ export function AppProvider({ children }) {
   const refreshBookings = useCallback(async () => {
     const requestId = ++bookingRefreshRequestRef.current;
     const { data } = await apiClient.get('/bookings');
-    if (requestId === bookingRefreshRequestRef.current && Array.isArray(data)) setBookings(data);
-    return data;
+    const bookingsFromServer = Array.isArray(data) ? data.map(normalizeServerBooking) : data;
+    if (requestId === bookingRefreshRequestRef.current && Array.isArray(bookingsFromServer)) setBookings(bookingsFromServer);
+    return bookingsFromServer;
   }, []);
 
   useEffect(() => {
@@ -181,15 +197,25 @@ export function AppProvider({ children }) {
     }).catch((error) => { if (active) addToast(error.message || 'Could not load notifications.', 'error'); });
     if (roles.includes('customer')) {
       apiClient.get('/customer/wishlist').then(({ data }) => {
-        if (active && Array.isArray(data)) setWishlist(data.map((item) => ({ id: item.id, type: item.type.toLowerCase(), itemId: item.itemId, item: item.item, addedAt: item.createdAt })));
+        if (active && Array.isArray(data)) setWishlist(data.map((item) => {
+          const type = String(item.personalStylistType || item.type).toLowerCase();
+          return {
+            id: item.id,
+            type: type === 'personal_stylist' ? 'designer' : type,
+            itemId: item.itemId,
+            item: item.item,
+            addedAt: item.createdAt,
+          };
+        }));
       }).catch((error) => { if (active) addToast(error.message || 'Could not load your wishlist.', 'error'); });
     }
     return () => { active = false; };
   }, [isAuthenticated, sessionVerified, user?.id, addToast]);
 
   const applyServerBooking = useCallback((booking) => {
-    setBookings((previous) => [booking, ...previous.filter((item) => item.id !== booking.id)]);
-    return booking;
+    const normalized = normalizeServerBooking(booking);
+    setBookings((previous) => [normalized, ...previous.filter((item) => item.id !== normalized.id)]);
+    return normalized;
   }, []);
 
   const clearBookingConfirmation = useCallback(() => {
@@ -304,11 +330,12 @@ export function AppProvider({ children }) {
 
   const toggleWishlist = useCallback(async (type, itemId, item = {}) => {
     const normalizedType = String(type).toLowerCase();
+    const apiType = normalizedType === 'designer' ? 'personal_stylist' : normalizedType;
     const exists = wishlist.find((w) => w.type === normalizedType && w.itemId === itemId);
     if (isAuthenticated) {
       try {
-        if (exists) await apiClient.delete(`/customer/wishlist/${encodeURIComponent(normalizedType)}/${encodeURIComponent(itemId)}`);
-        else await apiClient.post('/customer/wishlist', { type: normalizedType.toUpperCase(), itemId: String(itemId), item });
+        if (exists) await apiClient.delete(`/customer/wishlist/${encodeURIComponent(apiType)}/${encodeURIComponent(itemId)}`);
+        else await apiClient.post('/customer/wishlist', { type: apiType.toUpperCase(), itemId: String(itemId), item });
       } catch (error) { addToast(error.message || 'Could not update your wishlist.', 'error'); return false; }
     }
     setWishlist((prev) => exists ? prev.filter((w) => w.id !== exists.id) : [...prev, { id: `wish-${Date.now()}`, type: normalizedType, itemId, item, addedAt: new Date().toISOString() }]);
@@ -373,8 +400,8 @@ export function AppProvider({ children }) {
         const selectedService = Array.isArray(draft.services) ? draft.services[0] : draft.service;
         const resolvedDesigner = await resolveBookingDesigner(designer, draft.designerId, draft.designerCode);
         const response = await apiClient.post('/bookings', {
-          designerId: resolvedDesigner.designerId,
-          designerCode: resolvedDesigner.designerCode,
+          personalStylistId: resolvedDesigner.designerId,
+          personalStylistCode: resolvedDesigner.designerCode,
           serviceId: draft.serviceId || (typeof selectedService === 'string' && /^[0-9a-f-]{36}$/i.test(selectedService) ? selectedService : null),
           serviceName: typeof selectedService === 'string' ? selectedService : selectedService?.name,
           date: draft.date,
@@ -388,8 +415,7 @@ export function AppProvider({ children }) {
           shoppingBudget: draft.shoppingBudget,
           notes: draft.notes || draft.outfitRequirements,
         });
-        const saved = response.data;
-        applyServerBooking(saved);
+        const saved = applyServerBooking(response.data);
         setBookingConfirmation(saved);
         return saved;
       }
@@ -456,7 +482,7 @@ export function AppProvider({ children }) {
             time: now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
             completed: true,
           },
-          { step: 'Designer Approval', date: 'Pending designer review', completed: false, active: true },
+          { step: 'Personal Stylist Approval', date: 'Pending personal stylist review', completed: false, active: true },
           { step: '30% Advance Payment', date: 'Awaiting approval', completed: false },
           { step: 'Styling Session', date: formatDate(requestedDate, requestedDate), completed: false },
           { step: 'Completed', date: '', completed: false },
@@ -482,7 +508,7 @@ export function AppProvider({ children }) {
         timestamp: nowIso,
         read: false,
         bookingId: newBooking.id,
-        link: '/designer/booking-requests',
+        link: '/personal-stylist/booking-requests',
       };
       setDesignerNotifications((prev) => [designerNotif, ...prev]);
 
@@ -492,7 +518,7 @@ export function AppProvider({ children }) {
         type: 'booking',
         role: 'customer',
         title: 'Booking Request Submitted',
-        message: `Your request (#${newBooking.id}) with ${newBooking.designerName} for ${formatDate(newBooking.date, newBooking.date)} at ${newBooking.startTime} is pending designer approval.`,
+        message: `Your request (#${newBooking.id}) with ${newBooking.designerName} for ${formatDate(newBooking.date, newBooking.date)} at ${newBooking.startTime} is pending Personal Stylist approval.`,
         timestamp: nowIso,
         read: false,
         bookingId: newBooking.id,
@@ -513,7 +539,7 @@ export function AppProvider({ children }) {
       }
       const selectedService = Array.isArray(draft.services) ? draft.services[0] : draft.service;
       const response = await apiClient.post('/bookings/group', {
-        designerIds,
+        personalStylistIds: designerIds,
         serviceName: typeof selectedService === 'string' ? selectedService : selectedService?.name,
         date: draft.date,
         time: draft.time || draft.startTime,
@@ -526,7 +552,7 @@ export function AppProvider({ children }) {
         shoppingBudget: draft.shoppingBudget,
         notes: draft.notes || draft.outfitRequirements,
       });
-      const createdList = Array.isArray(response.data) ? response.data : [];
+      const createdList = Array.isArray(response.data) ? response.data.map(normalizeServerBooking) : [];
       createdList.forEach((b) => applyServerBooking(b));
       if (createdList[0]) setBookingConfirmation(createdList[0]);
       return createdList;
@@ -553,7 +579,7 @@ export function AppProvider({ children }) {
             status: 'Awaiting Payment',
             updatedAt: nowIso,
             timeline: (b.timeline || []).map((item) => {
-              if (item.step === 'Designer Confirmation' || item.step === 'Designer Approval') {
+              if (['Designer Confirmation', 'Designer Approval', 'Personal Stylist Confirmation', 'Personal Stylist Approval'].includes(item.step)) {
                 return { ...item, date: 'Accepted just now', completed: true, active: false };
               }
               if (item.step === '30% Advance Payment') {
@@ -566,7 +592,7 @@ export function AppProvider({ children }) {
       );
 
       const target = bookings.find((b) => b.id === bookingId);
-      const designerName = target?.designerName || 'Your designer';
+      const designerName = target?.designerName || 'Your Personal Stylist';
 
       // Notify Customer
       const notif = {
@@ -606,7 +632,7 @@ export function AppProvider({ children }) {
             declineReason: reason,
             updatedAt: nowIso,
             timeline: (b.timeline || []).map((item) => {
-              if (item.step === 'Designer Confirmation' || item.step === 'Designer Approval') {
+              if (['Designer Confirmation', 'Designer Approval', 'Personal Stylist Confirmation', 'Personal Stylist Approval'].includes(item.step)) {
                 return { ...item, date: `Declined: ${reason}`, completed: false, active: false };
               }
               return item;
@@ -621,7 +647,7 @@ export function AppProvider({ children }) {
         type: 'booking',
         role: 'customer',
         title: 'Booking Request Update',
-        message: `${target?.designerName || 'Designer'} was unable to accept booking #${bookingId}: ${reason}`,
+        message: `${target?.designerName || 'Your Personal Stylist'} was unable to accept booking #${bookingId}: ${reason}`,
         timestamp: nowIso,
         read: false,
         bookingId,
@@ -655,7 +681,7 @@ export function AppProvider({ children }) {
             designerNote: note,
             updatedAt: nowIso,
             timeline: (b.timeline || []).map((item) => {
-              if (item.step === 'Designer Confirmation' || item.step === 'Designer Approval') {
+              if (['Designer Confirmation', 'Designer Approval', 'Personal Stylist Confirmation', 'Personal Stylist Approval'].includes(item.step)) {
                 return { ...item, date: `Alternative suggested: ${proposedDate} at ${proposedTime}`, active: true };
               }
               return item;
@@ -670,7 +696,7 @@ export function AppProvider({ children }) {
         type: 'booking',
         role: 'customer',
         title: 'Alternative Slot Proposed',
-        message: `${target?.designerName || 'Designer'} suggested an alternative slot for #${bookingId}: ${formatDate(proposedDate, proposedDate)} at ${proposedTime}.`,
+        message: `${target?.designerName || 'Your Personal Stylist'} suggested an alternative slot for #${bookingId}: ${formatDate(proposedDate, proposedDate)} at ${proposedTime}.`,
         timestamp: nowIso,
         read: false,
         bookingId,
@@ -767,7 +793,7 @@ export function AppProvider({ children }) {
         type: 'booking',
         role: 'customer',
         title: 'Booking Cancelled',
-        message: `Booking #${bookingId} with ${target?.designerName || 'Designer'} has been cancelled.`,
+        message: `Booking #${bookingId} with ${target?.designerName || 'Personal Stylist'} has been cancelled.`,
         timestamp: nowIso,
         read: false,
         bookingId,
@@ -829,8 +855,8 @@ export function AppProvider({ children }) {
         role: 'customer',
         title: balanceDue > 0 ? 'Session Completed — Balance Due' : 'Session Completed',
         message: balanceDue > 0
-          ? `Your styling session #${bookingId} with ${target?.designerName || 'your designer'} is complete. Pay the remaining ₹${balanceDue.toFixed(2)} balance to finish your booking payment.`
-          : `Your styling session #${bookingId} with ${target?.designerName || 'your designer'} is marked as completed.`,
+          ? `Your styling session #${bookingId} with ${target?.designerName || 'your Personal Stylist'} is complete. Pay the remaining ₹${balanceDue.toFixed(2)} balance to finish your booking payment.`
+          : `Your styling session #${bookingId} with ${target?.designerName || 'your Personal Stylist'} is marked as completed.`,
         timestamp: nowIso,
         read: false,
         bookingId,

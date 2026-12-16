@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/auth/designer-applications")
+@RequestMapping({"/api/auth/personal-stylist-applications", "/api/auth/designer-applications"})
 public class DesignerApplicationAccountLinkController {
     private final DesignerApplicationAccountLinkService service;
 

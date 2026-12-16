@@ -74,8 +74,8 @@ export default function DesignerCard({
   };
 
   const profileUrl = role === 'customer'
-    ? `/customer/designers/${designer.id}`
-    : `/explore/designers/${designer.id}`;
+    ? `/customer/personal-stylists/${designer.id}`
+    : `/explore/personal-stylists/${designer.id}`;
 
   if (variant === 'dashboard') {
     return (

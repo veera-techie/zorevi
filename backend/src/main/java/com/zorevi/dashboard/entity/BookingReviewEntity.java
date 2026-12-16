@@ -14,10 +14,10 @@ public class BookingReviewEntity {
     @Id @GeneratedValue(strategy=GenerationType.UUID) private UUID id;
     @Column(name="booking_id",nullable=false,unique=true) private UUID bookingId;
     @Column(name="customer_id",nullable=false) private UUID customerId;
-    @Column(name="designer_id",nullable=false) private UUID designerId;
+    @Column(name="personal_stylist_id",nullable=false) private UUID designerId;
     @Column(nullable=false) private short rating;
     @Column(nullable=false,columnDefinition="text") private String comment;
-    @Column(name="designer_response",columnDefinition="text") private String designerResponse;
+    @Column(name="personal_stylist_response",columnDefinition="text") private String designerResponse;
     @Column(name="moderation_status",nullable=false,length=20) private String moderationStatus="PUBLISHED";
     @Column(name="created_at",nullable=false) private Instant createdAt;
     @Column(name="updated_at",nullable=false) private Instant updatedAt;

@@ -47,8 +47,8 @@ export default function PublicNavbar() {
   const wishlistCount = isAuthenticated && role === 'customer' ? (wishlist?.length || 0) : 0;
 
   const isStylistsActive = location.pathname.startsWith('/personal-stylists')
-    || location.pathname.startsWith('/explore/designers')
-    || location.pathname.startsWith('/designers');
+    || location.pathname.startsWith('/explore/personal-stylists')
+    || location.pathname.startsWith('/personal-stylists');
   const isHubsActive = location.pathname.startsWith('/explore/fashion-hubs')
     || location.pathname.startsWith('/fashion-hubs')
     || location.pathname.startsWith('/malls');
@@ -143,7 +143,7 @@ export default function PublicNavbar() {
 
             <Link
               to="/for-personal-stylists"
-              className={`navbar__btn-designer ${location.pathname === '/for-personal-stylists' || location.pathname === '/for-designers' ? 'is-active' : ''}`}
+              className={`navbar__btn-designer ${location.pathname === '/for-personal-stylists' || location.pathname === '/for-personal-stylists' ? 'is-active' : ''}`}
             >
               For Personal Stylists
             </Link>

@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
-@RequestMapping("/api/designer/profile/locations")
+@RequestMapping({"/api/personal-stylist/profile/locations", "/api/designer/profile/locations"})
 public class DesignerStoreLocationController {
     private final DesignerStoreLocationService locations;
 

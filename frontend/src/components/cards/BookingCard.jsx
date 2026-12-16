@@ -16,10 +16,10 @@ export default function BookingCard({
   const personId = isCustomer ? booking.designerId : booking.customerId;
   const detailsUrl = isCustomer
     ? `/customer/bookings/${booking.id}`
-    : `/designer/bookings/${booking.id}`;
+    : `/personal-stylist/bookings/${booking.id}`;
   const chatUrl = isCustomer
     ? `/customer/bookings/${booking.id}/messages`
-    : `/designer/bookings/${booking.id}/messages`;
+    : `/personal-stylist/bookings/${booking.id}/messages`;
 
   const getBadgeVariant = (status) => {
     switch (status) {

@@ -213,10 +213,10 @@ export const mockDesigners = [
       { id: 'sp2', title: 'Designer Saree', image: '/images/sneha-portfolio-2.jpg', category: 'Ethnic' },
     ],
     workHistory: [
-      { company: 'Khurana Couture', role: 'Founder & Lead Designer', period: '2019 – Present' },
+      { company: 'Khurana Couture', role: 'Founder & Lead Personal Stylist', period: '2019 – Present' },
     ],
     certifications: ['Fashion Design – Pearl Academy'],
-    achievements: ['Top Rated Designer 2025', 'Wedding Specialist Award'],
+    achievements: ['Top Rated Personal Stylist 2025', 'Wedding Specialist Award'],
   },
   {
     id: 'des-004',
@@ -816,7 +816,7 @@ export const mockBookings = [
     },
     timeline: [
       { step: 'Request Submitted', date: '21 Nov', time: '11:30 AM', completed: true },
-      { step: 'Designer Confirmation', date: 'Pending review', completed: false, active: true },
+      { step: 'Personal Stylist Confirmation', date: 'Pending review', completed: false, active: true },
       { step: '30% Advance Payment', date: 'Awaiting confirmation', completed: false },
       { step: 'Styling Session', date: '27 Nov, 11:00 AM', completed: false },
       { step: 'Completed', date: '', completed: false },
@@ -869,7 +869,7 @@ export const mockBookings = [
     },
     timeline: [
       { step: 'Request Submitted', date: '20 Nov', time: '04:15 PM', completed: true },
-      { step: 'Designer Confirmation', date: 'Confirmed by Aarohi', completed: true },
+      { step: 'Personal Stylist Confirmation', date: 'Confirmed by Aarohi', completed: true },
       { step: '30% Advance Payment', date: 'Ready to pay (₹300)', active: true, completed: false },
       { step: 'Styling Session', date: '28 Nov, 03:00 PM', completed: false },
       { step: 'Completed', date: '', completed: false },
@@ -921,7 +921,7 @@ export const mockBookings = [
     },
     timeline: [
       { step: 'Request Submitted', date: '19 Nov', completed: true },
-      { step: 'Designer Confirmation', date: '19 Nov', completed: true },
+      { step: 'Personal Stylist Confirmation', date: '19 Nov', completed: true },
       { step: '30% Advance Payment', date: 'Paid ₹270 via UPI', completed: true },
       { step: 'Styling Session', date: '29 Nov, 05:00 PM', active: true, completed: false },
       { step: 'Completed', date: '', completed: false },
@@ -966,7 +966,7 @@ export const mockBookings = [
     },
     timeline: [
       { step: 'Request Submitted', completed: true },
-      { step: 'Designer Confirmation', completed: true },
+      { step: 'Personal Stylist Confirmation', completed: true },
       { step: '30% Advance Payment', completed: true },
       { step: 'Styling Session', completed: true },
       { step: 'Completed', date: '15 Nov', time: '1:00 PM', completed: true },
@@ -1454,7 +1454,7 @@ export const mockDesignerNotifications = [
     message: 'Bridal Styling • Sun, 24 Nov • 11:00 AM',
     timestamp: '2025-11-18T10:00:00',
     read: false,
-    link: '/designer/booking-requests',
+    link: '/personal-stylist/booking-requests',
     icon: 'Calendar',
   },
   {
@@ -1464,7 +1464,7 @@ export const mockDesignerNotifications = [
     message: '"Amazing styling experience!"',
     timestamp: '2025-11-17T14:30:00',
     read: false,
-    link: '/designer/reviews',
+    link: '/personal-stylist/reviews',
     icon: 'Star',
   },
   {
@@ -1474,7 +1474,7 @@ export const mockDesignerNotifications = [
     message: 'Booking #ZV-8402 • Bridal Styling',
     timestamp: '2025-11-16T16:00:00',
     read: true,
-    link: '/designer/earnings',
+    link: '/personal-stylist/earnings',
     icon: 'CreditCard',
   },
   {
@@ -1484,7 +1484,7 @@ export const mockDesignerNotifications = [
     message: 'Could you share the exact meeting point at the mall?',
     timestamp: '2025-11-22T10:28:00',
     read: false,
-    link: '/designer/bookings/ZV-8402/messages',
+    link: '/personal-stylist/bookings/ZV-8402/messages',
     icon: 'MessageCircle',
   },
 ];

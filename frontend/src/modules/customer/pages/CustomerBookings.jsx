@@ -272,7 +272,7 @@ export default function CustomerBookings() {
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                         <Link
-                          to={`/customer/designers/${b.designerId || 'des-001'}`}
+                          to={`/customer/personal-stylists/${b.designerId || 'des-001'}`}
                           style={{ textDecoration: 'none', color: '#1E1B4B', fontWeight: '800', fontSize: '1.05rem' }}
                         >
                           {b.designerName || 'Aarohi Mehta'}
@@ -482,7 +482,7 @@ export default function CustomerBookings() {
           <p style={{ fontSize: '0.88rem', color: '#6B7280', margin: '0 0 20px 0' }}>
             Looking to style an outfit for an upcoming wedding, party, or casual wardrobe refresh?
           </p>
-          <Link to="/customer/designers" className="zorevi-btn zorevi-btn--primary">
+          <Link to="/customer/personal-stylists" className="zorevi-btn zorevi-btn--primary">
             <span>Find Personal Stylists</span>
             <ArrowRight size={15} />
           </Link>

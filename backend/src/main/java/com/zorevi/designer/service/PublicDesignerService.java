@@ -77,7 +77,7 @@ public class PublicDesignerService {
                 .map(DesignerProfileEntity::getUserId)
                 .toList();
         Map<UUID, String> designerCodesById = new HashMap<>();
-        for (UserRepository.PublicDesignerIdentity identity : users.findPublicDesignerIdentities(candidateIds, UserRole.DESIGNER)) {
+        for (UserRepository.PublicDesignerIdentity identity : users.findPublicDesignerIdentities(candidateIds, UserRole.PERSONAL_STYLIST)) {
             designerCodesById.put(identity.getId(), identity.getDesignerCode());
         }
         if (designerCodesById.isEmpty()) {
@@ -116,7 +116,7 @@ public class PublicDesignerService {
     @Transactional(readOnly = true, transactionManager = "transactionManager")
     public PublicDesignerDetailResponse get(UUID userId) {
         DesignerProfileEntity profile = profiles.findById(userId).filter(DesignerProfileEntity::isActive)
-                .filter(candidate -> users.findById(candidate.getUserId()).map(user -> user.getRoles().contains(UserRole.DESIGNER)).orElse(false))
+                .filter(candidate -> users.findById(candidate.getUserId()).map(user -> user.getRoles().contains(UserRole.PERSONAL_STYLIST)).orElse(false))
                 .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
                         org.springframework.http.HttpStatus.NOT_FOUND, "Personal stylist profile not found."));
         List<PublicReviewResponse> publicReviews = publicReviews(userId);

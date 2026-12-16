@@ -139,7 +139,7 @@ public class BookingController {
             @Valid @RequestBody(required = false) NoShowReportRequest request) {
         UserEntity actor = user(auth);
         String note = request == null ? null : request.note();
-        BookingEntity updated = actor.getRoles().contains(com.zorevi.user.entity.UserRole.DESIGNER)
+        BookingEntity updated = actor.getRoles().contains(com.zorevi.user.entity.UserRole.PERSONAL_STYLIST)
                 ? noShowService.reportCustomerNoShow(actor, reference, note)
                 : noShowService.reportStylistNoShow(actor, reference, note);
         return service.response(updated);

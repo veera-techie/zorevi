@@ -57,7 +57,7 @@ export default function DesignerServices() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([apiClient.get('/designer/catalog/services'), apiClient.get('/catalog/categories')])
+    Promise.all([apiClient.get('/personal-stylist/catalog/services'), apiClient.get('/catalog/categories')])
       .then(([serviceResponse, categoryResponse]) => {
         if (!active) return;
         setServices((serviceResponse.data || []).map(mapService));
@@ -65,7 +65,7 @@ export default function DesignerServices() {
       })
       .catch((error) => { if (active) addToast(error.message || 'Could not load your services.', 'error'); })
       .finally(() => { if (active) setLoading(false); });
-    apiClient.get('/designer/profile')
+    apiClient.get('/personal-stylist/profile')
       .then(({ data }) => {
         if (active) setProfile(data);
       })
@@ -90,7 +90,7 @@ export default function DesignerServices() {
 
     setRateSaving(true);
     try {
-      const response = await apiClient.put('/designer/profile', {
+      const response = await apiClient.put('/personal-stylist/profile', {
         displayName: profile.displayName,
         title: profile.title,
         phone: profile.phone,
@@ -128,8 +128,8 @@ export default function DesignerServices() {
       active: next.isActive,
     };
     const response = service.id
-      ? await apiClient.put(`/designer/catalog/services/${service.id}`, payload)
-      : await apiClient.post('/designer/catalog/services', payload);
+      ? await apiClient.put(`/personal-stylist/catalog/services/${service.id}`, payload)
+      : await apiClient.post('/personal-stylist/catalog/services', payload);
     return mapService(response.data);
   };
 

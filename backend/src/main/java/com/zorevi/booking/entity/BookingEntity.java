@@ -28,7 +28,7 @@ public class BookingEntity {
     @Column(name = "customer_id", nullable = false)
     private UUID customerId;
 
-    @Column(name = "designer_id", nullable = false)
+    @Column(name = "personal_stylist_id", nullable = false)
     private UUID designerId;
 
     @Column(name = "service_id")
@@ -40,10 +40,10 @@ public class BookingEntity {
     @Column(name = "customer_email", nullable = false, length = 320)
     private String customerEmail;
 
-    @Column(name = "designer_name", nullable = false, length = 160)
+    @Column(name = "personal_stylist_name", nullable = false, length = 160)
     private String designerName;
 
-    @Column(name = "designer_code", length = 64)
+    @Column(name = "personal_stylist_code", length = 64)
     private String designerCode;
 
     @Column(name = "service_name", nullable = false, length = 180)
@@ -112,7 +112,7 @@ public class BookingEntity {
     @Column(name = "decline_reason", length = 500)
     private String declineReason;
 
-    @Column(name = "designer_note", length = 1000)
+    @Column(name = "personal_stylist_note", length = 1000)
     private String designerNote;
 
     @Column(name = "advance_paid_at")

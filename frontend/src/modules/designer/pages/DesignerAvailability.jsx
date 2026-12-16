@@ -171,7 +171,7 @@ export default function DesignerAvailability() {
 
   useEffect(() => {
     let active = true;
-    apiClient.get('/designer/availability').then(({ data }) => {
+    apiClient.get('/personal-stylist/availability').then(({ data }) => {
       if (!active) return;
       setVacationMode(Boolean(data.vacationMode));
       setBlockedDates((data.exceptions || []).filter((item) => item.unavailable).map((item) => item.date));
@@ -213,7 +213,7 @@ export default function DesignerAvailability() {
       return;
     }
     try {
-      await apiClient.put('/designer/availability/weekly', { days: draftSchedule.map((item) => ({
+      await apiClient.put('/personal-stylist/availability/weekly', { days: draftSchedule.map((item) => ({
         dayOfWeek: WEEKDAY_NUMBERS[item.day.split(',')[0]], enabled: item.status !== 'blocked',
         startTime: item.start, endTime: item.end,
         breakStart: item.hasBreak ? item.breakStart : null, breakEnd: item.hasBreak ? item.breakEnd : null,
@@ -225,7 +225,7 @@ export default function DesignerAvailability() {
   };
 
   const handleToggleVacation = async () => {
-    try { await apiClient.put('/designer/availability/vacation', { enabled: !vacationMode }); }
+    try { await apiClient.put('/personal-stylist/availability/vacation', { enabled: !vacationMode }); }
     catch (error) { addToast(error.message || 'Could not update vacation mode.', 'error'); return; }
     setVacationMode(!vacationMode);
     addToast(
@@ -337,8 +337,8 @@ export default function DesignerAvailability() {
           {selectedDay && selectedDay >= todayKey && <button type="button" className="zorevi-btn zorevi-btn--outline zorevi-btn--full" style={{ marginTop: '14px' }} onClick={async () => {
             const blocked = blockedDates.includes(selectedDay);
             try {
-              if (blocked) await apiClient.delete(`/designer/availability/exceptions/${selectedDay}`);
-              else await apiClient.put(`/designer/availability/exceptions/${selectedDay}`, { unavailable: true, note: 'Blocked by designer' });
+              if (blocked) await apiClient.delete(`/personal-stylist/availability/exceptions/${selectedDay}`);
+              else await apiClient.put(`/personal-stylist/availability/exceptions/${selectedDay}`, { unavailable: true, note: 'Blocked by personal stylist' });
               setBlockedDates((items) => blocked ? items.filter((date) => date !== selectedDay) : [...items, selectedDay]);
               addToast(blocked ? 'Date reopened.' : 'Date blocked.', 'success');
             } catch (error) { addToast(error.message || 'Could not update the date.', 'error'); }

@@ -22,7 +22,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.io.IOException;
 
 @RestController
-@RequestMapping("/api/designer/profile")
+@RequestMapping({"/api/personal-stylist/profile", "/api/designer/profile"})
 public class DesignerProfileController {
     private final DesignerProfileService profiles;
 

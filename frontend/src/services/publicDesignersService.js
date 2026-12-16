@@ -59,7 +59,7 @@ export function mapPublicDesigner(designer) {
 
   return {
     id: designer.id,
-    designerCode: designer.designerCode,
+    designerCode: designer.personalStylistCode || designer.designerCode,
     name: designer.name,
     title: designer.title || 'Personal Stylist',
     city,
@@ -93,7 +93,7 @@ export async function fetchPublicDesigners(city) {
     return inFlightRequests.get(key);
   }
 
-  const request = apiClient.get(`/catalog/designers?city=${encodeURIComponent(city || '')}`)
+  const request = apiClient.get(`/catalog/personal-stylists?city=${encodeURIComponent(city || '')}`)
     .then(({ data }) => {
       if (!Array.isArray(data)) throw new Error('The personal stylist directory returned an invalid response.');
       const mapped = data.map(mapPublicDesigner);

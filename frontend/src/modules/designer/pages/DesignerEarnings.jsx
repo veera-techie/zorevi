@@ -27,7 +27,7 @@ export default function DesignerEarnings() {
     setLoading(true);
     setError('');
     try {
-      const { data } = await apiClient.get('/designer/earnings/summary');
+      const { data } = await apiClient.get('/personal-stylist/earnings/summary');
       setSummary(data);
       if (data?.eligibleBookingsForPayout?.length > 0) {
         setSelectedBookingRef((prev) => prev || data.eligibleBookingsForPayout[0].bookingReference);
@@ -51,7 +51,7 @@ export default function DesignerEarnings() {
     }
     setSubmitting(true);
     try {
-      await apiClient.post(`/designer/earnings/payouts/${encodeURIComponent(selectedBookingRef)}`, {
+      await apiClient.post(`/personal-stylist/earnings/payouts/${encodeURIComponent(selectedBookingRef)}`, {
         payoutMethod,
         accountHolderName: accountHolderName.trim(),
         upiId: payoutMethod === 'UPI' ? upiId.trim() : null,

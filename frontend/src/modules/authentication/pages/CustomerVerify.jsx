@@ -22,8 +22,8 @@ export default function CustomerVerify() {
   const applicationId = query.get('applicationId') || '';
   const continueToApply = query.get('continueToApply') === '1';
   const continuePath = applicationId
-    ? `/designer/application-status?applicationId=${encodeURIComponent(applicationId)}`
-    : continueToApply ? '/designer/apply' : returnTo || '/customer';
+    ? `/personal-stylist/application-status?applicationId=${encodeURIComponent(applicationId)}`
+    : continueToApply ? '/personal-stylist/apply' : returnTo || '/customer';
 
   const handleVerify = async (event) => {
     event.preventDefault();
@@ -95,8 +95,8 @@ export default function CustomerVerify() {
         </p>
       </form>
       <p className="zorevi-auth-footer-prompt"><Link to={applicationId
-        ? `/designer/register?applicationId=${encodeURIComponent(applicationId)}`
-        : continueToApply ? '/designer/apply' : '/customer/register'} className="zorevi-auth-link">Back to registration</Link></p>
+        ? `/personal-stylist/register?applicationId=${encodeURIComponent(applicationId)}`
+        : continueToApply ? '/personal-stylist/apply' : '/customer/register'} className="zorevi-auth-link">Back to registration</Link></p>
     </AuthShell>
   );
 }

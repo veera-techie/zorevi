@@ -7,6 +7,24 @@ const SESSION_EVENT_KEY = 'zorevi-auth-session-change';
 const SESSION_EVENT_VERSION = 1;
 const SESSION_CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
+function normalizeSessionUser(user) {
+  if (!user) return null;
+  const normalizeRole = (role) => String(role || '').toLowerCase() === 'personal_stylist'
+    ? 'designer'
+    : String(role || '').toLowerCase();
+  const canonicalRole = String(user.role || '').toLowerCase() === 'designer'
+    || String(user.role || '').toLowerCase() === 'personal_stylist'
+    ? 'personal_stylist'
+    : null;
+  return {
+    ...user,
+    role: normalizeRole(user.role),
+    roles: Array.isArray(user.roles) ? [...new Set(user.roles.filter(Boolean).map(normalizeRole))] : [],
+    personalStylistRole: canonicalRole,
+    personalStylistId: user.personalStylistId || user.designerId || null,
+  };
+}
+
 function readCachedSessionUser() {
   if (typeof window === 'undefined' || !window.localStorage) return null;
   if (window.location.pathname.includes('/oauth/callback')) return null;
@@ -18,7 +36,7 @@ function readCachedSessionUser() {
     if (parsed.sentAt && Date.now() - Number(parsed.sentAt) > SESSION_CACHE_MAX_AGE_MS) {
       return null;
     }
-    return parsed.user;
+    return normalizeSessionUser(parsed.user);
   } catch {
     return null;
   }
@@ -53,10 +71,11 @@ export function AuthProvider({ children }) {
     const request = (async () => {
       try {
         const response = await apiClient.get('/auth/me');
-        setUser(response.data);
+        const normalizedUser = normalizeSessionUser(response.data);
+        setUser(normalizedUser);
         setSessionVerified(true);
-        publishSessionChange(response.data);
-        return response.data;
+        publishSessionChange(normalizedUser);
+        return normalizedUser;
       } catch (error) {
         if (error.status !== 401) console.error('Could not restore the account session.', error);
         setUser(null);
@@ -75,7 +94,7 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     const applySessionEvent = (event) => {
       if (!event || event.version !== SESSION_EVENT_VERSION) return;
-      setUser(event.user || null);
+      setUser(normalizeSessionUser(event.user));
       setSessionVerified(Boolean(event.user));
       setIsLoading(false);
     };
@@ -121,10 +140,11 @@ export function AuthProvider({ children }) {
     setIsLoading(true);
     try {
       const response = await apiClient.post('/auth/login', { role, username: identifier, password });
-      setUser(response.data);
+      const normalizedUser = normalizeSessionUser(response.data);
+      setUser(normalizedUser);
       setSessionVerified(true);
-      publishSessionChange(response.data);
-      return { success: true, user: response.data };
+      publishSessionChange(normalizedUser);
+      return { success: true, user: normalizedUser };
     } catch (error) {
       return { success: false, error: error.message };
     } finally {
@@ -153,10 +173,11 @@ export function AuthProvider({ children }) {
 
   const verifyEmail = useCallback(async (email, code) => {
     const response = await apiClient.post('/auth/email-verification/verify', { email, code });
-    setUser(response.data);
+    const normalizedUser = normalizeSessionUser(response.data);
+    setUser(normalizedUser);
     setSessionVerified(true);
-    publishSessionChange(response.data);
-    return response.data;
+    publishSessionChange(normalizedUser);
+    return normalizedUser;
   }, [publishSessionChange]);
 
   const resendEmailVerification = useCallback((email) =>

@@ -79,7 +79,7 @@ export default function CustomerBookingDetails({ isDesigner = false }) {
   const [selectedReplacementId, setSelectedReplacementId] = useState('');
   const [recoveryRefundMethod, setRecoveryRefundMethod] = useState('BANK');
 
-  const backPath = isDesigner ? '/designer/bookings' : '/customer/bookings';
+  const backPath = isDesigner ? '/personal-stylist/bookings' : '/customer/bookings';
 
   const loadServerBookingDetails = useCallback(async () => {
     if (!bookingId) return;
@@ -170,7 +170,7 @@ export default function CustomerBookingDetails({ isDesigner = false }) {
     setLoadingSlots(true);
     const dur = activeBooking.durationMinutes || 60;
     apiClient
-      .get(`/availability/designers/${encodeURIComponent(activeBooking.designerId)}/slots?date=${encodeURIComponent(newDate)}&durationMinutes=${dur}`)
+      .get(`/availability/personal-stylists/${encodeURIComponent(activeBooking.designerId)}/slots?date=${encodeURIComponent(newDate)}&durationMinutes=${dur}`)
       .then(({ data }) => {
         if (!active) return;
         const slots = Array.isArray(data) ? data : [];
@@ -304,7 +304,7 @@ export default function CustomerBookingDetails({ isDesigner = false }) {
     }
     const res = await chooseReassignmentRecovery(activeBooking.id, {
       choice: 'REASSIGN',
-      targetDesignerId: selectedReplacementId,
+      targetPersonalStylistId: selectedReplacementId,
       reason: 'Customer consented to free stylist reassignment',
     });
     if (res) {
@@ -529,7 +529,7 @@ export default function CustomerBookingDetails({ isDesigner = false }) {
                   >
                     <option value="">Choose replacement personal stylist…</option>
                     {reassignmentOptions.map((opt) => (
-                      <option key={opt.designerId} value={opt.designerId}>
+                      <option key={opt.personalStylistId || opt.designerId} value={opt.personalStylistId || opt.designerId}>
                         {opt.displayName} ({opt.city}) {opt.lastMinuteSlotOffer ? '• Last-Minute Open' : ''}
                       </option>
                     ))}
@@ -736,7 +736,7 @@ export default function CustomerBookingDetails({ isDesigner = false }) {
           </div>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             {!isDesigner && (
-              <Link to={`/customer/designers/${activeBooking.designerId}`} className="zorevi-btn zorevi-btn--outline zorevi-btn--sm">
+              <Link to={`/customer/personal-stylists/${activeBooking.designerId}`} className="zorevi-btn zorevi-btn--outline zorevi-btn--sm">
                 View Stylist Profile
               </Link>
             )}

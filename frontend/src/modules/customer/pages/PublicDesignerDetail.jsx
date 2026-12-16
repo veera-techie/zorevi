@@ -55,7 +55,7 @@ export default function PublicDesignerDetail() {
       <main className="discovery-page discovery-empty">
         <h1>Personal stylist profile not found</h1>
         <p>This sample profile may have been removed.</p>
-        <Link className="zorevi-btn zorevi-btn--outline" to="/explore/designers">Back to personal stylists</Link>
+        <Link className="zorevi-btn zorevi-btn--outline" to="/explore/personal-stylists">Back to personal stylists</Link>
       </main>
     );
   }
@@ -82,7 +82,7 @@ export default function PublicDesignerDetail() {
 
   return (
     <main className="discovery-page public-profile-page">
-      <Link to="/explore/designers" className="discovery-back-link"><ArrowLeft size={16} /> Back to personal stylists</Link>
+      <Link to="/explore/personal-stylists" className="discovery-back-link"><ArrowLeft size={16} /> Back to personal stylists</Link>
       <p className="discovery-demo-notice" role="note">{discoveryDemoNotice}</p>
 
       <section className="public-profile-hero">

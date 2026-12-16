@@ -110,6 +110,7 @@ export function getStatusColor(status) {
     'Pending': 'warning',
     'Pending Approval': 'warning',
     'Pending Designer Approval': 'warning',
+    'Pending Personal Stylist Approval': 'warning',
     'Pending Confirmation': 'warning',
     'Accepted': 'success',
     'Awaiting Payment': 'success',
@@ -134,7 +135,7 @@ export function getStatusColor(status) {
 
 export function normalizeBookingStatusKey(status) {
   const value = String(status || '').trim().toLowerCase();
-  if (['pending approval', 'pending designer approval', 'pending confirmation', 'pending'].includes(value)) {
+  if (['pending approval', 'pending designer approval', 'pending personal stylist approval', 'pending confirmation', 'pending'].includes(value)) {
     return 'pending';
   }
   if (['accepted', 'awaiting payment'].includes(value)) {

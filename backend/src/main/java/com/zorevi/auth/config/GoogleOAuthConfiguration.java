@@ -36,7 +36,7 @@ import org.springframework.web.server.ResponseStatusException;
 @ConditionalOnProperty(name = "zorevi.google-oauth.enabled", havingValue = "true")
 public class GoogleOAuthConfiguration {
     private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(GoogleOAuthConfiguration.class);
-    private static final Set<String> GOOGLE_ROLES = Set.of("customer", "designer", "admin");
+    private static final Set<String> GOOGLE_ROLES = Set.of("customer", "designer", "personal_stylist", "admin");
 
     @Bean
     ClientRegistrationRepository clientRegistrationRepository(

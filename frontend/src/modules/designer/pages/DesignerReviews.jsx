@@ -11,7 +11,7 @@ export default function DesignerReviews() {
 
   useEffect(() => {
     let active = true;
-    apiClient.get('/designer/reviews').then(({ data }) => { if (active && Array.isArray(data)) setReviews(data); })
+    apiClient.get('/personal-stylist/reviews').then(({ data }) => { if (active && Array.isArray(data)) setReviews(data); })
       .catch((error) => { if (active) addToast(error.message || 'Could not load reviews.', 'error'); });
     return () => { active = false; };
   }, [addToast]);
@@ -20,7 +20,7 @@ export default function DesignerReviews() {
     const text = replyText[reviewId];
     if (!text || !text.trim()) return;
     try {
-      const { data } = await apiClient.post(`/designer/reviews/${encodeURIComponent(reviewId)}/response`, { response: text.trim() });
+      const { data } = await apiClient.post(`/personal-stylist/reviews/${encodeURIComponent(reviewId)}/response`, { response: text.trim() });
       setReviews((prev) => prev.map((r) => r.id === reviewId ? data : r));
       setReplyText((prev) => ({ ...prev, [reviewId]: '' }));
       addToast('Response published to client review!', 'success');

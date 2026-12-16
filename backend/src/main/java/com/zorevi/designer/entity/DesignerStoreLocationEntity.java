@@ -9,7 +9,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 @Entity
-@Table(name = "designer_store_locations")
+@Table(name = "personal_stylist_store_locations")
 public class DesignerStoreLocationEntity {
     @Id
     @Column(nullable = false)

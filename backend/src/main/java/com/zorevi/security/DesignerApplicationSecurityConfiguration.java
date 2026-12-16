@@ -28,12 +28,12 @@ public class DesignerApplicationSecurityConfiguration {
 				.addFilterBefore(enabledAccountFilter, org.springframework.security.web.access.intercept.AuthorizationFilter.class)
 				.csrf(csrf -> csrf.csrfTokenRepository(csrfRepository)
 						.csrfTokenRequestHandler(csrfRequestHandler)
-						.ignoringRequestMatchers("/api/designer-applications/**", "/api/partner-applications/**", "/api/public/newsletter", "/api/payment-webhooks/**"))
+						.ignoringRequestMatchers("/api/personal-stylist-applications/**", "/api/designer-applications/**", "/api/partner-applications/**", "/api/public/newsletter", "/api/payment-webhooks/**"))
 				.authorizeHttpRequests(authorize -> authorize
 						.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 						.requestMatchers("/api/admin/**").hasRole("ADMIN")
-						.requestMatchers("/api/designer/availability/**").hasRole("DESIGNER")
-						.requestMatchers("/api/designer/earnings/**").hasRole("DESIGNER")
+						.requestMatchers("/api/personal-stylist/availability/**", "/api/designer/availability/**").hasAnyRole("PERSONAL_STYLIST", "DESIGNER")
+						.requestMatchers("/api/personal-stylist/earnings/**", "/api/designer/earnings/**").hasAnyRole("PERSONAL_STYLIST", "DESIGNER")
 						.requestMatchers("/api/bookings/**").authenticated()
 						.requestMatchers("/api/demo/booking-payments/**").authenticated()
 						.requestMatchers("/api/payment-webhooks/**").permitAll()
@@ -42,11 +42,11 @@ public class DesignerApplicationSecurityConfiguration {
 						.requestMatchers("/api/profile/image/**").permitAll()
 						.requestMatchers("/api/admin/catalog/**", "/api/admin/partners/**").hasRole("ADMIN")
 						.requestMatchers("/api/admin/dashboard/**").hasRole("ADMIN")
-						.requestMatchers("/api/designer/catalog/**").hasRole("DESIGNER")
+						.requestMatchers("/api/personal-stylist/catalog/**", "/api/designer/catalog/**").hasAnyRole("PERSONAL_STYLIST", "DESIGNER")
 						.requestMatchers("/api/customer/profile/**").hasRole("CUSTOMER")
-						.requestMatchers("/api/designer/profile/**").hasRole("DESIGNER")
+						.requestMatchers("/api/personal-stylist/profile/**", "/api/designer/profile/**").hasAnyRole("PERSONAL_STYLIST", "DESIGNER")
 						.requestMatchers("/api/catalog/**").permitAll()
-						.requestMatchers("/api/designer-applications/**", "/api/partner-applications/**").permitAll()
+						.requestMatchers("/api/personal-stylist-applications/**", "/api/designer-applications/**", "/api/partner-applications/**").permitAll()
 						.anyRequest().authenticated())
 				.build();
 	}
@@ -61,10 +61,13 @@ public class DesignerApplicationSecurityConfiguration {
 		configuration.setExposedHeaders(List.of("ETag", "Last-Modified", "X-Profile-Image-Version", "X-Profile-Image-Url"));
 		configuration.setAllowCredentials(true);
 		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+		source.registerCorsConfiguration("/api/personal-stylist-applications/**", configuration);
 		source.registerCorsConfiguration("/api/designer-applications/**", configuration);
 		source.registerCorsConfiguration("/api/partner-applications/**", configuration);
 		source.registerCorsConfiguration("/api/customer/profile/**", configuration);
+		source.registerCorsConfiguration("/api/personal-stylist/profile/**", configuration);
 		source.registerCorsConfiguration("/api/designer/profile/**", configuration);
+		source.registerCorsConfiguration("/api/personal-stylist/catalog/**", configuration);
 		source.registerCorsConfiguration("/api/designer/catalog/**", configuration);
 		source.registerCorsConfiguration("/api/catalog/**", configuration);
 		source.registerCorsConfiguration("/api/public/**", configuration);
@@ -76,8 +79,11 @@ public class DesignerApplicationSecurityConfiguration {
 		source.registerCorsConfiguration("/api/customer/reviews/**", configuration);
 		source.registerCorsConfiguration("/api/customer/support-tickets/**", configuration);
 		source.registerCorsConfiguration("/api/admin/dashboard/**", configuration);
+		source.registerCorsConfiguration("/api/personal-stylist/reviews/**", configuration);
 		source.registerCorsConfiguration("/api/designer/reviews/**", configuration);
+		source.registerCorsConfiguration("/api/personal-stylist/availability/**", configuration);
 		source.registerCorsConfiguration("/api/designer/availability/**", configuration);
+		source.registerCorsConfiguration("/api/personal-stylist/earnings/**", configuration);
 		source.registerCorsConfiguration("/api/designer/earnings/**", configuration);
 		source.registerCorsConfiguration("/api/availability/**", configuration);
 		source.registerCorsConfiguration("/api/bookings/**", configuration);

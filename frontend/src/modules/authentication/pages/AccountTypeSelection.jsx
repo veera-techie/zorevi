@@ -20,7 +20,7 @@ export default function AccountTypeSelection() {
           <span className="zorevi-auth-role-action">Create a customer account <ArrowRight size={16} aria-hidden="true" /></span>
         </Link>
 
-        <Link to="/designer/apply" className="zorevi-auth-role-card">
+        <Link to="/personal-stylist/apply" className="zorevi-auth-role-card">
           <span className="zorevi-auth-role-icon"><Palette size={21} aria-hidden="true" /></span>
           <span className="zorevi-auth-role-kicker">For personal stylists</span>
           <h3>Share your craft</h3>
@@ -36,7 +36,7 @@ export default function AccountTypeSelection() {
         <span>Already have an account?</span>
         <Link to="/customer/login" className="zorevi-auth-link">Customer sign in</Link>
         <span aria-hidden="true">·</span>
-        <Link to="/designer/login" className="zorevi-auth-link">Personal stylist sign in</Link>
+        <Link to="/personal-stylist/login" className="zorevi-auth-link">Personal stylist sign in</Link>
       </div>
     </AuthShell>
   );

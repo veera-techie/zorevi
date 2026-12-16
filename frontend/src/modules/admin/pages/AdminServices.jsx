@@ -71,7 +71,7 @@ const AdminServices = ({ initialTab }) => {
     try {
       const [categoryResponse, designerServiceResponse, pricingResponse, commissionResponse, policyResponse] = await Promise.all([
         apiClient.get('/admin/catalog/categories'),
-        apiClient.get('/admin/catalog/designer-services'),
+        apiClient.get('/admin/catalog/personal-stylist-services'),
         apiClient.get('/admin/catalog/settings/pricing'),
         apiClient.get('/admin/catalog/settings/commission'),
         apiClient.get('/admin/catalog/settings/cancellation_policy'),

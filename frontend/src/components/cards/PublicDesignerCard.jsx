@@ -14,7 +14,7 @@ export default function PublicDesignerCard({ designer, role = 'public' }) {
   const [dialogOpen, setDialogOpen] = useState(false);
 
   const isSaved = isCustomer && isInWishlist('designer', designer.id);
-  const profileUrl = role === 'customer' ? `/customer/designers/${designer.id}` : `/designers/${designer.id}`;
+  const profileUrl = role === 'customer' ? `/customer/personal-stylists/${designer.id}` : `/personal-stylists/${designer.id}`;
   const isAvailable = designer.available !== false;
   const specialties = Array.isArray(designer.specializations) ? designer.specializations : [];
   const meetingLocations = Array.isArray(designer.meetingLocations) && designer.meetingLocations.length

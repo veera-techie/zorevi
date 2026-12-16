@@ -47,9 +47,11 @@ public class AccountAuthenticationService {
         UserEntity user = (UserEntity) authentication.getPrincipal();
         if (!user.isEmailVerified()) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Verify your email before signing in.");
         UserRole required;
-        try { required = UserRole.valueOf(requestedRole.trim().toUpperCase(Locale.ROOT)); }
+        try { required = UserRole.fromApiValue(requestedRole); }
         catch (Exception exception) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown account role."); }
-        if (!user.hasExclusiveRole(required)) {
+        boolean applicantStatusLogin = UserRole.isPersonalStylist(required)
+                && user.hasExclusiveRole(UserRole.PERSONAL_STYLIST_APPLICANT);
+        if (!user.hasExclusiveRole(required) && !applicantStatusLogin) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "This account cannot sign in on this page. Use the login page for your account role.");
         }
@@ -58,9 +60,10 @@ public class AccountAuthenticationService {
     }
 
     public UserResponse toResponse(UserEntity user, String activeRole) {
-        String exclusive = user.exclusiveRole().map(role -> role.name().toLowerCase(Locale.ROOT)).orElse("");
+        String exclusive = user.exclusiveRole().map(role -> role.canonical().name().toLowerCase(Locale.ROOT)).orElse("");
         String requested = activeRole == null ? "" : activeRole.trim().toLowerCase(Locale.ROOT);
         String role = exclusive.equals(requested) ? requested : exclusive;
+        if ("personal_stylist".equals(exclusive) && "designer".equals(requested)) role = requested;
         Set<String> roles = role.isBlank() ? Set.of() : Set.of(role);
         String imageUrl = profileImages != null ? profileImages.publicUrl(user.getId()) : null;
         return new UserResponse(user.getId(), user.getAccountUsername(), user.getCustomerCode(), user.getDesignerCode(), user.getFullName(),

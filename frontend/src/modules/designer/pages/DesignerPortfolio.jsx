@@ -28,7 +28,7 @@ export default function DesignerPortfolio() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([apiClient.get('/designer/catalog/portfolio'), apiClient.get('/catalog/categories')])
+    Promise.all([apiClient.get('/personal-stylist/catalog/portfolio'), apiClient.get('/catalog/categories')])
       .then(([portfolioResponse, categoryResponse]) => {
         if (!active) return;
         setPortfolio((portfolioResponse.data || []).map(mapPortfolioItem));
@@ -51,7 +51,7 @@ export default function DesignerPortfolio() {
     form.append('file', selectedFile);
     setSaving(true);
     try {
-      const response = await apiClient.postForm('/designer/catalog/portfolio', form);
+      const response = await apiClient.postForm('/personal-stylist/catalog/portfolio', form);
       setPortfolio((current) => [mapPortfolioItem(response.data), ...current]);
       setProjectTitle(''); setSelectedFile(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -70,7 +70,7 @@ export default function DesignerPortfolio() {
 
   const handleDelete = async (id) => {
     try {
-      await apiClient.delete(`/designer/catalog/portfolio/${id}`);
+      await apiClient.delete(`/personal-stylist/catalog/portfolio/${id}`);
       setPortfolio((current) => current.filter((item) => item.id !== id));
       addToast('Project removed from your portfolio.', 'success');
     } catch (error) { addToast(error.message || 'Could not remove this project.', 'error'); }

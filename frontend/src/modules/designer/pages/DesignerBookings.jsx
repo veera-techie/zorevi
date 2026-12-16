@@ -199,7 +199,7 @@ export default function DesignerBookings() {
 
                 {/* Actions row */}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '10px', paddingTop: '10px', borderTop: '1px solid #F3F4F6' }}>
-                  <Link to={`/designer/bookings/${b.id}/messages`} className="zorevi-btn zorevi-btn--outline zorevi-btn--sm">
+                  <Link to={`/personal-stylist/bookings/${b.id}/messages`} className="zorevi-btn zorevi-btn--outline zorevi-btn--sm">
                     <MessageSquare size={14} /> Message Client
                   </Link>
 

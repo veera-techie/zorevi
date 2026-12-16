@@ -19,7 +19,7 @@ export default function AdminDashboard() {
     let active = true;
     apiClient.get('/admin/dashboard/overview').then(({ data }) => { if (active) setOverview(data); })
       .catch((error) => { if (active) addToast(error.message || 'Could not load admin overview.', 'error'); });
-    apiClient.get('/admin/designer-applications').then(({ data }) => {
+    apiClient.get('/admin/personal-stylist-applications').then(({ data }) => {
       if (active && Array.isArray(data)) setApplications(data.filter((item) => ['PENDING_REVIEW', 'IN_REVIEW', 'CHANGES_REQUESTED'].includes(String(item.application?.status || '').toUpperCase())).slice(0, 4));
     }).catch((error) => { if (active) addToast(error.message || 'Could not load the verification queue.', 'error'); });
     apiClient.get('/admin/dashboard/recent-bookings').then(({ data }) => { if (active && Array.isArray(data)) setRecentBookings(data); })

@@ -28,7 +28,7 @@ export default function DesignerRegister() {
       return undefined;
     }
     let active = true;
-    apiClient.get(`/designer-applications/${encodeURIComponent(applicationId)}`)
+    apiClient.get(`/personal-stylist-applications/${encodeURIComponent(applicationId)}`)
       .then(({ data }) => { if (active) setApplication(data); })
       .catch((error) => { if (active) setApplicationError(error.message || 'Could not load your application.'); })
       .finally(() => { if (active) setLoadingApplication(false); });
@@ -50,7 +50,7 @@ export default function DesignerRegister() {
 
     setLoading(true);
     try {
-      const { data } = await apiClient.post(`/auth/designer-applications/${encodeURIComponent(applicationId)}/register`, {
+      const { data } = await apiClient.post(`/auth/personal-stylist-applications/${encodeURIComponent(applicationId)}/register`, {
         password,
         termsAccepted: true,
       });
@@ -112,7 +112,7 @@ export default function DesignerRegister() {
           <p className="zorevi-auth-footer-prompt">Already have an account? <Link to={loginHref} className="zorevi-auth-link">Sign in</Link></p>
         </>
       )}
-      <p className="zorevi-auth-footer-prompt"><Link to={`/designer/application-status?applicationId=${encodeURIComponent(applicationId)}`} className="zorevi-auth-link">Back to application status</Link></p>
+      <p className="zorevi-auth-footer-prompt"><Link to={`/personal-stylist/application-status?applicationId=${encodeURIComponent(applicationId)}`} className="zorevi-auth-link">Back to application status</Link></p>
     </AuthShell>
   );
 }

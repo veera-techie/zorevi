@@ -105,10 +105,11 @@ frontend/
 - `/customer/register` — Quick customer registration with personal styling preference questionnaire
 - `/customer/verify` — OTP verification simulation
 - `/customer/forgot-password` — Password reset flow
-- `/designer/login` — Designer studio login
-- `/designer/apply` — 5-step designer application (Profile, Skills & Services, Experience, Portfolio, Verification Docs)
-- `/designer/application-status` — Application tracking page (Pending, Under Review, Approved)
-- `/designer/forgot-password` — Designer account recovery
+- `/personal-stylist/login` — Personal stylist studio login
+- `/personal-stylist/register` — Personal stylist account registration
+- `/personal-stylist/apply` — 5-step personal stylist application (Profile, Skills & Services, Experience, Portfolio, Verification Docs)
+- `/personal-stylist/application-status` — Application tracking page (Pending, Under Review, Approved)
+- `/personal-stylist/forgot-password` — Personal stylist account recovery
 - `/admin/login` — Secure administrator access portal
 
 ### 3. Customer Dashboard & Experience

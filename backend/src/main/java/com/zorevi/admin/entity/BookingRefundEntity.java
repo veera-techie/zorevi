@@ -26,7 +26,7 @@ public class BookingRefundEntity {
     @Column(name = "customer_id", nullable = false)
     private UUID customerId;
 
-    @Column(name = "designer_id", nullable = false)
+    @Column(name = "personal_stylist_id", nullable = false)
     private UUID designerId;
 
     @Column(nullable = false, precision = 12, scale = 2)
@@ -44,7 +44,7 @@ public class BookingRefundEntity {
     @Column(name = "policy_reason", length = 80)
     private String policyReason;
 
-    @Column(name = "designer_compensation", nullable = false, precision = 12, scale = 2)
+    @Column(name = "personal_stylist_compensation", nullable = false, precision = 12, scale = 2)
     private BigDecimal designerCompensation = BigDecimal.ZERO;
 
     @Column(name = "idempotency_key", length = 120)

@@ -6,7 +6,7 @@ export default function DesignerMobileNav() {
   return (
     <nav className="zorevi-mobile-nav">
       <NavLink
-        to="/designer"
+        to="/personal-stylist"
         end
         className={({ isActive }) => `zorevi-mobile-nav__item ${isActive ? 'active' : ''}`}
       >
@@ -15,7 +15,7 @@ export default function DesignerMobileNav() {
       </NavLink>
 
       <NavLink
-        to="/designer/bookings"
+        to="/personal-stylist/bookings"
         className={({ isActive }) => `zorevi-mobile-nav__item ${isActive ? 'active' : ''}`}
       >
         <Calendar size={20} />
@@ -23,7 +23,7 @@ export default function DesignerMobileNav() {
       </NavLink>
 
       <NavLink
-        to="/designer/earnings"
+        to="/personal-stylist/earnings"
         className={({ isActive }) => `zorevi-mobile-nav__item ${isActive ? 'active' : ''}`}
       >
         <CreditCard size={20} />
@@ -31,7 +31,7 @@ export default function DesignerMobileNav() {
       </NavLink>
 
       <NavLink
-        to="/designer/messages"
+        to="/personal-stylist/messages"
         className={({ isActive }) => `zorevi-mobile-nav__item ${isActive ? 'active' : ''}`}
       >
         <MessageSquare size={20} />
@@ -40,7 +40,7 @@ export default function DesignerMobileNav() {
       </NavLink>
 
       <NavLink
-        to="/designer/profile"
+        to="/personal-stylist/profile"
         className={({ isActive }) => `zorevi-mobile-nav__item ${isActive ? 'active' : ''}`}
       >
         <User size={20} />

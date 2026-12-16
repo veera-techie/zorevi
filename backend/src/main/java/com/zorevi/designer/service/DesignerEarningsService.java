@@ -47,7 +47,7 @@ public class DesignerEarningsService {
 
     @Transactional(readOnly = true, transactionManager = "transactionManager")
     public EarningsSummaryResponse getSummary(UserEntity designer) {
-        if (designer == null || !designer.getRoles().contains(UserRole.DESIGNER)) {
+        if (designer == null || !designer.getRoles().contains(UserRole.PERSONAL_STYLIST)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Stylist account access is required.");
         }
 

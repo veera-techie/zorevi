@@ -10,7 +10,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 @Entity
-@Table(name = "designer_profiles")
+@Table(name = "personal_stylist_profiles")
 public class DesignerProfileEntity {
     @Id
     @Column(name = "user_id", nullable = false)

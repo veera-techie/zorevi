@@ -20,7 +20,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 
 @RestController
-@RequestMapping("/api/catalog/designers")
+@RequestMapping({"/api/catalog/personal-stylists", "/api/catalog/designers"})
 public class PublicDesignerProfilePhotoController {
     private final DesignerProfileRepository profiles;
     private final DesignerProfilePhotoStorage photos;

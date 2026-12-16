@@ -176,12 +176,12 @@ public class BookingService {
 
     @Transactional(readOnly = true, transactionManager = "transactionManager")
     public List<BookingResponse> list(UserEntity user) {
-        if (user.getRoles().contains(UserRole.CUSTOMER) || user.getRoles().contains(UserRole.DESIGNER)) {
+        if (user.getRoles().contains(UserRole.CUSTOMER) || user.getRoles().contains(UserRole.PERSONAL_STYLIST)) {
             java.util.Map<UUID, BookingEntity> combined = new java.util.LinkedHashMap<>();
             if (user.getRoles().contains(UserRole.CUSTOMER)) {
                 bookings.findAllByCustomerIdOrderByCreatedAtDesc(user.getId()).forEach(b -> combined.put(b.getId(), b));
             }
-            if (user.getRoles().contains(UserRole.DESIGNER)) {
+            if (user.getRoles().contains(UserRole.PERSONAL_STYLIST)) {
                 bookings.findAllByDesignerIdOrderByCreatedAtDesc(user.getId()).forEach(b -> combined.put(b.getId(), b));
             }
             return combined.values().stream()
@@ -210,7 +210,7 @@ public class BookingService {
 
     @Transactional(transactionManager = "transactionManager")
     public BookingResponse accept(UserEntity actor, String ref) {
-        requireRole(actor, UserRole.DESIGNER);
+        requireRole(actor, UserRole.PERSONAL_STYLIST);
         profiles.findByUserIdForUpdate(actor.getId());
         BookingEntity b = designerBookingForUpdate(actor, ref);
         requireStatus(b, "PENDING_APPROVAL");
@@ -278,7 +278,7 @@ public class BookingService {
 
     @Transactional(transactionManager = "transactionManager")
     public BookingResponse decline(UserEntity actor, String ref, DeclineRequest request) {
-        requireRole(actor, UserRole.DESIGNER);
+        requireRole(actor, UserRole.PERSONAL_STYLIST);
         BookingEntity b = designerBookingForUpdate(actor, ref);
         if (!List.of("PENDING_APPROVAL", "ALTERNATIVE_PROPOSED").contains(b.getStatus())) {
             conflict("This booking can no longer be declined.");
@@ -289,7 +289,7 @@ public class BookingService {
 
     @Transactional(transactionManager = "transactionManager")
     public BookingResponse propose(UserEntity actor, String ref, ProposeSlotRequest request) {
-        requireRole(actor, UserRole.DESIGNER);
+        requireRole(actor, UserRole.PERSONAL_STYLIST);
         BookingEntity b = designerBookingForUpdate(actor, ref);
         if (!List.of("PENDING_APPROVAL", "ALTERNATIVE_PROPOSED").contains(b.getStatus())) {
             conflict("This booking can no longer be rescheduled via proposal.");
@@ -306,7 +306,7 @@ public class BookingService {
         availability.assertSlotAvailable(actor.getId(), request.date(), start, end, ref);
         b.propose(request.date(), start, end, clean(request.note()));
         bookings.save(b);
-        history.save(new BookingHistoryEntity(b.getId(), actor.getId(), "DESIGNER", "ALTERNATIVE_PROPOSED", oldStatus,
+        history.save(new BookingHistoryEntity(b.getId(), actor.getId(), "PERSONAL_STYLIST", "ALTERNATIVE_PROPOSED", oldStatus,
                 b.getStatus(), clean(request.note()), oldDate, oldStart, oldEnd, request.date(), start, end));
         notifications.save(new UserNotificationEntity(b.getCustomerId(), "BOOKING",
                 "Alternative time proposed",
@@ -362,7 +362,7 @@ public class BookingService {
 
     @Transactional(transactionManager = "transactionManager")
     public BookingResponse decideReschedule(UserEntity designer, String ref, RescheduleDecisionRequest request) {
-        requireRole(designer, UserRole.DESIGNER);
+        requireRole(designer, UserRole.PERSONAL_STYLIST);
         profiles.findByUserIdForUpdate(designer.getId());
         BookingEntity b = designerBookingForUpdate(designer, ref);
         if (!"REQUESTED".equals(b.getRescheduleStatus()) || b.getRescheduleRequestedDate() == null
@@ -381,7 +381,7 @@ public class BookingService {
                     b.getBookingReference(), b.getBookingGroupId());
             b.approveReschedule();
             bookings.save(b);
-            history.save(new BookingHistoryEntity(b.getId(), designer.getId(), "DESIGNER", "RESCHEDULE_APPROVED",
+            history.save(new BookingHistoryEntity(b.getId(), designer.getId(), "PERSONAL_STYLIST", "RESCHEDULE_APPROVED",
                     b.getStatus(), b.getStatus(), clean(request.note()),
                     oldDate, oldStart, oldEnd, reqDate, reqStart, reqEnd));
             notifications.save(new UserNotificationEntity(b.getCustomerId(), "BOOKING",
@@ -392,7 +392,7 @@ public class BookingService {
         } else {
             b.rejectReschedule(clean(request.note()));
             bookings.save(b);
-            history.save(new BookingHistoryEntity(b.getId(), designer.getId(), "DESIGNER", "RESCHEDULE_REJECTED",
+            history.save(new BookingHistoryEntity(b.getId(), designer.getId(), "PERSONAL_STYLIST", "RESCHEDULE_REJECTED",
                     b.getStatus(), b.getStatus(), clean(request.note()),
                     oldDate, oldStart, oldEnd, reqDate, reqStart, reqEnd));
             notifications.save(new UserNotificationEntity(b.getCustomerId(), "BOOKING",
@@ -435,7 +435,7 @@ public class BookingService {
 
     @Transactional(transactionManager = "transactionManager")
     public BookingResponse complete(UserEntity actor, String ref) {
-        requireRole(actor, UserRole.DESIGNER);
+        requireRole(actor, UserRole.PERSONAL_STYLIST);
         BookingEntity b = designerBookingForUpdate(actor, ref);
         requireStatus(b, "CONFIRMED");
         if (List.of("REPORTED", "VERIFIED_CUSTOMER_NO_SHOW", "VERIFIED_STYLIST_NO_SHOW").contains(b.getNoShowStatus())) {
@@ -463,7 +463,7 @@ public class BookingService {
         history.save(new BookingHistoryEntity(b.getId(), actor.getId(), role(actor), action, previous, next, reason,
                 b.getScheduledDate(), b.getStartTime(), b.getEndTime(),
                 b.getScheduledDate(), b.getStartTime(), b.getEndTime()));
-        boolean designerActed = actor.getRoles().contains(UserRole.DESIGNER);
+        boolean designerActed = actor.getRoles().contains(UserRole.PERSONAL_STYLIST);
         UUID recipient = designerActed ? b.getCustomerId() : b.getDesignerId();
         String link = designerActed ? "/customer/bookings/" + b.getBookingReference() : "/designer/bookings/" + b.getBookingReference();
         notifications.save(new UserNotificationEntity(recipient, "BOOKING",
@@ -474,7 +474,7 @@ public class BookingService {
 
     private BookingEntity participantBooking(UserEntity user, String ref) {
         if (!user.getRoles().contains(UserRole.CUSTOMER)
-                && !user.getRoles().contains(UserRole.DESIGNER)
+                && !user.getRoles().contains(UserRole.PERSONAL_STYLIST)
                 && !user.getRoles().contains(UserRole.ADMIN)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not a participant in this booking.");
         }
@@ -489,7 +489,7 @@ public class BookingService {
 
     private BookingEntity participantBookingForUpdate(UserEntity user, String ref) {
         if (!user.getRoles().contains(UserRole.CUSTOMER)
-                && !user.getRoles().contains(UserRole.DESIGNER)
+                && !user.getRoles().contains(UserRole.PERSONAL_STYLIST)
                 && !user.getRoles().contains(UserRole.ADMIN)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not a participant in this booking.");
         }
@@ -540,7 +540,7 @@ public class BookingService {
         if (d == null && StringUtils.hasText(r.designerCode())) {
             d = users.findByDesignerCode(r.designerCode().trim()).orElse(null);
         }
-        if (d == null || !d.getRoles().contains(UserRole.DESIGNER)) {
+        if (d == null || !d.getRoles().contains(UserRole.PERSONAL_STYLIST)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Personal stylist account not found.");
         }
         return d;
@@ -626,7 +626,7 @@ public class BookingService {
         return out.toString();
     }
 
-    private String role(UserEntity u) { return u.getRoles().contains(UserRole.DESIGNER) ? "DESIGNER" : "CUSTOMER"; }
+    private String role(UserEntity u) { return u.getRoles().contains(UserRole.PERSONAL_STYLIST) ? "PERSONAL_STYLIST" : "CUSTOMER"; }
     private String date(LocalDate d) { return d == null ? null : d.toString(); }
     private String time(LocalTime t) { return t == null ? null : t.toString(); }
     private String clean(String v) { return StringUtils.hasText(v) ? v.trim() : null; }

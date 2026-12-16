@@ -268,7 +268,7 @@ export default function HappyCustomersSection({
           <div className="zorevi-hc-customer-cta">
             <p>Want your next styling experience featured here?</p>
             <div className="zorevi-hc-customer-cta__links">
-              <Link to="/customer/designers" className="zorevi-btn zorevi-btn--primary zorevi-btn--sm">
+              <Link to="/customer/personal-stylists" className="zorevi-btn zorevi-btn--primary zorevi-btn--sm">
                 <span>Book a Stylist</span>
                 <ArrowRight size={14} />
               </Link>

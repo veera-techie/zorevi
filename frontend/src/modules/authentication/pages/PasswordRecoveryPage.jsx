@@ -6,7 +6,7 @@ import { AuthField, AuthPasswordField, AuthSubmit, AuthShell } from '../AuthShel
 
 const configs = {
   customer: { title: 'Reset your password', back: '/customer/login', backLabel: 'Back to sign in' },
-  designer: { title: 'Personal Stylist password recovery', back: '/designer/login', backLabel: 'Back to studio sign in' },
+  designer: { title: 'Personal Stylist password recovery', back: '/personal-stylist/login', backLabel: 'Back to studio sign in' },
   admin: { title: 'Admin password recovery', back: '/admin/login', backLabel: 'Back to Admin Console' },
 };
 

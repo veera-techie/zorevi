@@ -7,10 +7,10 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-@Entity @Table(name="designer_portfolio_items")
+@Entity @Table(name="personal_stylist_portfolio_items")
 public class DesignerPortfolioItemEntity {
     @Id @Column(nullable=false) private UUID id;
-    @Column(name="designer_id",nullable=false) private UUID designerId;
+    @Column(name="personal_stylist_id",nullable=false) private UUID designerId;
     @Column(nullable=false,length=180) private String title;
     @Column(name="category_id",length=80) private String categoryId;
     @Column(name="category_name",nullable=false,length=160) private String categoryName;

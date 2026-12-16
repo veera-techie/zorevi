@@ -79,10 +79,10 @@ public class UserAccountService implements UserDetailsService {
         validatePassword(password);
         String email = normalizeEmail(emailValue);
         if (users.existsByEmail(email)) throw new ResponseStatusException(HttpStatus.CONFLICT, "An account with this email already exists.");
-        String username = uniqueUsername(email, null, UserRole.DESIGNER_APPLICANT);
+        String username = uniqueUsername(email, null, UserRole.PERSONAL_STYLIST_APPLICANT);
         Instant now = Instant.now();
         UserEntity user = users.saveAndFlush(new UserEntity(fullName.trim(), email, username,
-                passwordEncoder.encode(password), now, UserRole.DESIGNER_APPLICANT));
+                passwordEncoder.encode(password), now, UserRole.PERSONAL_STYLIST_APPLICANT));
         sendChallenge(user, Purpose.EMAIL_VERIFICATION);
         return user;
     }
@@ -211,7 +211,7 @@ public class UserAccountService implements UserDetailsService {
             if (user.getRoles().contains(UserRole.CUSTOMER) && user.getCustomerCode() == null) {
                 user.assignCustomerCode(PublicIdGenerator.generateUniqueCode("ZCU", users::existsByCustomerCode), now);
             }
-            if (user.getRoles().contains(UserRole.DESIGNER) && user.getDesignerCode() == null) {
+            if (user.getRoles().contains(UserRole.PERSONAL_STYLIST) && user.getDesignerCode() == null) {
                 user.assignDesignerCode(PublicIdGenerator.generateUniqueCode("ZFD", users::existsByDesignerCode), now);
             }
             user.ensurePublicIdentifiers(now);

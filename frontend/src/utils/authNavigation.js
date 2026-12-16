@@ -16,7 +16,7 @@ export function withReturnTo(path, returnTo) {
 }
 
 export function designerDestination(designerId, intent = 'details') {
-  const path = `/designers/${encodeURIComponent(designerId)}`;
+  const path = `/personal-stylists/${encodeURIComponent(designerId)}`;
   return intent === 'booking' || intent === 'favorite'
     ? `${path}?intent=${intent}`
     : path;

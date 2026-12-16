@@ -13,7 +13,7 @@ export default function AdminSidebar({ isOpen, onClose }) {
   const { logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const marketplacePaths = ['/admin/customers', '/admin/designers', '/admin/verification', '/admin/partners', '/admin/bookings', '/admin/payments', '/admin/refunds', '/admin/payouts'];
+  const marketplacePaths = ['/admin/customers', '/admin/personal-stylists', '/admin/verification', '/admin/partners', '/admin/bookings', '/admin/payments', '/admin/refunds', '/admin/payouts'];
   const catalogPaths = ['/admin/malls', '/admin/services', '/admin/categories', '/admin/commissions', '/admin/pricing'];
   const platformPaths = ['/admin/reviews', '/admin/support', '/admin/reports', '/admin/settings'];
   const [openSections, setOpenSections] = useState(() => ({
@@ -47,7 +47,7 @@ export default function AdminSidebar({ isOpen, onClose }) {
       icon: Store,
       items: [
         { label: 'Manage Customers', path: '/admin/customers', icon: Users },
-        { label: 'Manage Personal Stylists', path: '/admin/designers', icon: UserCheck },
+        { label: 'Manage Personal Stylists', path: '/admin/personal-stylists', icon: UserCheck },
         { label: 'Personal Stylist Verification', path: '/admin/verification', icon: ShieldCheck },
         { label: 'Partners & Offers', path: '/admin/partners', icon: Building2 },
         { label: 'Manage Bookings', path: '/admin/bookings', icon: Calendar },

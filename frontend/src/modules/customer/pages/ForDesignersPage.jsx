@@ -278,11 +278,11 @@ export default function ForDesignersPage() {
             </p>
 
             <div className="stylist-hero__actions">
-              <Link to="/designer/apply" className="stylist-btn stylist-btn--primary">
+              <Link to="/personal-stylist/apply" className="stylist-btn stylist-btn--primary">
                 <span>Apply as Personal Stylist</span>
                 <ArrowRight size={17} aria-hidden="true" />
               </Link>
-              <Link to="/designer/login" className="stylist-btn stylist-btn--secondary">
+              <Link to="/personal-stylist/login" className="stylist-btn stylist-btn--secondary">
                 <Lock size={15} aria-hidden="true" />
                 <span>Stylist Sign In</span>
               </Link>
@@ -293,7 +293,7 @@ export default function ForDesignersPage() {
                 <ShieldCheck size={15} aria-hidden="true" />
                 <span>Verified Stylist Review Before Launch</span>
               </span>
-              <Link to="/designer/application-status" className="stylist-hero__status-link">
+              <Link to="/personal-stylist/application-status" className="stylist-hero__status-link">
                 Track Application Status <ArrowRight size={14} aria-hidden="true" />
               </Link>
             </div>
@@ -480,7 +480,7 @@ export default function ForDesignersPage() {
                     </li>
                   ))}
                 </ul>
-                <Link to="/designer/apply" className="designer-text-link">
+                <Link to="/personal-stylist/apply" className="designer-text-link">
                   Start Stylist Application <ArrowRight size={15} />
                 </Link>
               </div>
@@ -506,7 +506,7 @@ export default function ForDesignersPage() {
               <h2 id="stylist-faq-title">Questions &amp; Answers.</h2>
               <p>Already applied? Check your live review status or sign in to your Stylist Studio.</p>
               <div className="stylist-faq__links">
-                <Link to="/designer/application-status" className="designer-text-link">
+                <Link to="/personal-stylist/application-status" className="designer-text-link">
                   Check application status <ArrowRight size={15} />
                 </Link>
                 <Link to="/partners" className="designer-text-link">
@@ -557,11 +557,11 @@ export default function ForDesignersPage() {
               </p>
             </div>
             <div className="stylist-final-banner__actions">
-              <Link to="/designer/apply" className="stylist-final-banner__cta">
+              <Link to="/personal-stylist/apply" className="stylist-final-banner__cta">
                 <span>Start Your Application</span>
                 <ArrowRight size={16} aria-hidden="true" />
               </Link>
-              <Link to="/designer/login" className="stylist-final-banner__signin">
+              <Link to="/personal-stylist/login" className="stylist-final-banner__signin">
                 Already a Zorevi Stylist? Sign In
               </Link>
             </div>

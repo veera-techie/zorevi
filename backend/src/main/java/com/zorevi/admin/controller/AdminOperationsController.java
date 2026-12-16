@@ -82,7 +82,7 @@ public class AdminOperationsController {
         return ResponseEntity.noContent().build();
     }
 
-    @PatchMapping("/designers/{id}/visibility")
+    @PatchMapping({"/personal-stylists/{id}/visibility", "/designers/{id}/visibility"})
     public ResponseEntity<Void> designerVisibility(Authentication auth, @PathVariable UUID id,
             @Valid @RequestBody DesignerVisibilityRequest body) {
         operations.setDesignerVisibility(user(auth), id, body);

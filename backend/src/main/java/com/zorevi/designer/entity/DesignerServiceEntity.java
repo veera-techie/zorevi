@@ -8,10 +8,10 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-@Entity @Table(name="designer_services")
+@Entity @Table(name="personal_stylist_services")
 public class DesignerServiceEntity {
     @Id @Column(nullable=false) private UUID id;
-    @Column(name="designer_id",nullable=false) private UUID designerId;
+    @Column(name="personal_stylist_id",nullable=false) private UUID designerId;
     @Column(nullable=false,length=180) private String name;
     @Column(name="category_id",length=80) private String categoryId;
     @Column(name="category_name",nullable=false,length=160) private String categoryName;

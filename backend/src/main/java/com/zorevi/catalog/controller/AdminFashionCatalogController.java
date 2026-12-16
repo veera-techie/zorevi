@@ -41,7 +41,7 @@ public class AdminFashionCatalogController {
     @PutMapping("/hubs/{id}") public HubResponse saveHub(@PathVariable String id,@Valid @RequestBody HubRequest request){return catalog.saveHub(id,request);}
     @PutMapping("/hubs") public HubResponse createHub(@Valid @RequestBody HubRequest request){return catalog.saveHub(null,request);}
     @DeleteMapping("/hubs/{id}") public void deleteHub(@PathVariable String id){catalog.deleteHub(id);}
-    @GetMapping("/designer-services")
+    @GetMapping({"/personal-stylist-services", "/designer-services"})
     public List<AdminServiceResponse> designerServices(){
         return designerServices.findAllByOrderByCreatedAtDesc().stream()
             .map(service -> new AdminServiceResponse(

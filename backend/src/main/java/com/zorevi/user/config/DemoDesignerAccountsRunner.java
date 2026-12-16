@@ -26,9 +26,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Creates and enriches the development personal stylist accounts for local development only. */
+/** Creates and enriches the documented demo personal stylist accounts in dev and prod profiles. */
 @Component
-@Profile("dev")
+@Profile({"dev", "prod"})
 @Order(1)
 public class DemoDesignerAccountsRunner implements ApplicationRunner {
     private static final Logger log = LoggerFactory.getLogger(DemoDesignerAccountsRunner.class);
@@ -129,7 +129,7 @@ public class DemoDesignerAccountsRunner implements ApplicationRunner {
             UserEntity user = users.findByEmail(account.email()).orElse(null);
             if (user == null) {
                 user = new UserEntity(account.name(), account.email(), account.username(),
-                        passwordEncoder.encode(DEMO_PASSWORD), now, UserRole.DESIGNER);
+                        passwordEncoder.encode(DEMO_PASSWORD), now, UserRole.PERSONAL_STYLIST);
                 user.assignDesignerCode(
                         PublicIdGenerator.generateUniqueCode("ZFD", users::existsByDesignerCode), now);
                 user.verifyEmail(now);
@@ -139,7 +139,7 @@ public class DemoDesignerAccountsRunner implements ApplicationRunner {
             designerProfiles.ensureDevelopmentProfile(user);
             enrichProfileIfDefault(user, account, now);
         }
-        log.info("Development demo stylist seed complete; created {} of {} accounts.", created, ACCOUNTS.size());
+        log.info("Demo stylist seed complete; created {} of {} accounts.", created, ACCOUNTS.size());
     }
 
     private void enrichProfileIfDefault(UserEntity user, DemoAccount account, Instant now) {
@@ -148,6 +148,7 @@ public class DemoDesignerAccountsRunner implements ApplicationRunner {
 
         boolean isGenericDefault = !StringUtils.hasText(profile.getProfileImagePath())
                 || "Fashion Designer".equals(profile.getTitle())
+                || "Designer".equals(profile.getTitle())
                 || "Personal Fashion Stylist".equals(profile.getTitle())
                 || "[\"Fashion Styling\"]".equals(profile.getSpecializationsJson());
         if (isGenericDefault) {

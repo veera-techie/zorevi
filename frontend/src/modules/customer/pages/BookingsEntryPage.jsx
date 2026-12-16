@@ -14,7 +14,7 @@ export default function BookingsEntryPage() {
 
   if (!isLoading && isAuthenticated) {
     const role = user?.role || 'customer';
-    const dest = role === 'designer' ? '/designer/bookings' : role === 'admin' ? '/admin/bookings' : '/customer/bookings';
+    const dest = role === 'designer' ? '/personal-stylist/bookings' : role === 'admin' ? '/admin/bookings' : '/customer/bookings';
     return <Navigate to={dest} replace />;
   }
 

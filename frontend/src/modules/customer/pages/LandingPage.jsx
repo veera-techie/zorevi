@@ -712,7 +712,7 @@ export default function LandingPage() {
 
             {featuredHeroStylist && (
               <Link
-                to={`/designers/${featuredHeroStylist.id}`}
+                to={`/personal-stylists/${featuredHeroStylist.id}`}
                 className="public-hero__float-card public-hero__float-stylist"
                 aria-label={`View personal stylist ${featuredHeroStylist.name}`}
               >
@@ -1411,12 +1411,12 @@ export default function LandingPage() {
               <ChevronDown size={16} aria-hidden="true" />
             </button>
             <Link
-              to="/designer/apply"
+              to="/personal-stylist/apply"
               className="zorevi-btn zorevi-btn--primary"
             >
               Apply as Personal Stylist <ArrowRight size={16} />
             </Link>
-            <Link to="/designer/login" className="public-section-link">
+            <Link to="/personal-stylist/login" className="public-section-link">
               Stylist sign in
             </Link>
           </div>

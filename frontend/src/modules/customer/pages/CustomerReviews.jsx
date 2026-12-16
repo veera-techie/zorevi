@@ -225,13 +225,13 @@ export default function CustomerReviews() {
                   "{rev.comment}"
                 </p>
 
-                {rev.designerResponse && (
+                {(rev.personalStylistResponse || rev.designerResponse) && (
                   <div style={{ marginTop: '12px', padding: '10px 14px', borderRadius: '12px', background: '#FAF5FF', borderLeft: '3px solid #7C3AED' }}>
                     <strong style={{ fontSize: '0.78rem', color: '#7C3AED', display: 'block', marginBottom: '2px' }}>
                       Response from Stylist:
                     </strong>
                     <p style={{ fontSize: '0.8rem', color: '#4B5563', margin: 0 }}>
-                      {rev.designerResponse}
+                      {rev.personalStylistResponse || rev.designerResponse}
                     </p>
                   </div>
                 )}

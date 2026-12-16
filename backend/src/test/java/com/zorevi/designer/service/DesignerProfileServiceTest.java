@@ -63,13 +63,13 @@ class DesignerProfileServiceTest {
     private UserEntity designerUser(UUID userId) {
         UserEntity user = mock(UserEntity.class);
         when(user.getId()).thenReturn(userId);
-        when(user.getRoles()).thenReturn(Set.of(UserRole.DESIGNER));
+        when(user.getRoles()).thenReturn(Set.of(UserRole.PERSONAL_STYLIST));
         return user;
     }
 
     private DesignerProfileEntity profile(UUID userId, BigDecimal startingPrice) {
         Instant now = Instant.now();
-        return new DesignerProfileEntity(userId, null, "Aarohi Mehta", "Fashion Designer", "",
+        return new DesignerProfileEntity(userId, null, "Aarohi Mehta", "Personal Stylist", "",
                 "Hyderabad", "Hyderabad", "1 year", "[]", "[]", startingPrice, null, now);
     }
 }

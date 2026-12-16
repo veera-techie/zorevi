@@ -25,24 +25,24 @@ public class DesignerAvailabilityController {
     private final DesignerAvailabilityService service;
     public DesignerAvailabilityController(DesignerAvailabilityService service) { this.service = service; }
 
-    @GetMapping("/api/availability/designers/{designerId}/slots")
+    @GetMapping({"/api/availability/personal-stylists/{designerId}/slots", "/api/availability/designers/{designerId}/slots"})
     public List<SlotResponse> slots(@PathVariable UUID designerId, @RequestParam LocalDate date,
             @RequestParam(defaultValue = "60") int durationMinutes) { return service.slots(designerId, date, durationMinutes); }
 
-    @GetMapping("/api/designer/availability")
+    @GetMapping({"/api/personal-stylist/availability", "/api/designer/availability"})
     public AvailabilityResponse mine(Authentication auth, @RequestParam(required = false) LocalDate from,
             @RequestParam(required = false) LocalDate to) {
         LocalDate start = from == null ? LocalDate.now() : from;
         LocalDate end = to == null ? start.plusDays(30) : to;
         return service.getMine(user(auth), start, end);
     }
-    @PutMapping("/api/designer/availability/weekly")
+    @PutMapping({"/api/personal-stylist/availability/weekly", "/api/designer/availability/weekly"})
     public AvailabilityResponse weekly(Authentication auth, @Valid @RequestBody ReplaceWeeklyScheduleRequest request) { return service.replaceWeekly(user(auth), request); }
-    @PutMapping("/api/designer/availability/vacation")
+    @PutMapping({"/api/personal-stylist/availability/vacation", "/api/designer/availability/vacation"})
     public AvailabilityResponse vacation(Authentication auth, @Valid @RequestBody VacationModeRequest request) { return service.setVacation(user(auth), request.enabled()); }
-    @PutMapping("/api/designer/availability/exceptions/{date}")
+    @PutMapping({"/api/personal-stylist/availability/exceptions/{date}", "/api/designer/availability/exceptions/{date}"})
     public AvailabilityResponse exception(Authentication auth, @PathVariable LocalDate date, @Valid @RequestBody ExceptionRequest request) { return service.setException(user(auth), date, request); }
-    @DeleteMapping("/api/designer/availability/exceptions/{date}")
+    @DeleteMapping({"/api/personal-stylist/availability/exceptions/{date}", "/api/designer/availability/exceptions/{date}"})
     public void deleteException(Authentication auth, @PathVariable LocalDate date) { service.deleteException(user(auth), date); }
 
     private UserEntity user(Authentication auth) { if (auth == null || !(auth.getPrincipal() instanceof UserEntity user)) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sign in to manage availability."); return user; }

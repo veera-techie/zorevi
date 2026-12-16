@@ -8,6 +8,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 public final class AdminOperationDtos {
     private AdminOperationDtos() {}
@@ -35,7 +36,10 @@ public final class AdminOperationDtos {
             long graceCancellations,
             long noShows,
             long pendingApplications,
-            BigDecimal verifiedPaymentTotal) {}
+            BigDecimal verifiedPaymentTotal) {
+        @JsonProperty("personalStylists")
+        public long personalStylists() { return designers; }
+    }
 
     public record AccountBookingSummary(
             String bookingReference,
@@ -74,7 +78,24 @@ public final class AdminOperationDtos {
             long cancelledBookings,
             BigDecimal totalFinancialAmount,
             List<AccountBookingSummary> recentBookings,
-            List<AuditItem> recentAudits) {}
+            List<AuditItem> recentAudits) {
+        @JsonProperty("personalStylistCode")
+        public String personalStylistCode() {
+            return roles != null && roles.stream().anyMatch(role ->
+                    "DESIGNER".equals(role) || "PERSONAL_STYLIST".equals(role)
+                            || "DESIGNER_APPLICANT".equals(role) || "PERSONAL_STYLIST_APPLICANT".equals(role))
+                    ? code : null;
+        }
+
+        @JsonProperty("personalStylistRoles")
+        public List<String> personalStylistRoles() {
+            return roles == null ? List.of() : roles.stream().map(role -> switch (role) {
+                case "DESIGNER" -> "PERSONAL_STYLIST";
+                case "DESIGNER_APPLICANT" -> "PERSONAL_STYLIST_APPLICANT";
+                default -> role;
+            }).toList();
+        }
+    }
 
     public record RefundCreateRequest(@NotBlank String bookingReference, @NotNull @DecimalMin("0.01") BigDecimal amount,
             @NotBlank @Size(max = 1000) String reason) {}
@@ -91,6 +112,9 @@ public final class AdminOperationDtos {
             String refundMethod, String policyReason, BigDecimal designerCompensation,
             BigDecimal refundPercentage, boolean gracePeriodApplied, boolean adminOverride,
             String failureReason, Instant createdAt, Instant updatedAt) {
+        @JsonProperty("personalStylistId") public UUID personalStylistId() { return designerId; }
+        @JsonProperty("personalStylistName") public String personalStylistName() { return designerName; }
+        @JsonProperty("personalStylistCompensation") public BigDecimal personalStylistCompensation() { return designerCompensation; }
         public RefundItem(UUID id, String bookingReference, UUID customerId, String customerName, UUID designerId,
                 String designerName, BigDecimal amount, String reason, String status, String providerReference,
                 String refundMethod, String policyReason, BigDecimal designerCompensation,
@@ -114,7 +138,10 @@ public final class AdminOperationDtos {
     public record PayoutItem(UUID id, String bookingReference, UUID designerId, String designerName, BigDecimal grossAmount,
             BigDecimal commissionAmount, BigDecimal netAmount, String status, String providerReference,
             String payoutMethod, String accountHolderName, String upiId, String bankAccountNumber,
-            String ifscCode, String bankName, Instant createdAt, Instant updatedAt) {}
+            String ifscCode, String bankName, Instant createdAt, Instant updatedAt) {
+        @JsonProperty("personalStylistId") public UUID personalStylistId() { return designerId; }
+        @JsonProperty("personalStylistName") public String personalStylistName() { return designerName; }
+    }
 
     public record NoShowVerificationRequest(
             boolean confirmNoShow,
@@ -137,7 +164,9 @@ public final class AdminOperationDtos {
             Instant cancelledAt,
             String cancellationType,
             String refundStatus,
-            String paymentStatus) {}
+            String paymentStatus) {
+        @JsonProperty("personalStylistName") public String personalStylistName() { return designerName; }
+    }
 
     public record NoShowRecord(
             String bookingReference,
@@ -150,5 +179,7 @@ public final class AdminOperationDtos {
             Instant noShowReportedAt,
             Instant noShowGraceDeadline,
             String noShowStatus,
-            String note) {}
+            String note) {
+        @JsonProperty("personalStylistName") public String personalStylistName() { return designerName; }
+    }
 }

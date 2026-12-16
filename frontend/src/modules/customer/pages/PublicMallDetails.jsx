@@ -330,7 +330,7 @@ export default function PublicMallDetails({ role = 'public' }) {
                   />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <Link
-                      to={role === 'customer' ? `/customer/designers/${stylist.id}` : `/designers/${stylist.id}`}
+                      to={role === 'customer' ? `/customer/personal-stylists/${stylist.id}` : `/personal-stylists/${stylist.id}`}
                       style={{ textDecoration: 'none', color: '#1E1B4B', fontWeight: 700, fontSize: '0.9rem' }}
                     >
                       {stylist.name}

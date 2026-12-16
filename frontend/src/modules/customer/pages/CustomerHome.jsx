@@ -397,7 +397,7 @@ export default function CustomerHome() {
             Discover personal stylists, explore nearby malls, and book your personalized styling experience.
           </p>
           <div className="customer-home-hero__actions">
-            <Link to="/customer/designers" className="zorevi-btn zorevi-btn--hero-primary">
+            <Link to="/customer/personal-stylists" className="zorevi-btn zorevi-btn--hero-primary">
               <span>Explore Personal Stylists</span>
               <ArrowRight size={17} />
             </Link>
@@ -500,7 +500,7 @@ export default function CustomerHome() {
             <Crown size={22} className="crown-icon" />
             <h2 id="customer-home-designers-title">Nearby Personal Stylists in {selectedCity}</h2>
           </div>
-          <Link to="/customer/designers" className="customer-home-section-heading__view-all">
+          <Link to="/customer/personal-stylists" className="customer-home-section-heading__view-all">
             <span>View all</span>
             <ArrowRight size={17} />
           </Link>

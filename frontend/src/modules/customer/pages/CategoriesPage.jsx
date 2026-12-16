@@ -20,7 +20,7 @@ export default function CategoriesPage() {
               <p className="discovery-eyebrow">Styling category</p>
               <h2>{category.title}</h2>
               <p>{category.description}</p>
-              <Link to={`/explore/designers?category=${encodeURIComponent(category.id)}`} className="public-section-link">
+              <Link to={`/explore/personal-stylists?category=${encodeURIComponent(category.id)}`} className="public-section-link">
                 Explore sample personal stylists <ArrowRight size={15} />
               </Link>
             </div>

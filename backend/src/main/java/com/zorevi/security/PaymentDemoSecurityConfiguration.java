@@ -32,6 +32,7 @@ public class PaymentDemoSecurityConfiguration {
                 .csrf(csrf -> csrf.csrfTokenRepository(csrfRepository)
                         .csrfTokenRequestHandler(csrfRequestHandler)
                         .ignoringRequestMatchers(
+                                "/api/personal-stylist-applications/**",
                                 "/api/designer-applications/**",
                                 "/api/partner-applications/**",
                                 "/api/public/newsletter",
@@ -46,8 +47,8 @@ public class PaymentDemoSecurityConfiguration {
                 .authorizeHttpRequests(authorize -> authorize
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 						.requestMatchers("/api/admin/**").hasRole("ADMIN")
-						.requestMatchers("/api/designer/availability/**").hasRole("DESIGNER")
-						.requestMatchers("/api/designer/earnings/**").hasRole("DESIGNER")
+						.requestMatchers("/api/personal-stylist/availability/**", "/api/designer/availability/**").hasAnyRole("PERSONAL_STYLIST", "DESIGNER")
+						.requestMatchers("/api/personal-stylist/earnings/**", "/api/designer/earnings/**").hasAnyRole("PERSONAL_STYLIST", "DESIGNER")
 						.requestMatchers("/api/bookings/**").authenticated()
 						.requestMatchers("/api/demo/booking-payments/**").authenticated()
 						.requestMatchers("/api/payment-webhooks/**").permitAll()
@@ -55,9 +56,9 @@ public class PaymentDemoSecurityConfiguration {
 						.requestMatchers("/api/public/website-reviews", "/api/public/newsletter").permitAll()
 						.requestMatchers("/api/profile/image/**").permitAll()
 						.requestMatchers("/api/admin/catalog/**", "/api/admin/partners/**").hasRole("ADMIN")
-						.requestMatchers("/api/designer/catalog/**").hasRole("DESIGNER")
+						.requestMatchers("/api/personal-stylist/catalog/**", "/api/designer/catalog/**").hasAnyRole("PERSONAL_STYLIST", "DESIGNER")
                         .requestMatchers("/api/customer/profile/**").hasRole("CUSTOMER")
-                        .requestMatchers("/api/designer/profile/**").hasRole("DESIGNER")
+                        .requestMatchers("/api/personal-stylist/profile/**", "/api/designer/profile/**").hasAnyRole("PERSONAL_STYLIST", "DESIGNER")
                         .requestMatchers("/api/catalog/**").permitAll()
                         .requestMatchers("/api/partner-applications/**").permitAll()
                         .requestMatchers(
@@ -65,6 +66,7 @@ public class PaymentDemoSecurityConfiguration {
                                 "/index.html",
                                 "/script.js",
                                 "/style.css",
+                                "/api/personal-stylist-applications/**",
                                 "/api/designer-applications/**",
                                 "/api/customers/**",
                                 "/api/email-otp/**",

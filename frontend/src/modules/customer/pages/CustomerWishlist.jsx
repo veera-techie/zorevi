@@ -98,7 +98,7 @@ export default function CustomerWishlist() {
           <p style={{ color: '#6B7280', fontSize: '0.875rem', marginBottom: '20px' }}>
             Save fashion stylists and shopping malls by tapping the heart icon as you explore.
           </p>
-          <Link to="/customer/designers" className="zorevi-btn zorevi-btn--primary">
+          <Link to="/customer/personal-stylists" className="zorevi-btn zorevi-btn--primary">
             Explore Personal Stylists <ArrowRight size={14} />
           </Link>
         </div>

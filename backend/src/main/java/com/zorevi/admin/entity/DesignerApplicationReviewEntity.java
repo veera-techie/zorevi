@@ -11,7 +11,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 @Entity
-@Table(name = "designer_application_reviews")
+@Table(name = "personal_stylist_application_reviews")
 public class DesignerApplicationReviewEntity {
     @Id @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;

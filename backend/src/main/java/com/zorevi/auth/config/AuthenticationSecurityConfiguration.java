@@ -41,7 +41,9 @@ public class AuthenticationSecurityConfiguration {
                 .addFilterBefore(enabledAccountFilter, org.springframework.security.web.access.intercept.AuthorizationFilter.class)
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/api/auth/csrf", "/api/auth/register", "/api/auth/login",
+                                "/api/auth/personal-stylist-applicants/register",
                                 "/api/auth/designer-applicants/register",
+                                "/api/auth/personal-stylist-applications/*/register",
                                 "/api/auth/designer-applications/*/register",
                                 "/api/auth/google/status", "/api/auth/oauth/google",
                                 "/api/auth/email-verification/**", "/api/auth/password-reset/**").permitAll()

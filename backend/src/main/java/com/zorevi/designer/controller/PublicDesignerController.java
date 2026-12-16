@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/catalog/designers")
+@RequestMapping({"/api/catalog/personal-stylists", "/api/catalog/designers"})
 public class PublicDesignerController {
     private final PublicDesignerService designers;
     public PublicDesignerController(PublicDesignerService designers) { this.designers = designers; }

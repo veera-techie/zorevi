@@ -1,5 +1,5 @@
 import React from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 
 // Layouts
 import PublicLayout from './components/common/PublicLayout';
@@ -84,6 +84,13 @@ import NotFoundPage from './modules/shared/NotFoundPage';
 import ForbiddenPage from './modules/shared/ForbiddenPage';
 import RequireRole from './components/common/RequireRole';
 
+function LegacyDesignerRouteRedirect() {
+  const location = useLocation();
+  const pathname = location.pathname.replace(/^\/designer(?=\/|$)/, '/personal-stylist');
+
+  return <Navigate to={`${pathname}${location.search}${location.hash}`} replace />;
+}
+
 function App() {
   return (
     <>
@@ -133,11 +140,11 @@ function App() {
       <Route path="/customer/register" element={<CustomerRegister />} />
       <Route path="/customer/verify" element={<CustomerVerify />} />
       <Route path="/customer/forgot-password" element={<CustomerForgotPassword />} />
-      <Route path="/designer/login" element={<DesignerLogin />} />
-      <Route path="/designer/register" element={<DesignerRegister />} />
-      <Route path="/designer/apply" element={<DesignerApply />} />
-      <Route path="/designer/application-status" element={<DesignerApplicationStatus />} />
-      <Route path="/designer/forgot-password" element={<DesignerForgotPassword />} />
+      <Route path="/personal-stylist/login" element={<DesignerLogin />} />
+      <Route path="/personal-stylist/register" element={<DesignerRegister />} />
+      <Route path="/personal-stylist/apply" element={<DesignerApply />} />
+      <Route path="/personal-stylist/application-status" element={<DesignerApplicationStatus />} />
+      <Route path="/personal-stylist/forgot-password" element={<DesignerForgotPassword />} />
       <Route path="/admin/login" element={<AdminLogin />} />
       <Route path="/admin/forgot-password" element={<AdminForgotPassword />} />
       {/* ========================================================
@@ -145,6 +152,8 @@ function App() {
           ======================================================== */}
       <Route path="/customer" element={<RequireRole role="customer"><CustomerLayout /></RequireRole>}>
         <Route index element={<CustomerHome />} />
+        <Route path="personal-stylists" element={<PublicDesigners isCustomerView={true} />} />
+        <Route path="personal-stylists/:designerId" element={<PublicDesignerProfile isCustomerView={true} />} />
         <Route path="designers" element={<PublicDesigners isCustomerView={true} />} />
         <Route path="designers/:designerId" element={<PublicDesignerProfile isCustomerView={true} />} />
         <Route path="fashion-hubs" element={<PublicMalls role="customer" isCustomerView={true} />} />
@@ -167,9 +176,9 @@ function App() {
       </Route>
 
       {/* ========================================================
-          3. DESIGNER AUTHENTICATED ROUTES
+          3. PERSONAL STYLIST AUTHENTICATED ROUTES
           ======================================================== */}
-      <Route path="/designer" element={<RequireRole role="designer"><DesignerLayout /></RequireRole>}>
+      <Route path="/personal-stylist" element={<RequireRole role="designer"><DesignerLayout /></RequireRole>}>
         <Route index element={<DesignerDashboard />} />
         <Route path="profile" element={<DesignerProfile initialTab="profile" />} />
         <Route path="skills" element={<DesignerProfile initialTab="skills" />} />
@@ -188,6 +197,7 @@ function App() {
         <Route path="notifications" element={<NotificationCenter role="designer" />} />
         <Route path="settings" element={<DesignerSettings />} />
       </Route>
+      <Route path="/designer/*" element={<LegacyDesignerRouteRedirect />} />
 
       {/* ========================================================
           4. ADMIN CONSOLE ROUTES
@@ -196,6 +206,7 @@ function App() {
         <Route index element={<AdminDashboard />} />
         <Route path="verification" element={<AdminVerification />} />
         <Route path="customers" element={<AdminOperations initialTab="customers" />} />
+        <Route path="personal-stylists" element={<AdminOperations initialTab="designers" />} />
         <Route path="designers" element={<AdminOperations initialTab="designers" />} />
         <Route path="bookings" element={<AdminOperations initialTab="bookings" />} />
         <Route path="payments" element={<AdminOperations initialTab="payments" />} />
