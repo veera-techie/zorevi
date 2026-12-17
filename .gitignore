@@ -150,3 +150,6 @@ vite.config.ts.timestamp-*
 
 .idea/
 .vscode/
+
+# Local application uploads and runtime data
+/data/

@@ -48,6 +48,8 @@ public class DesignerStoreLocationService {
             }
         }
         locations.deleteAllByUserId(user.getId());
+        // Flush deletes before reinserting rows with the same unique mall keys.
+        locations.flush();
         Instant now = Instant.now();
         List<DesignerStoreLocationEntity> saved = locations.saveAll(request.locations().stream()
                 .map(item -> new DesignerStoreLocationEntity(user.getId(), item.mallKey().trim(),

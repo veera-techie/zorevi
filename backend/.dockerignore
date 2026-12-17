@@ -2,5 +2,7 @@ target
 .git
 .idea
 .vscode
-.env
+.env*
+prevenv.txt
+data
 *.log
